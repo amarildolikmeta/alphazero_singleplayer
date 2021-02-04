@@ -24,14 +24,14 @@ class TradeSim(Trade):
         super(TradeSim, self).__init__(fees, time_lag, horizon, log_actions, save_dir, process=model_name)
 
         self.cal_freq = cal_freq
-        self.start_date = self.date_parser(start_date)
-        self.end_date = self.date_parser(end_date)
+        self.start_date = self.date_parser(start_date + str(' 0:0'))
+        self.end_date = self.date_parser(end_date + str(' 0:0'))
         self.model_name = model_name
         self.load_model_and_data(model_path, data_name)
         self.during_search = False
 
     def date_parser(self, x):
-            return pd.to_datetime(x, format='%d/%m/%Y %H:%M')
+                return pd.to_datetime(x, format='%d/%m/%y %H:%M')
 
     def load_model_and_data(self, model_path, dataset):
         # Load data
