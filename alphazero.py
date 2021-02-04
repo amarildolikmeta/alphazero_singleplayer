@@ -156,7 +156,8 @@ if __name__ == '__main__':
                                                       verbose=args.verbose,
                                                       power=args.power,
                                                       p=args.p,
-                                                      beta=args.beta)
+                                                      beta=args.beta,
+                                                      sarsa=args.sarsa)
 
             # TODO this works only with one experiment
 
