@@ -23,9 +23,18 @@ class OLSarsaAction(Action):
 
         return self.child_state, self.child_state.remaining_budget
 
+    def update_aggregate(self, new_sample):
+        self.n += 1
+        delta = new_sample - self.mean
+        self.mean += delta / self.n
+        delta2 = new_sample - self.mean
+        self._M2 += delta * delta2
+
     def update(self, R, q_learning=False, mixed_q_learning=False, alpha=0.1, gamma=1., beta=2):
         self.Q = self.child_state.V
         self.n += 1
+        self.update_aggregate(R)
+        self.finalize_aggregate()
 
 class OLSarsaState(State):
     def __init__(self, parent_action, na, env, budget, root=False, max_depth=200, reward=0, terminal=False, depth=0,
@@ -99,20 +108,21 @@ class OL_Sarsa_MCTS(QL_OL_MCTS):
         # Back-up
         # if budget < 0: #finished budget before rollout
         #     break
+        state.update()
         while state.parent_action is not None:  # loop back-up until root is reached
             v_current = state.V
             R = state.reward
             delta = R + self.gamma * v_next - v_current
             delta_sum = self.lamda * self.gamma * delta_sum + delta
 
-            state.update(delta_sum)
             alpha = 1 / state.n
             state.V += alpha * delta_sum
 
             v_next = v_current
 
             action = state.parent_action
-            state = action.parent_state
-
             action.update(R, q_learning=False, mixed_q_learning=False, alpha=self.alpha, gamma=self.gamma, beta=self.beta)
+            state = action.parent_state
+            state.update()
+
 

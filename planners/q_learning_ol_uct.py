@@ -8,6 +8,8 @@ from igraph import Graph
 import plotly.graph_objects as go
 import json
 
+from utils.logging import Logger
+
 
 def sample(env, action, budget):
     env.seed(np.random.randint(1e7))
@@ -109,9 +111,10 @@ class Action(object):
         self.index = index
         self.parent_state = parent_state
         self.W = 0.0
-        self.M2 = 0.0
+        self._M2 = 0.0
         self.n = 0
         self.Q = 0
+        self.mean = 0
         self.sigma = np.inf
         self.rewards = []
         self.child_state = None
@@ -181,19 +184,20 @@ class Action(object):
         else:
             self.update_aggregate(R)
             self.finalize_aggregate()
+            self.Q = self.mean
 
     def update_aggregate(self, new_sample):
         self.n += 1
-        delta = new_sample - self.Q
-        self.Q += delta / self.n
-        delta2 = new_sample - self.Q
-        self.M2 += delta * delta2
+        delta = new_sample - self.mean
+        self.mean += delta / self.n
+        delta2 = new_sample - self.mean
+        self._M2 += delta * delta2
 
     def finalize_aggregate(self):
         if self.n < 2:
             self.sigma = np.inf
         else:
-            self.sigma = self.M2 / self.n
+            self.sigma = self._M2 / self.n
 
 
 class State(object):
@@ -446,6 +450,12 @@ class QL_OL_MCTS(object):
             if np.argmax(pi_target) > 0 and DEBUG:
                 print("PIT")
         V_target = np.sum((counts / np.sum(counts)) * Q)[None]
+
+        # TODO remove this
+        logger = Logger()
+        sigmas = [child_action.sigma for child_action in self.root.child_actions]
+        logger.save_numpy(sigmas, name="sigmas", timestamp=True)
+
         return self.root_signature, pi_target, V_target
 
     def forward(self, a, s1, r):
