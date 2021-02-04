@@ -19,9 +19,11 @@ def generate_trade_sim(**game_params):
 class TradeSim(Trade):
 
     def __init__(self, fees=0.001, time_lag=5, horizon=30, log_actions=True, save_dir='',
-                 model_path='models/', model_name='vasicek', start_date='01/03/2017', end_date='10/07/2018',):
+                 model_path='models/', model_name='vasicek', start_date='01/03/2017', end_date='10/07/2018',
+                 dataset = 'SP.csv', cal_freq = 1):
         super(TradeSim, self).__init__(fees, time_lag, horizon, log_actions, save_dir, process=model_name)
-        dataset = 'SP.CSV'
+        dataset = dataset
+        self.cal_freq = cal_freq
         self.start_date = self.date_parser(start_date)
         self.end_date = self.date_parser(end_date)
         self.model_name = model_name
@@ -127,7 +129,7 @@ class TradeSim(Trade):
     def step(self, action):
         state, reward, terminal, info = super(TradeSim, self).step(action)
 
-        if not self.during_search:
+        if not self.during_search and self._t  % self.cal_freq == 0:
             self.update()
 
         return state, reward, terminal, info

@@ -11,6 +11,8 @@ def parse_game_params(args):
         if args.game in ['TradingSim']:
             game_params["model_name"] = args.model_name
             game_params["start_date"] = args.start_date
+            game_params["data_name"] = args.data_name
+            game_params["cal_freq"] = args.cal_freq
     if args.game in ['Trading_discrete-v0']:
         game_params['max_ret'] = args.max_ret
         game_params['n_ret'] = args.n_ret
