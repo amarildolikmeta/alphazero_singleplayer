@@ -144,12 +144,17 @@ class Logger(metaclass=Singleton):
             except Exception as e:
                 print(e)
 
-    def save_numpy(self, x, name="") -> None:
+    def save_numpy(self, x, name="", timestamp=False) -> None:
         assert self.numpy_dumps_dir is not None, \
             "[ERROR] create_directories must be called after initializing the logger and before starting to log"
         if name == "":
             name = "results"
-        np.save(self.numpy_dumps_dir + "/" + name + ".npy", x)
+        if timestamp:
+            ts = datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
+            ts = "_" + ts
+        else:
+            ts = ""
+        np.save(self.numpy_dumps_dir + "/" + name + ts + ".npy", x)
 
     def save_prices(self, info_dict: dict, new_state, action: int, reward):
         save_path = info_dict['save_path']
@@ -252,4 +257,3 @@ class Logger(metaclass=Singleton):
             dump.write("\n")
 
             dump.close()
-
