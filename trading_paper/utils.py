@@ -1,11 +1,9 @@
 import numpy as np
-from trading_paper.models import LSTM, BidirectionalLSTM, GRU, BidirectionalGRU, Attention, CNN
+from trading_paper.models import LSTM, BidirectionalLSTM, GRU, BidirectionalGRU, LSTMKeras, CNN
 import argparse
 import tensorflow as tf
 from tqdm import tqdm
 import copy
-import os
-import joblib
 
 name_to_model = {
     'lstm': LSTM,
@@ -13,6 +11,7 @@ name_to_model = {
     'gru': GRU,
     'bidir_gru': BidirectionalGRU,
     'cnn': CNN,
+    'lstm_keras': LSTMKeras
 }
 
 
@@ -34,7 +33,8 @@ def anchor(signal, weight):
 
 
 def make_model(model_name, **model_args):
-    tf.reset_default_graph()
+    if 'keras' not in model_name:
+        tf.reset_default_graph()
     if model_name in name_to_model.keys():
         model = name_to_model[model_name](**model_args)
     else:
@@ -43,8 +43,7 @@ def make_model(model_name, **model_args):
     return model
 
 
-def run_training_lstm(X, model, window=5, n_epochs=300, num_layers=1, size_layer=128, bidirectional=False,
-                      tf_path=''):
+def run_training_lstm(X, Y, model, window=5, n_epochs=300, tf_path='', delta_target=False):
     pbar = tqdm(range(n_epochs), desc='train loop')
     writer = None
     if tf_path != '' and tf_path is not None:
@@ -54,17 +53,15 @@ def run_training_lstm(X, model, window=5, n_epochs=300, num_layers=1, size_layer
     for i in pbar:
         state = copy.deepcopy(init_value)
         total_loss, total_acc = [], []
-        for k in range(0, X.shape[0] - 1, window):
-            index = min(k + window, X.shape[0] - 1)
-            batch_x = np.expand_dims(
-                X.iloc[k: index, :].values, axis=0
-            )
-            batch_y = X.iloc[k + 1: index + 1, :].values
+        for k in range(X.shape[0]):
+            batch_x = X[k]
+            batch_y = np.expand_dims(Y[k], axis=0)
             logits, state, loss = model.update(batch_x, batch_y, state)
             total_loss.append(loss)
             accuracy = calculate_accuracy(batch_y[:, 0], logits[:, 0])
             total_acc.append(accuracy)
-            if writer:
+            if writer and k % 25 == 0:
+
                 summaries = [tf.Summary.Value(tag="loss", simple_value=loss),
                              tf.Summary.Value(tag="accuracy", simple_value=accuracy)]
                 summary = tf.Summary(value=summaries)
@@ -72,37 +69,57 @@ def run_training_lstm(X, model, window=5, n_epochs=300, num_layers=1, size_layer
                 counter += 1
 
         pbar.set_postfix(cost=np.mean(total_loss), acc=np.mean(total_acc))
-    predictions = np.zeros((X.shape[0] + 1, X.shape[1]))
-    predictions[0] = X.iloc[0]
+    predictions = np.zeros((X.shape[0] + X.shape[1], X.shape[-1]))
+    predictions[0:X.shape[1]] = X[0][:]
     state = copy.deepcopy(init_value)
 
-    for k in range(0, (X.shape[0] // window) * window, window):
-        logits, state = model.forward(np.expand_dims(
-                    X.iloc[k: k + window], axis=0
-                ), state)
-        predictions[k + 1: k + window + 1] = logits
+    for k in range(X.shape[0]):
+        logits, state = model.forward(X[k], state)
+        if delta_target:
+            logits = (logits + 1) * X[k, -1]
+        predictions[k + X.shape[1]] = logits[-1]
 
     return model, state, predictions
 
 
-def evaluate_lstm(df_test, model, init_state, window=5, stochastic=False,  num_samples=5):
+def run_training_lstm_keras(X, Y, model, window=5, n_epochs=300, tf_path='', delta_target=False, batch_size=1):
+    model.model.fit(X, Y, epochs=n_epochs, batch_size=batch_size, validation_split=0.2)
+    predictions = np.zeros((X.shape[0] + X.shape[1], X.shape[-1]))
+    predictions[0:X.shape[1]] = X[0]
+
+    predictions[X.shape[1]:] = model.model.predict(X, batch_size=1)
+
+    if delta_target:
+        for i in range(0, X.shape[0]):
+            predictions[i + X.shape[1]] = (predictions[i + X.shape[1]] + 1) * X[i, -1]
+
+    return model, model.lstm.states, predictions
+
+
+def evaluate_lstm(df_test, model, init_state, window=5, stochastic=False,  num_samples=5, delta_target=False):
     # if not stochastic:
     #     num_samples = 1
-    test_size = df_test.shape[0] - window
-    true_predict = []
-    simulation_predict = [[] for _ in range(num_samples)]
-    current_window = df_test[:window]
-    simulation_current_window = [copy.deepcopy(df_test[:window]) for _ in range(num_samples)]
-    last_state = init_state
+    test_size = df_test.shape[0]
+    true_predict = [] + df_test[0].flatten().tolist()
+    simulation_predict = [[] + df_test[0].flatten().tolist() for _ in range(num_samples)]
+    current_window = df_test[0]
+    last_state = copy.deepcopy(init_state)
+    simulation_current_window = [copy.deepcopy(df_test[0]) for _ in range(num_samples)]
     last_simulation_state = [copy.deepcopy(init_state) for _ in range(num_samples)]
     for i in range(test_size):
+        current_window = df_test[i]
         out_logits, last_state = model.forward(current_window, last_state)
+        if delta_target:
+            out_logits = current_window[-1] * (out_logits + 1)
         true_predict.append(out_logits[-1])
-        current_window = np.append(current_window, [df_test[window + i]], axis=0)
-        current_window = np.delete(current_window, (0), axis=0)
+        # current_window = np.append(current_window, [df_test[window + i]], axis=0)
+        # current_window = np.delete(current_window, (0), axis=0)
         for j in range(num_samples):
             out_logits_simulation, last_simulation_state[j] = model.forward(simulation_current_window[j],
-                                                                            last_simulation_state[j])
+                                                                            last_simulation_state[j],
+                                                                            stochastic=stochastic)
+            if delta_target:
+                out_logits_simulation = simulation_current_window[j][-1] * (out_logits_simulation + 1)
             simulation_predict[j].append(out_logits_simulation[-1])
             simulation_current_window[j] = np.append(simulation_current_window[j], [out_logits_simulation[-1]], axis=0)
             simulation_current_window[j] = np.delete(simulation_current_window[j], (0), axis=0)
@@ -134,9 +151,10 @@ def parse_args():
     parser.add_argument('--n_experiments', type=int, default=1, help='Number of models to train')
     parser.add_argument('--window', type=int, default=5, help='Number of days in input')
     parser.add_argument('--model', type=str, default="lstm", help='Model architecture',
-                        choices=['lstm', 'bidir_lstm', 'gru', 'bidir_gru', 'attention', 'cnn'])
+                        choices=['lstm', 'bidir_lstm', 'gru', 'bidir_gru', 'attention', 'cnn', 'lstm_keras'])
     parser.add_argument('--log_dir', type=str, default='trading_paper/logs/', help='Tensorboard directory')
     parser.add_argument('--debug', action='store_true', help="Debug mode (Don't save logs)")
+    parser.add_argument('--delta_target', action='store_true', help="Use delta as output")
     return parser.parse_args()
 
 

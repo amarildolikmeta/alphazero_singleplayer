@@ -32,7 +32,7 @@ class LSTM(Model):
             output_size,
             dropout_rate=0.1,
             stochastic=False,
-            init_logstd=-1
+            init_logstd=-1,
     ):
         super(LSTM, self).__init__(size, output_size)
         self.stochastic = stochastic
@@ -55,11 +55,11 @@ class LSTM(Model):
         self.outputs, self.last_state = tf.nn.dynamic_rnn(
             drop, self.X, initial_state=self.hidden_layer, dtype=tf.float32
         )
-        self.logits = tf.layers.dense(self.outputs[-1], output_size)
+        self.logits = tf.layers.dense(self.outputs[:, -1], output_size)
         self.stochastic = tf.placeholder(dtype=tf.bool, shape=())
         if stochastic:
             self.mean = self.logits
-            self.logstd = tf.layers.dense(self.outputs[-1], output_size,
+            self.logstd = tf.layers.dense(self.outputs[:, -1], output_size,
                                              bias_initializer=tf.constant_initializer(value=init_logstd))
             self.std = tf.exp(self.logstd)
             self.out = switch(self.stochastic, self.mean + self.std * tf.random_normal(tf.shape(self.mean))

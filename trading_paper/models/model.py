@@ -42,12 +42,6 @@ class Model:
         self.X = tf.placeholder(tf.float32, (None, None, size))
         self.Y = tf.placeholder(tf.float32, (None, output_size))
 
-    def update(self, batch_x, batch_y):
-        pass
-
-    def forward(self, batch_x):
-        pass
-
     def initialize(self):
         self.vars = tf.get_collection(tf.GraphKeys.TRAINABLE_VARIABLES)
         sess = tf.InteractiveSession()

@@ -64,6 +64,7 @@ if __name__ == '__main__':
         X_train = X_train + 1
         for i in range(Y_train.shape[0]):
             Y_train[i] = (Y_train[i] + 1 - X_train[i, -1, 0]) / X_train[i, -1, 0]
+        X_test = X_test + 1
         #Y_train = (Y_train + 1 - X_train) / X_train
 
     # build model
@@ -81,7 +82,6 @@ if __name__ == '__main__':
     elif 'lstm' == args.model:
         model_params['stochastic'] = args.stochastic
         model_params['init_logstd'] = args.init_logstd
-        model_params['window'] = args.window
     elif 'keras' in args.model:
         model_params['window'] = args.window
         run_training_lstm = run_training_lstm_keras
@@ -96,8 +96,10 @@ if __name__ == '__main__':
         else:
             return minmax.inverse_transform(data)
 
-    axs[0].plot(inverse_transform(df_log.iloc[: -args.test_size - 1].values), label='true_values', marker='o')
-    axs[1].plot(inverse_transform(df_log.iloc[-args.test_size - args.window:].values), label='true_values',
+    axs[0].plot(inverse_transform(df_log.iloc[: -args.test_size - 1].values + (1 if args.delta_target else 0)),
+                label='true_values', marker='o')
+    axs[1].plot(inverse_transform(df_log.iloc[-args.test_size - args.window:].values + (1 if args.delta_target else 0)),
+                label='true_values',
                 marker='o')
     for i in range(args.n_experiments):
         np.random.seed()
@@ -108,13 +110,13 @@ if __name__ == '__main__':
             os.makedirs(tf_path)
         if 'lstm' in args.model:
             bidirectional = 'bidir' in args.model
-            init_state = model.get_init_state()
+
             model, last_state, predictions = run_training_lstm(X=X_train, Y=Y_train, model=model, window=args.window,
                                                                n_epochs=args.n_epochs, tf_path=tf_path,
                                                                delta_target=args.delta_target)
 
             num_samples = args.stochastic_samples if args.stochastic or True else 1
-
+            init_state = model.get_init_state()
             true_predict, simulation_predict = evaluate_lstm(df_test=X_test, model=model, window=args.window,
                                                              init_state=init_state, stochastic=args.stochastic,
                                                              num_samples=args.stochastic_samples,
@@ -146,7 +148,7 @@ if __name__ == '__main__':
         ax.legend()
         ax.set_xlabel('Time')
         ax.set_ylabel("Value")
-    plt.suptitle("S&P")
+    plt.suptitle("S&P window:" + str(args.window))
     axs[0].set_title('Train Data')
     axs[1].set_title('Test Data')
     plt.show()
