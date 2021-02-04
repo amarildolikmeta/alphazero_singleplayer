@@ -1,0 +1,258 @@
+import gym
+from gym import spaces
+import numpy as np
+import pandas as pd
+import os
+from scipy.stats import norm
+from gym.utils import seeding
+from gym import register
+import matplotlib.pyplot as plt
+
+def generate_trade(**game_params):
+    if game_params is None:
+        game_params = {}
+    return OptionHedging(**game_params)
+
+
+class OptionHedging(gym.Env):
+    """European Option environment
+    """
+    def __init__(self, csv_path=None, reward='pl', horizon=60, transaction = 0., state_type='accounting', ppd=5, log_actions=False):
+        # divide into cash flow formulation and accounting formulation
+
+        ################################################################
+        ##############      environment parameters     #################
+        ################################################################
+
+        self.ppd = ppd
+        self._t = 0
+        self.K = 100
+        #If we want 60 days until expiry, we also have day 0, so add an extra day
+        self.horizon = (int(horizon)+1)*self.ppd
+        self.reward_type = reward
+        self.transaction = float(transaction)
+        self.state_type = state_type
+
+        #  file logging
+        sd = self.seed()
+        self.log_actions = log_actions
+        ################################################################
+        ##############      model parameters     #################
+        ################################################################
+
+        self.dt = 1/(365*self.ppd)
+        self.r = 0
+        self.sigma = 0.2
+
+        ################################################################
+
+        self.action_space = spaces.Box(low=np.array([0]), high=np.array([1]), dtype=np.float)
+
+        # underlying price,  current portfolio, ttm,
+        if self.state_type == 'cashflow':
+            self.observation_space = spaces.Box(low=np.array([0., 0., 0.]), high=np.array([2, 1, 1]))
+
+        # underlying price, option price, delta, current portfolio, ttm  - when hedging a portfolio, you don't look at the value but at the greeks and the daily gain
+        elif self.state_type == 'accounting':
+            self.observation_space = spaces.Box(low=np.array([0., 0., 0., 0., 0.]), high=np.array([2, 2, 1, 1, 1]))
+
+        # delta, current portfolio
+        elif self.state_type == 'delta':
+            self.observation_space = spaces.Box(low=np.array([0., 0.]), high=np.array([1, 1]))
+        else:
+            print("specify a state type!!")
+
+        if csv_path:
+            print('#################### loading dataset ##########################')
+            csv_path = os.path.join(csv_path)
+            self.data = pd.read_csv(csv_path, index_col=0)
+            print('dataset name ', csv_path)
+
+        if self.state_type == 'accounting':
+            self.data_names =["Underlying_price", "Option_price", "Delta", "TTM0"]
+
+        if self.state_type == 'accounting':
+            self.data_names = ["Underlying_price", "TTM0"]
+
+
+    def write_file(self, s_a):
+        with open(self.file_name, 'a') as text_file:
+            prices = ','.join(str(e) for e in s_a[:-1])
+            toprint = prices + ',' + str(s_a[-1]) + '\n'
+            text_file.write(toprint)
+
+    def seed(self, seed=None):
+        self.np_random, seed = seeding.np_random(seed)
+        return [seed]
+
+    def get_state(self):
+
+        # underlying price,  current portfolio, ttm,
+        if self.state_type == 'cashflow':
+            state = [self.uprice, self.current_portfolio, self.ttm]
+
+        # underlying price, option price, delta, current portfolio, ttm  - when hedging a portfolio, you don't look at the value but at the greeks and the daily gain
+        if self.state_type == 'accounting':
+            state = [self.uprice, self.oprice, self.delta, self.current_portfolio, self.ttm]
+
+        # delta, current portfolio (multiple ttms and strikes) - when hedging a portfolio, you don't look at the value but at the greeks and the daily gain
+        elif self.state_type == 'delta':
+            state = [self.delta, self.ttm]
+
+        return state
+
+    def get_GBM(self):
+        bm = self.np_random.normal(0, 1)
+
+        # sigma: percentage volatility
+        # r: percentage drift
+        # dt = 1
+        # self.sigma = np.sqrt(v_hat / dt)
+        # self.r = m_hat / dt + 1 / 2 * self.sigma ** 2
+        tmp_exp = self.r - 0.5 * self.sigma ** 2
+        s = np.exp(tmp_exp * self.dt + self.sigma * bm * np.sqrt(self.dt))
+        self.uprice = self.uprice*s
+        # s = np.exp(m_hat + np.sqrt(v_hat) * bm)
+        ret = s-1
+
+        return ret
+
+    def get_BS(self):
+        self.ttm = self.horizon - self._t
+        Dt = self.ttm/(self.ppd*365)
+        d1 = 1 / (self.sigma * np.sqrt(Dt)) * (np.log(self.uprice / self.K) + (self.r + np.square(self.sigma) / 2) * Dt)
+        d2 = d1 - self.sigma * np.sqrt(Dt)
+        PV = self.K * np.exp(-self.r * Dt)
+        ct = norm.cdf(d1) * self.uprice - norm.cdf(d2) * PV
+        pt = PV - self.uprice + ct
+        dt = norm.cdf(d1)
+        return ct, dt
+
+    def get_reward(self):
+
+        mult = self.transaction
+        new_ret = self.get_GBM()
+        new_oprice, new_delta = self.get_BS()
+
+        Doption = new_oprice - self.oprice
+
+        delta_diff = new_delta - self.delta
+        pl_delta = Doption - new_ret * self.delta
+        if self.state_type == 'cashflow':
+            pl_delta = - new_ret * self.delta
+
+        transaction_costs_delta = mult * (np.abs(delta_diff) + 0.01 * np.square(delta_diff))
+        pl_delta = pl_delta - transaction_costs_delta
+        self.delta = new_delta
+
+        action_diff = self.current_portfolio - self.previous_portfolio
+
+        pl_model = Doption - new_ret * self.current_portfolio
+        if self.state_type == 'cashflow':
+            pl_model = - new_ret * self.current_portfolio
+
+        transaction_costs = mult * (np.abs(action_diff) + 0.01 * np.square(action_diff))
+        pl_model = pl_model - transaction_costs
+        self.oprice = new_oprice
+
+        if type == 'abs':
+            reward = -abs(pl_model)
+            dreward = -abs(pl_delta)
+        elif type == 'min':
+            reward = min(0, pl_model)
+            dreward = min(0, pl_delta)
+        elif type == 'paper':
+            reward = pl_model - 0.05 * np.square(pl_model)
+            dreward = pl_delta - 0.05 * np.square(pl_model)
+
+        elif type == 'exp':
+            c = 1
+            const = -15 * np.log(10) / c
+            if pl_model > const:
+                reward = -np.exp(-c * pl_model)
+            else:
+                reward = -10 ** 15 + c * (10 ** 15) * (pl_model - const)
+            dreward = -np.exp(-c * pl_delta)
+
+        else:
+            reward = pl_model
+            dreward = pl_delta
+
+        return reward, dreward
+
+
+    def step(self, action):
+        if self._t >= self.horizon:
+            self.get_GBM()
+            self.oprice = max(0,self.uprice - self.K)
+            return self.get_state(), 0, True, {}
+
+        self.previous_portfolio, self.current_portfolio = self.current_portfolio, action
+        self._t += 1
+        reward, dreward = self.get_reward()
+
+        if self._t >= self.horizon:
+            terminal = True
+        else:
+            terminal = False
+        if self.log_actions:
+            return self.get_state(), reward, terminal, {'save_path': self.file_name, 'initial_price': self.initial_price}
+        else:
+            return self.get_state(), dreward, terminal, {}
+
+
+    def reset(self):
+        self._t = 0
+        self.ttm = self.horizon - self._t
+        self.uprice = self.K
+        self.oprice, self.delta = self.get_BS()
+        self.current_portfolio = self.delta
+
+        self.done = False
+        return self.get_state()
+
+    def get_signature(self):
+        sig = {'state': np.copy(self.get_state()),
+               't': self._t}
+        return sig
+
+    def set_signature(self, sig):
+        self.current_portfolio = sig['state'][-1]
+        self.ret_window = sig['state'][:-1]
+        self._t = sig['t']
+
+if __name__=='__main__':
+    mdp = OptionHedging()
+    s = mdp.reset()
+    ret = 0
+    uprice = [100]
+    oprice = [s[1]]
+    delta = [50]
+    rewards = [0]
+    a = 0.5
+    for i in range(1,306):
+
+        s, r, done, prices = mdp.step(a)
+        # underlying price, option price, delta, current portfolio, ttm  - when hedging a portfolio, you don't look at the value but at the greeks and the daily gain
+        # underlying price, currentportfolio, ttm
+
+        uprice += [s[0]]
+        oprice += [s[1]]
+        delta += [s[2]*100]
+        rewards += [r]
+        mdp.set_signature(mdp.get_signature())
+        ret += r
+        if done:
+            print("Return:", ret)
+            s = mdp.reset()
+
+    print(s)
+    # plt.plot(delta)
+    plt.plot(uprice)
+
+    plt.show()
+    plt.plot(oprice)
+    plt.show()
+
+    plt.plot(rewards)
+    plt.show()
