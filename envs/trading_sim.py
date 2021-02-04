@@ -31,7 +31,7 @@ class TradeSim(Trade):
         self.during_search = False
 
     def date_parser(self, x):
-            return pd.to_datetime(x, format='%d/%m/%Y')
+            return pd.to_datetime(x, format='%d/%m/%Y %H:%M')
 
     def load_model_and_data(self, model_path, dataset):
         # Load data
