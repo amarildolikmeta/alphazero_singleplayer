@@ -143,6 +143,9 @@ def setup_parser():
     # Trading simulator environment
     parser.add_argument('--model_name', type=str, default='lstm', help='Model to use for the simulator',
                         choices=['lstm', 'gbm', 'arima', 'vasicek'])
-    parser.add_argument('--start_date', type=str, default='01/03/2017', help='Starting date of time series')
+    parser.add_argument('--start_date', type=str, default='01/03/2017', help='Starting date of time series'),
+    parser.add_argument('--end_date', type=str, default='10/07/2018', help='Starting date of time series'),
+    parser.add_argument('--cal_freq', type=int, default =1, help='how often to recalibrate the model'),
+    parser.add_argument('--data_name', type=str, default='SP.csv', help='the name of the dataset')
 
     return parser.parse_args()
