@@ -43,6 +43,10 @@ def parse_alg_name(args):
                     alg = "q_learning_ol_uct/"
                 elif args.ucth:
                     alg = "q_learning_ol_uct_h/"
+                elif args.power:
+                    alg = 'ol_power_uct/'
+                elif args.sarsa:
+                    alg = 'ol_sarsa_uct/'
                 else:
                     alg = 'ol_uct/'
         else:
@@ -116,7 +120,9 @@ def setup_parser():
     parser.add_argument('--ucth', action='store_true', help='Enables Q-learning OL UCT-H in place of regular OL UCT')
     parser.add_argument('--power', action='store_true', help='Enables Power OL UCT in place in place of regular OL UCT')
     parser.add_argument('--p', type=float, default=100, help='Parameter for Power OL UCT')
-    parser.add_argument('--beta', type=float, default=2., help='Constant for learning rate schedule, only for mixed QL')
+    parser.add_argument('--beta', type=float, default=2., help='For mixed QL is the constant for learning rate schedule, '
+                                                               'for sarsa is the lambda parameter')
+    parser.add_argument('--sarsa', action='store_true', help='Use sarsa-lambda-OL-UCT in place of regular OL UCT')
 
     # Hyperparameter optimization args
     parser.add_argument('--opt_iters', type=int, default=20, help='Number of hyperparameter tries,'

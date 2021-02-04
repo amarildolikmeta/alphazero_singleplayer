@@ -666,21 +666,7 @@ class RaceEnv(PlanningEnv):
         self.search_mode = False
         self.rollout_mode = False
         self._max_pit_count = MAX_PIT_COUNT
-        # race_pars_file = self._races_config_files.pop(0)
-        # print(race_pars_file)
-        # self._races_config_files.append(race_pars_file)
-
-        # race_pars_file = "pars_Melbourne_2017.ini"
-        # race_pars_file = "pars_SaoPaulo_2018.ini"
-        # race_pars_file = "pars_Suzuka_2015.ini"
-        # race_pars_file = "pars_Suzuka_2016.ini"
-        # race_pars_file = "pars_SaoPaulo_2018.ini"
-        # race_pars_file = "pars_Spielberg_2017.ini"
-        # race_pars_file = "pars_Shanghai_2018.ini" #SC
-        # race_pars_file = "pars_Spa_2017.ini" #SC
-        # race_pars_file = "pars_Sochi_2017.ini"
         race_pars_file = self.race_config
-
 
         # load parameters
         pars_in, vse_paths = import_pars(use_print=self.sim_opts["use_print"],
