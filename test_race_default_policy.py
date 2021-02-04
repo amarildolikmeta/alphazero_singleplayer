@@ -27,7 +27,7 @@ if __name__ == '__main__':
 
         for _ in trange(100):
             env.reset(quantile_strategies=False)
-            env.enable_search_mode()
+            # env.enable_search_mode()
             lap = 8
 
             done = False
@@ -124,6 +124,12 @@ if __name__ == '__main__':
                 # else:
                 #     action = 0
 
+                # China 2018 - True
+                if lap == 20:
+                    action = env.map_compound_to_action("A3")
+                else:
+                    action = 0
+
                 #SaoPaulo 2018 - Planner
                 # if lap == 11:
                 #     action = env.map_compound_to_action("A4")
@@ -151,6 +157,7 @@ if __name__ == '__main__':
         rews = np.array(rews)
 
     policy_type = "default" if default_policy else "human"
+    policy_type = "vse"
     save_location = "data/RaceStrategy-v2/{}_policy/results_unnorm_{}.npy".format(policy_type, race)
-    #np.save(save_location, rews)
+    np.save(save_location, rews)
 
