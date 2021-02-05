@@ -221,6 +221,7 @@ class OptionHedging(gym.Env):
         self.ret_window = sig['state'][:-1]
         self._t = sig['t']
 
+
 if __name__=='__main__':
     mdp = OptionHedging()
     s = mdp.reset()

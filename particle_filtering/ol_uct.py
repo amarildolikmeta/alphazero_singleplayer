@@ -167,6 +167,9 @@ class OL_MCTS(object):
         self.variance = variance
 
     def create_root(self, env, budget):
+        if hasattr(env, 'set_search'):
+            env.set_search()
+
         if self.root is None:
             signature = env.get_signature()
             self.root_signature = signature

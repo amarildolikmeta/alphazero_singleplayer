@@ -34,9 +34,10 @@ class TradeSim(Trade):
     def load_model_and_data(self, model_path, dataset):
         # Load data
         path = (os.path.join(os.getcwd(), 'trading_paper'))
-        df = pd.read_csv(os.path.join(path, model_path, dataset), parse_dates=['referenceDate'], date_parser=self.date_parser)
+        df = pd.read_csv(os.path.join(path, model_path, dataset), parse_dates=['referenceDate'],
+                         date_parser=self.date_parser)
         diff = df['Price'].values[1:] / df['Price'].values[:-1] - 1
-        diff = np.insert(diff,0,0)
+        diff = np.insert(diff, 0, 0)
         df['Returns'] = diff
         self.df = df
 
@@ -149,6 +150,7 @@ class TradeSim(Trade):
             pass
         elif self.model_name == 'vasicek':
             self.model = SDE_calibrations.vasicek_calibation(df_train['Price'].values)
+
 
 if __name__ == '__main__':
     import matplotlib.pyplot as plt
