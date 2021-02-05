@@ -167,9 +167,6 @@ class OL_MCTS(object):
         self.variance = variance
 
     def create_root(self, env, budget):
-        if hasattr(env, 'set_search'):
-            env.set_search()
-
         if self.root is None:
             signature = env.get_signature()
             self.root_signature = signature
@@ -177,7 +174,7 @@ class OL_MCTS(object):
         else:
             raise (NotImplementedError("Need to reset the tree"))
 
-    def search(self, n_mcts, c, Env, mcts_env, budget, max_depth=200, fixed_depth=True):
+    def search(self, n_mcts, c, Env, mcts_env, budget, max_depth=200, fixed_depth=False):
         """ Perform the MCTS search from the root """
         env = copy.deepcopy(Env)
         self.create_root(env, budget)
@@ -194,6 +191,8 @@ class OL_MCTS(object):
             else:
                 raise NotImplementedError
             mcts_env.seed(np.random.randint(1e7))
+            if hasattr(mcts_env, 'set_search'):
+                mcts_env.set_search()
             st = 0
             terminal = False
             while not state.terminal:

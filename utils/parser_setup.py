@@ -14,6 +14,7 @@ def parse_game_params(args):
             game_params["end_date"] = args.end_date
             game_params["data_name"] = args.data_name
             game_params["cal_freq"] = args.cal_freq
+            game_params["date_format"] = args.date_format
     if args.game in ['Trading_discrete-v0']:
         game_params['max_ret'] = args.max_ret
         game_params['n_ret'] = args.n_ret
@@ -145,7 +146,10 @@ def setup_parser():
                         choices=['lstm', 'gbm', 'arima', 'vasicek'])
     parser.add_argument('--start_date', type=str, default='01/03/17', help='Starting date of time series'),
     parser.add_argument('--end_date', type=str, default='10/07/18', help='Starting date of time series'),
-    parser.add_argument('--cal_freq', type=int, default =1, help='how often to recalibrate the model'),
-    parser.add_argument('--data_name', type=str, default='SP.csv', help='the name of the dataset')
+    parser.add_argument('--cal_freq', type=int, default=1, help='How often to recalibrate the model'),
+    parser.add_argument('--date_format', type=str, default='%d/%m/%y %H:%M', help='Format of the date column')
+    parser.add_argument('--data_name', type=str, default='SP.csv', help='Name of the data file')
+    parser.add_argument('--fixed_search_depth', action='store_true', help='Use a fixed depth for planning')
+    parser.add_argument('--search_depth', type=int, default='30', help='Search depth (used if fixed search depth)')
 
     return parser.parse_args()

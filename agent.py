@@ -25,7 +25,8 @@ def agent(game, n_ep, n_mcts, max_ep_len, lr, c, gamma, data_size, batch_size, t
           pre_process=None, visualize=False, game_params={}, parallelize_evaluation=False, mcts_only=False,
           particles=0, show_plots=False, n_workers=1, use_sampler=False, budget=np.inf, unbiased=False, biased=False,
           max_workers=100, variance=False, depth_based_bias=False, scheduler_params=None, out_dir=None,
-          render=False, second_version=False, third_version=False, model_based=False, on_visits=False):
+          render=False, second_version=False, third_version=False, model_based=False, on_visits=False,
+          fixed_search_depth=False, search_depth=30):
     visualizer = None
 
     # if particles:
@@ -63,7 +64,8 @@ def agent(game, n_ep, n_mcts, max_ep_len, lr, c, gamma, data_size, batch_size, t
                       "game_params": game_params, "n_workers": n_workers, "use_sampler": use_sampler,
                       "variance": variance, "depth_based_bias": depth_based_bias, "unbiased": unbiased,
                       "second_version": second_version, 'third_version': third_version,
-                      "model_based": model_based, 'on_visits': on_visits,
+                      "model_based": model_based, 'on_visits': on_visits, 'fixed_search_depth': fixed_search_depth,
+                      'search_depth': search_depth
                       }
     if out_dir is not None:
         if not os.path.exists(out_dir):
@@ -214,11 +216,13 @@ def agent(game, n_ep, n_mcts, max_ep_len, lr, c, gamma, data_size, batch_size, t
             if parallelize_evaluation:
                 total_reward, reward_per_timestep, lens, action_counts = \
                     parallelize_eval_policy(env_wrapper, n_episodes=eval_episodes, verbose=False, max_len=max_ep_len,
-                                            max_workers=max_workers, out_dir=out_dir)
+                                            max_workers=max_workers, out_dir=out_dir,
+                                            fixed_search_depth=fixed_search_depth, search_depth=search_depth)
             else:
                 total_reward, reward_per_timestep, lens, action_counts = \
                     eval_policy(env_wrapper, n_episodes=eval_episodes, verbose=False, max_len=max_ep_len,
-                                visualize=visualize, out_dir=out_dir, render=render)
+                                visualize=visualize, out_dir=out_dir, render=render,
+                                            fixed_search_depth=fixed_search_depth, search_depth=search_depth)
 
             # offline_scores.append([np.min(rews), np.max(rews), np.mean(rews), np.std(rews),
             #                        len(rews), np.mean(lens)])

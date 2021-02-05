@@ -9,7 +9,8 @@ USE_TQDM = True
 
 
 def parallelize_eval_policy(wrapper, n_episodes=100, add_terminal=False, verbose=True, interactive=False,
-                            max_len=200, max_workers=12, out_dir=None):
+                            max_len=200, max_workers=12, out_dir=None, fixed_search_depth=False,
+                            search_depth=30):
     rewards_per_timestep = []
     ep_lengths = []
     action_counts = []
@@ -28,7 +29,8 @@ def parallelize_eval_policy(wrapper, n_episodes=100, add_terminal=False, verbose
 
     for it in range(iterations):
         p = multiprocessing.Pool(n_workers)
-        results = p.starmap(evaluate, [(add_terminal, copy.deepcopy(wrapper), i, interactive, max_len, verbose) for i in
+        results = p.starmap(evaluate, [(add_terminal, copy.deepcopy(wrapper), i, interactive, max_len,
+                                        fixed_search_depth, search_depth, verbose) for i in
                                    range(n_workers)])
         print("Time to perform evaluation episodes:", time.time() - start, "s")
 
@@ -44,7 +46,8 @@ def parallelize_eval_policy(wrapper, n_episodes=100, add_terminal=False, verbose
         p.close()
     if remainder > 0:
         p = multiprocessing.Pool(remainder)
-        results = p.starmap(evaluate, [(add_terminal, copy.deepcopy(wrapper), i, interactive, max_len, verbose) for i in
+        results = p.starmap(evaluate, [(add_terminal, copy.deepcopy(wrapper), i, interactive, max_len,
+                                        fixed_search_depth, search_depth, verbose) for i in
                                        range(remainder)])
         print("Time to perform evaluation episodes:", time.time() - start, "s")
 
@@ -69,7 +72,7 @@ def parallelize_eval_policy(wrapper, n_episodes=100, add_terminal=False, verbose
 
 
 def eval_policy(wrapper, n_episodes=100, add_terminal=False, verbose=True, interactive=False, max_len=200,
-                visualize=False, out_dir=None, render=False):
+                visualize=False, out_dir=None, render=False, fixed_search_depth=False, search_depth=30):
     rewards_per_timestep = []
     ep_lengths = []
     action_counts = []
@@ -81,8 +84,8 @@ def eval_policy(wrapper, n_episodes=100, add_terminal=False, verbose=True, inter
         if not USE_TQDM:
             print('Evaluated ' + str(i) + ' of ' + str(n_episodes), end='\r')
 
-        rew, t, count = evaluate(add_terminal, wrapper, i, interactive, max_len, verbose, visualize=visualize,
-                                 render=render)
+        rew, t, count = evaluate(add_terminal, wrapper, i, interactive, max_len, fixed_search_depth, search_depth,
+                                 verbose, visualize=visualize,  render=render)
         rewards_per_timestep.append(np.array(rew))
         if out_dir is not None:
             res.append(np.sum(rew))
@@ -99,7 +102,9 @@ def eval_policy(wrapper, n_episodes=100, add_terminal=False, verbose=True, inter
     return total_rewards, rewards_per_timestep, ep_lengths, action_counts
 
 
-def evaluate(add_terminal, wrapper, i, interactive, max_len, verbose, visualize=False, render=False):
+def evaluate(add_terminal, wrapper, i, interactive, max_len, fixed_search_depth, search_depth, verbose, visualize=False,
+             render=False):
+
     action_counter = 0
     n_agents = wrapper.agents_count
     start = time.time()
@@ -109,7 +114,10 @@ def evaluate(add_terminal, wrapper, i, interactive, max_len, verbose, visualize=
     inf = {}
     while t//n_agents <= max_len:
         s = np.concatenate([s, [0]]) if add_terminal else s
-        a = wrapper.pi_wrapper(s, t, max_len - t)
+        depth = max_len - t
+        if fixed_search_depth:
+            depth = search_depth
+        a = wrapper.pi_wrapper(s, t, depth)
 
         # Check if the action is a pit_stop
         if hasattr(wrapper.get_mcts(), 'num_resamplings'):

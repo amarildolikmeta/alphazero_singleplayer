@@ -20,18 +20,22 @@ class TradeSim(Trade):
 
     def __init__(self, fees=0.001, time_lag=5, horizon=30, log_actions=True, save_dir='',
                  model_path='models/', model_name='vasicek', start_date='01/03/2017', end_date='10/07/2018',
-                 data_name = 'SP.csv', cal_freq = 1):
+                 data_name='SP.csv', cal_freq=1, date_format='%d/%m/%y %H:%M'):
         super(TradeSim, self).__init__(fees, time_lag, horizon, log_actions, save_dir, process=model_name)
 
         self.cal_freq = cal_freq
-        self.start_date = self.date_parser(start_date + str(' 0:0'))
-        self.end_date = self.date_parser(end_date + str(' 0:0'))
+        self.date_format = date_format
+        if 'H' in date_format:
+            start_date += str(' 0:0')
+            end_date += str(' 0:0')
+        self.start_date = self.date_parser(start_date)
+        self.end_date = self.date_parser(end_date)
         self.model_name = model_name
         self.load_model_and_data(model_path, data_name)
         self.during_search = False
 
     def date_parser(self, x):
-                return pd.to_datetime(x, format='%d/%m/%y %H:%M')
+            return pd.to_datetime(x, format=self.date_format)
 
     def load_model_and_data(self, model_path, dataset):
         # Load data

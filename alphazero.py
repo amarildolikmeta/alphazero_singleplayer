@@ -139,7 +139,9 @@ if __name__ == '__main__':
                                                       second_version=args.second_version,
                                                       third_version=args.third_version,
                                                       model_based=args.model_based,
-                                                      on_visits=args.on_visits)
+                                                      on_visits=args.on_visits,
+                                                      fixed_search_depth=args.fixed_search_depth,
+                                                      search_depth=args.search_depth)
 
             total_rewards = offline_scores[0][0]
             undiscounted_returns = offline_scores[0][1]
