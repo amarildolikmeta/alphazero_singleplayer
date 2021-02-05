@@ -1,7 +1,6 @@
 import numpy as np
 import time
 from envs.trading import Trade
-from trading_paper.utils import make_model
 import joblib
 import pandas as pd
 import copy
@@ -52,6 +51,7 @@ class TradeSim(Trade):
         self.data = df[(df['referenceDate'] >= self.end_date-datetime.timedelta(self.time_lag))].reset_index()
         # Load model
         if self.model_name == 'lstm':
+            from trading_paper.utils import make_model
             # Load data scaler
             self.scaler = joblib.load(model_path + '/scaler.gz')
             # Scale data
