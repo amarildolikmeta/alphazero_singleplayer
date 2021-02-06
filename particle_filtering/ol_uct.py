@@ -4,6 +4,7 @@ from rl.make_game import is_atari_game
 import numpy as np
 from igraph import Graph
 import plotly.graph_objects as go
+from utils import make_action_sampler
 import json
 
 
@@ -28,7 +29,7 @@ class Action(object):
         self.rewards = []
         self.child_state = None
 
-    def add_child_state(self, env, budget,  max_depth=200, depth=0):
+    def add_child_state(self, env, budget,  max_depth=200, depth=0, sampler='uniform'):
         reward, terminal, budget = sample(env, self.index,  budget)
         self.child_state = State(parent_action=self,
                                  na=self.parent_state.na,
@@ -38,7 +39,8 @@ class Action(object):
                                  budget=budget,
                                  reward=reward,
                                  terminal=terminal,
-                                 depth=depth)
+                                 depth=depth,
+                                 sampler=sampler)
 
         return self.child_state, self.child_state.remaining_budget
 
@@ -63,7 +65,8 @@ class Action(object):
 class State(object):
     """ State object """
 
-    def __init__(self, parent_action, na, env, budget,  root=False, max_depth=200, reward=0, terminal=False, depth=0):
+    def __init__(self, parent_action, na, env, budget,  root=False, max_depth=200, reward=0, terminal=False, depth=0,
+                 sampler='uniform'):
 
         """ Initialize a new state """
         self.parent_action = parent_action
@@ -75,7 +78,18 @@ class State(object):
         self.reward = reward
         self.root = root
         self.n = 0
-        self.child_actions = [Action(a, parent_state=self) for a in range(na)]
+        self.child_actions = []
+
+        if na != np.inf:
+            self.discrete_actions = True
+            self.child_actions = [Action(a, parent_state=self) for a in range(na)]
+            self.n_children = na
+            actions = np.arange(na, dtype=int)
+            self.action_sampler = lambda _: np.random.choice(actions)
+        else:
+            self.discrete_actions = False
+            self.n_children = 0
+            self.action_sampler = make_action_sampler(sampler, env)
 
         if self.terminal or root or terminal:
             self.V = 0.
@@ -101,13 +115,31 @@ class State(object):
         self.reward = r
         return done, budget
 
-    def select(self, c=1.5, csi=1., b=1., variance=False):
+    def add_child_action(self, a):
+        for action in self.child_actions:
+            if a == action.index:
+                return action
+
+        child_action = Action(a, parent_state=self)
+        self.child_actions.append(child_action)
+        self.n_children += 1
+        return child_action
+
+    def select(self, c=1.5, csi=1., b=1., variance=False, alpha=0.6, beta=1.0):
         """
          Select one of the child actions based on UCT rule
          :param c: UCB exploration constant
          :param csi: exploration constant
          :param b: parameter such that the rewards belong to [0, b]
          """
+        if not self.discrete_actions:
+            assert 0 < alpha < 1, "Provide a valid PW exponent"
+            k = np.ceil(beta * self.n ** alpha)
+            if k >= self.n_children:
+                a = self.action_sampler(None)
+                action = self.add_child_action(a)
+                return action
+
         if not variance:
             uct_upper_bound = np.array(
                 [child_action.Q + c * np.sqrt(np.log(self.n) / (child_action.n)) if child_action.n > 0 else np.inf
@@ -133,12 +165,11 @@ class State(object):
         self.n += 1
 
     def evaluate(self, env, budget, max_depth=200, terminal=False):
-        actions = np.arange(self.na, dtype=int)
-        return_, budget = self.random_rollout(actions, env, budget, max_depth, terminal)
+        return_, budget = self.random_rollout(self.action_sampler, env, budget, max_depth, terminal)
         return return_, budget
 
     @staticmethod
-    def random_rollout(actions, env, budget, max_depth=200, terminal=False):
+    def random_rollout(sampler, env, budget, max_depth=200, terminal=False):
         """Rollout from the current state following a random policy up to hitting a terminal state"""
         if terminal :
             return 0, budget
@@ -147,8 +178,12 @@ class State(object):
         env.seed(np.random.randint(1e7))
         ret = 0
         t = 0
+        try:
+            s = env.get_state()
+        except:
+            s = env.state
         while t < max_depth and not done:
-            action = np.random.choice(actions)
+            action = sampler(s)
             s, r, done, _ = env.step(action)
             ret += r
             budget -= 1
@@ -158,21 +193,27 @@ class State(object):
 
 class OL_MCTS(object):
     ''' MCTS object '''
-    def __init__(self, root, root_index, na, gamma, model=None, variance=False, depth_based_bias=False):
+    def __init__(self, root, root_index, na, gamma, model=None, variance=False, depth_based_bias=False,
+                 sampler='uniform', alpha=0.6):
         self.root = root
         self.root_index = root_index
         self.na = na
         self.gamma = gamma
         self.depth_based_bias = depth_based_bias
         self.variance = variance
+        self.sampler = sampler
+        self.alpha = alpha
 
     def create_root(self, env, budget):
         if self.root is None:
             signature = env.get_signature()
             self.root_signature = signature
-            self.root = State(parent_action=None, na=self.na, env=env, root=True, budget=budget)
+            self.root = State(parent_action=None, na=self.na, env=env, root=True, budget=budget, sampler=self.sampler)
         else:
             raise (NotImplementedError("Need to reset the tree"))
+
+    def get_actions(self):
+        return [a.index for a in self.root.child_actions]
 
     def search(self, n_mcts, c, Env, mcts_env, budget, max_depth=200, fixed_depth=False):
         """ Perform the MCTS search from the root """
@@ -190,14 +231,14 @@ class OL_MCTS(object):
                 mcts_env = copy.deepcopy(Env)  # copy original Env to rollout from
             else:
                 raise NotImplementedError
-            mcts_env.seed(np.random.randint(1e7))
+            mcts_env.seed()
             if hasattr(mcts_env,  'set_search'):
                 mcts_env.set_search()
             st = 0
             terminal = False
             while not state.terminal:
                 bias = c * self.gamma ** st / (1 - self.gamma) if self.depth_based_bias else c
-                action = state.select(c=bias, variance=self.variance)
+                action = state.select(c=bias, variance=self.variance, alpha=self.alpha, beta=1.)
                 st += 1
                 if action.child_state is not None:
                     state = action.child_state  # select
@@ -206,7 +247,8 @@ class OL_MCTS(object):
                         break
                 else:
                     rollout_depth = max_depth if fixed_depth else max_depth - st
-                    state, budget = action.add_child_state(mcts_env,  budget, rollout_depth, depth=st)  # expand
+                    state, budget = action.add_child_state(mcts_env,  budget, rollout_depth, depth=st,
+                                                           sampler=self.sampler)  # expand
                     break
 
             # Back-up

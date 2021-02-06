@@ -96,7 +96,10 @@ if __name__ == '__main__':
             "scheduler_params": scheduler_params,
             'out_dir': out_dir,
             'second_version': args.second_version,
-            'third_version': args.third_version
+            'third_version': args.third_version,
+            'fixed_search_depth': args.fixed_search_depth,
+            'search_depth': args.search_depth,
+            'action_sampler': args.action_sampler
     }
 
     # If a DB is available allocate accordingly the Trials object

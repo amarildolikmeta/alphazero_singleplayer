@@ -5,10 +5,10 @@ import pandas as pd
 import os
 from scipy.stats import norm
 from gym.utils import seeding
-from gym import register
 import matplotlib.pyplot as plt
 
-def generate_trade(**game_params):
+
+def generate_hedging(**game_params):
     if game_params is None:
         game_params = {}
     return OptionHedging(**game_params)
@@ -17,7 +17,8 @@ def generate_trade(**game_params):
 class OptionHedging(gym.Env):
     """European Option environment
     """
-    def __init__(self, csv_path=None, reward='pl', horizon=60, transaction = 0., state_type='accounting', ppd=5, log_actions=False):
+    def __init__(self, csv_path=None, reward='pl', horizon=60, transaction=0., state_type='accounting', ppd=5,
+                 log_actions=False):
         # divide into cash flow formulation and accounting formulation
 
         ################################################################
@@ -52,7 +53,8 @@ class OptionHedging(gym.Env):
         if self.state_type == 'cashflow':
             self.observation_space = spaces.Box(low=np.array([0., 0., 0.]), high=np.array([2, 1, 1]))
 
-        # underlying price, option price, delta, current portfolio, ttm  - when hedging a portfolio, you don't look at the value but at the greeks and the daily gain
+        # underlying price, option price, delta, current portfolio, ttm  - when hedging a portfolio,
+        # you don't look at the value but at the greeks and the daily gain
         elif self.state_type == 'accounting':
             self.observation_space = spaces.Box(low=np.array([0., 0., 0., 0., 0.]), high=np.array([2, 2, 1, 1, 1]))
 
@@ -74,7 +76,6 @@ class OptionHedging(gym.Env):
         if self.state_type == 'accounting':
             self.data_names = ["Underlying_price", "TTM0"]
 
-
     def write_file(self, s_a):
         with open(self.file_name, 'a') as text_file:
             prices = ','.join(str(e) for e in s_a[:-1])
@@ -91,11 +92,13 @@ class OptionHedging(gym.Env):
         if self.state_type == 'cashflow':
             state = [self.uprice, self.current_portfolio, self.ttm]
 
-        # underlying price, option price, delta, current portfolio, ttm  - when hedging a portfolio, you don't look at the value but at the greeks and the daily gain
+        # underlying price, option price, delta, current portfolio, ttm  - when hedging a portfolio,
+        # you don't look at the value but at the greeks and the daily gain
         if self.state_type == 'accounting':
             state = [self.uprice, self.oprice, self.delta, self.current_portfolio, self.ttm]
 
-        # delta, current portfolio (multiple ttms and strikes) - when hedging a portfolio, you don't look at the value but at the greeks and the daily gain
+        # delta, current portfolio (multiple ttms and strikes) - when hedging a portfolio,
+        # you don't look at the value but at the greeks and the daily gain
         elif self.state_type == 'delta':
             state = [self.delta, self.ttm]
 
@@ -180,7 +183,6 @@ class OptionHedging(gym.Env):
 
         return reward, dreward
 
-
     def step(self, action):
         if self._t >= self.horizon:
             self.get_GBM()
@@ -196,10 +198,10 @@ class OptionHedging(gym.Env):
         else:
             terminal = False
         if self.log_actions:
-            return self.get_state(), reward, terminal, {'save_path': self.file_name, 'initial_price': self.initial_price}
+            return self.get_state(), reward, terminal, {'save_path': self.file_name,
+                                                        'initial_price': self.initial_price}
         else:
             return self.get_state(), dreward, terminal, {}
-
 
     def reset(self):
         self._t = 0
@@ -222,7 +224,7 @@ class OptionHedging(gym.Env):
         self._t = sig['t']
 
 
-if __name__=='__main__':
+if __name__ == '__main__':
     mdp = OptionHedging()
     s = mdp.reset()
     ret = 0
@@ -234,8 +236,8 @@ if __name__=='__main__':
     for i in range(1,306):
 
         s, r, done, prices = mdp.step(a)
-        # underlying price, option price, delta, current portfolio, ttm  - when hedging a portfolio, you don't look at the value but at the greeks and the daily gain
-        # underlying price, currentportfolio, ttm
+        # underlying price, option price, delta, current portfolio, ttm  - when hedging a portfolio,
+        # you don't look at the value but at the greeks and the daily gain underlying price, currentportfolio, ttm
 
         uprice += [s[0]]
         oprice += [s[1]]

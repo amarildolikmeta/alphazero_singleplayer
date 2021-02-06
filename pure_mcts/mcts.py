@@ -51,8 +51,10 @@ class State(object):
         else:
             self.V, self.remaining_budget = self.evaluate(copy.deepcopy(env), budget, max_depth=max_depth)
         self.n = 0
+        if na != np.inf:
+            self.child_actions = [Action(a, parent_state=self, Q_init=self.V) for a in range(na)]
 
-        self.child_actions = [Action(a, parent_state=self, Q_init=self.V) for a in range(na)]
+
 
     def to_json(self):
         inf = {}
@@ -107,11 +109,15 @@ class MCTS(object):
         self.alpha = alpha
         self.depth_based_bias = depth_based_bias
 
+    def get_actions(self):
+        return [a.index for a in self.root.child_actions]
+
     def search(self, n_mcts, c, Env, mcts_env, budget, max_depth=200):
         """ Perform the MCTS search from the root """
         if self.root is None:
             # initialize new root
-            self.root = State(self.root_index, r=0.0, terminal=False, parent_action=None, na=self.na, env=mcts_env, budget=budget)
+            self.root = State(self.root_index, r=0.0, terminal=False, parent_action=None, na=self.na, env=mcts_env,
+                              budget=budget)
         else:
             self.root.parent_action = None  # continue from current root
         if self.root.terminal:

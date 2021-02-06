@@ -81,7 +81,8 @@ class PFState(State):
         self.child_actions = [PFAction(a, parent_state=self) for a in range(na)]
         self.n_particles = 1
         self.particles = [particle]
-
+        actions = np.arange(na, dtype=int)
+        self.action_sampler = lambda _: np.random.choice(actions)
         if self.terminal or root or particle.terminal:
             self.V = 0
         elif env is None:

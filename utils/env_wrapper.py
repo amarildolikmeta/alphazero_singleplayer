@@ -81,7 +81,11 @@ class Wrapper(object):
             self.search(self.n_mcts, self.c_dpw, self.mcts_env, max_depth)
             state, pi, V = self.return_results(self.temp, on_visits=self.on_visits)  # TODO put 0 if the network is enabled
             self.curr_probs.append(pi)
-            a_w = argmax(pi)
+            if self.na != np.inf:
+                a_w = argmax(pi)
+            else:
+                actions = self.get_mcts().get_actions()
+                a_w = actions[argmax(pi)]
 
             # actions = ["Up", "Right", "Down", "Left"]
             # print("Action: " + actions[a_w])
@@ -112,8 +116,13 @@ class Wrapper(object):
         return self.mcts
 
     def make_mcts(self):
+        try:
+            na = self.env.action_space.n
+        except Exception as e:
+            na = np.inf
+        self.na = na
         self.mcts = self.mcts_maker(root_index=self.root_index, root=None, model=self.get_model(),
-                                    na=self.env.action_space.n, **self.mcts_params)
+                                    na=na, **self.mcts_params)
 
     def make_env(self):
         if self.game_maker is None:
