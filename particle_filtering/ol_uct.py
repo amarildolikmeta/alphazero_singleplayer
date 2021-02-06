@@ -191,7 +191,7 @@ class OL_MCTS(object):
             else:
                 raise NotImplementedError
             mcts_env.seed(np.random.randint(1e7))
-            if hasattr(mcts_env, 'set_search'):
+            if hasattr(mcts_env,  'set_search'):
                 mcts_env.set_search()
             st = 0
             terminal = False
