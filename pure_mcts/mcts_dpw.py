@@ -227,7 +227,10 @@ class MCTSStochastic(MCTS):
 
     def forward(self, a, s1, r):
         ''' Move the root forward '''
-        action = self.root.child_actions[a]
+        for action in self.root.child_actions:
+            if action.index == a:
+                break
+        # action = self.root.child_actions[a]
         if not DESTROY and action.n_children > 0:
             if action.get_state_ind(s1) == -1:
                 self.root = None
