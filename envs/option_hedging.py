@@ -3,6 +3,7 @@ from gym import spaces
 import numpy as np
 import pandas as pd
 import os
+import errno
 from scipy.stats import norm
 from gym.utils import seeding
 import matplotlib.pyplot as plt
@@ -17,8 +18,8 @@ def generate_hedging(**game_params):
 class OptionHedging(gym.Env):
     """European Option environment
     """
-    def __init__(self, csv_path=None, reward='pl', horizon=60, transaction=0., state_type='accounting', ppd=5,
-                 log_actions=False):
+    def __init__(self, csv_path=None, reward='pl', horizon=60, transaction=0., state_type='accounting', ppd=5, save_dir='',
+                 log_actions=True):
         # divide into cash flow formulation and accounting formulation
 
         ################################################################
@@ -37,6 +38,17 @@ class OptionHedging(gym.Env):
         #  file logging
         sd = self.seed()
         self.log_actions = log_actions
+        if self.log_actions:
+            try:
+                os.makedirs(os.path.join(save_dir, "state_action"))
+            except OSError as e:
+                if e.errno != errno.EEXIST:
+                    raise  # This was not a "directory exist" error..
+            self.file_name = os.path.join(save_dir, 'state_action', str(sd[0]) + '.csv')
+            text_file = open(self.file_name, 'w')
+            s = 'u_p, o_p, d, c_p, ttm, r_d, a, r\n'
+            text_file.write(s)
+            text_file.close()
         ################################################################
         ##############      model parameters     #################
         ################################################################
@@ -189,7 +201,7 @@ class OptionHedging(gym.Env):
             self.oprice = max(0,self.uprice - self.K)
             return self.get_state(), 0, True, {}
 
-        self.previous_portfolio, self.current_portfolio = self.current_portfolio, action
+        self.previous_portfolio, self.current_portfolio = self.current_portfolio, action[0]
         self._t += 1
         reward, dreward = self.get_reward()
 
@@ -198,10 +210,10 @@ class OptionHedging(gym.Env):
         else:
             terminal = False
         if self.log_actions:
-            return self.get_state(), reward, terminal, {'save_path': self.file_name,
-                                                        'initial_price': self.initial_price}
+            # 'u_p, o_p, d, a, r, r_d'
+            return self.get_state(), reward, terminal, {'save_path': self.file_name, 'r_d': dreward}
         else:
-            return self.get_state(), dreward, terminal, {}
+            return self.get_state(), reward, terminal, {}
 
     def reset(self):
         self._t = 0

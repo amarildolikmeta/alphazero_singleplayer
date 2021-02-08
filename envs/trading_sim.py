@@ -46,9 +46,16 @@ class TradeSim(Trade):
         df['Returns'] = diff
         self.df = df
 
-        # use df_training for initial model calibration, correct for weekends?
-        df_train = self.df[(self.df['referenceDate'] >= self.start_date) & (self.df['referenceDate'] <= self.end_date)]
-        self.data = df[(df['referenceDate'] >= self.end_date-datetime.timedelta(self.time_lag))].reset_index()
+        # df_train used for calibration,
+        df_train  = df[(df['referenceDate'] >= self.start_date) & (df['referenceDate'] <= self.end_date)]
+        initial_index = df_train.index.values[0]
+        self.current_index = df_train.index.values[-1]
+        self.train_data_num = self.current_index - initial_index
+        print('using ', self.train_data_num, ' datapoints to calibrate the model')
+
+        # self.data used for the online planning excercise
+        self.data = df[self.current_index-self.time_lag:].reset_index(drop=True)
+
         # Load model
         if self.model_name == 'lstm':
             from trading_paper.utils import make_model
@@ -96,6 +103,7 @@ class TradeSim(Trade):
 
         else:
             new_ret = self.data['Returns'][self.time_lag + self._t]
+            self.current_datetime = self.data['referenceDate'][self.time_lag + self._t]
             self.ret_window = np.append(self.ret_window[1:], new_ret)
             pl = self.current_portfolio * new_ret - abs(self.current_portfolio - self.previous_portfolio) * self.fees
 
@@ -104,9 +112,10 @@ class TradeSim(Trade):
     def reset(self):
         super(TradeSim, self).reset()
 
-        self.ret_window = self.data['Returns'][:self.time_lag].values
-        self.rates = self.data['Price'][self.time_lag]
-        self.initial_price = self.data['Price'][self.time_lag]
+        self.ret_window = self.data['Returns'][:self.time_lag + self._t].values
+        self.rates = self.data['Price'][self.time_lag + self._t]
+        self.initial_price = self.data['Price'][self.time_lag + self._t]
+        self.current_datetime = self.data['referenceDate'][self.time_lag + self._t]
         if self.model_name == 'lstm':
             self.ret_window = self.data[:self.time_lag].flatten()
             self.last_state = copy.deepcopy(self.model.get_init_state())
@@ -143,10 +152,16 @@ class TradeSim(Trade):
         # update df_train as with sliding window adding new point
         # self.df_train[1:]
         # self.data[]
-        self.start_date = self.start_date + datetime.timedelta(1)
-        self.end_date = self.end_date + datetime.timedelta(1)
-        df_train = self.df[(self.df['referenceDate'] >= self.start_date) & (self.df['referenceDate'] <= self.end_date)]
 
+        self.current_index = self.df[self.df['referenceDate'] == self.current_datetime].index[0]
+        initial_index = self.current_index - self.train_data_num
+        self.start_date = self.df['referenceDate'][initial_index]
+
+        df_train = self.df[initial_index:self.current_index]
+        # df_train = self.df[(self.df['referenceDate'] >= self.start_date) & (self.df['referenceDate'] <= self.end_date)]
+        if df_train.shape[0] <= 5:
+            print("time is: ", self._t)
+            print('Calibration data is too small!')
         if self.model_name == 'lstm':
             pass
         elif self.model_name == 'gbm':
