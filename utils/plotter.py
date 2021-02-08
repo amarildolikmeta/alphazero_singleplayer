@@ -31,10 +31,21 @@ def data_p(path, initial_price):
                 raise  # This was not a "directory exist" error..
         file_name = os.path.join(spath, s_num + '.png')
 
-        plot_trading(df, file_name, initial_price)
+        if bool(initial_price):
+            plot_trading(df, file_name, initial_price)
+        else:
+            plot_hedging(df, file_name)
     else:
         print("empty dataframe, removing ")
         os.remove(path)
+
+def plot_hedging(df, save_path):
+    plt.plot(df['d'],  "-b", label="delta hedge")
+    plt.plot(df['a'],  "-r", label="action")
+    plt.legend(loc="upper left")
+
+    plt.savefig(os.path.join(save_path))
+    plt.close()
 
 def plot_trading(df, save_path, initial_price):
     df = df.append(pd.Series(0, index=df.columns), ignore_index=True)
