@@ -4,7 +4,6 @@ from matplotlib import pyplot as plt
 import errno
 import os
 import ntpath
-import os.path as osp
 import seaborn as sns
 from datetime import datetime
 
@@ -50,7 +49,6 @@ def plot_trading(df, save_path, initial_price):
     cr = [0]
     # modify this if the reward goes through some normalization function
     for rew in df['r'][:-1]:
-        # norm = -1/4*np.log(1/rew-1)
         norm = rew
         cr.append(cr[-1] + norm)
 
@@ -66,7 +64,6 @@ def plot_trading(df, save_path, initial_price):
     df['Signal'] = df['a'] - df['a'].shift(1)
     df['Signal'].iat[0] = df['a'].iloc[0]
 
-    # p3 = host.scatter(df.index[df['Actions']==0], df['Observations'][df['Actions']==0], marker=".", color = 'b')
     p3 = host.scatter(df.index[(df['Signal'] < 0) & (df['a'] != 0)], df['price'][(df['Signal'] < 0) & (df['a'] != 0)], marker="v", color='r', zorder=2)
     p3 = host.scatter(df.index[(df['Signal'] > 0) & (df['a'] != 0)], df['price'][(df['Signal'] > 0) & (df['a'] != 0)], marker="^", color='g', zorder=2)
     p3 = host.scatter(df.index[(df['Signal'] != 0) & (df['a'] == 0)], df['price'][(df['Signal'] != 0) & (df['a'] == 0)], marker="o", color='k', zorder=2)
@@ -97,12 +94,10 @@ def plot_trading(df, save_path, initial_price):
     # save_path
     plt.savefig(save_path + 'trading_path.png')
 
-    # plt.savefig(os.path.join(folder, "results_plot.png"))
     plt.close()
 
 
 def plot_policy_actions(df, folder):
-    # def plot_policy_actions(df, folder, dates, list_test_days, minutes, iteration, seed, len_test, day_length):
     def date_parser(x):
             return pd.to_datetime(x, format='%Y-%m-%d %H:%M:%S')
 
@@ -112,8 +107,6 @@ def plot_policy_actions(df, folder):
     list_days = dates.dt.strftime('%Y-%m-%d')
     list_test_days = list(dict.fromkeys(list_days))
 
-    # plot_policy_actions(folder, dates['dates'], dates['list_test_days'], dates['minutes'], ms_focus, ite_focus,
-    #                     seed_focus, dates['len_test'], dates['day_length'], allocation=allocation)
     l_minutes = dates.dt.strftime('%H-%M')
     minutes = list(dict.fromkeys(l_minutes))
     day_length = len(minutes)
@@ -136,7 +129,6 @@ def plot_policy_actions(df, folder):
             m = dates_set[i].minute
             h = dates_set[i].hour
             hm_idx = int(m + h*60)
-            # hm_idx = int((60 - m_min) + m + (h - h_min - 1) * 12)
             actions_by_day[day_idx, hm_idx] = actions[i]
             mask[day_idx, hm_idx] = 1
         mask = 1 - mask
@@ -146,8 +138,6 @@ def plot_policy_actions(df, folder):
 
     fig = plt.figure(figsize=(16, 9))
     fig.patch.set_facecolor('white')
-    # plt.title('Actions - seed {} iteration {} ms {}'.format(seed, iteration, ms))
-    # sns.heatmap(actions_by_day, cmap="YlGnBu")
     ac = pd.DataFrame(actions_by_day, index=list_test_days, columns=minutes)
     g = sns.heatmap(ac, mask=mask, cmap="YlGnBu")
     g.set_facecolor('xkcd:salmon')
