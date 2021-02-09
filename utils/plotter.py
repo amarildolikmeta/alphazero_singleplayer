@@ -5,7 +5,7 @@ import errno
 import os
 import ntpath
 import seaborn as sns
-from datetime import datetime
+from datetime import datetime, timedelta
 
 
 def data_p(path, initial_price):
@@ -107,9 +107,19 @@ def plot_policy_actions(df, folder):
     list_days = dates.dt.strftime('%Y-%m-%d')
     list_test_days = list(dict.fromkeys(list_days))
 
-    l_minutes = dates.dt.strftime('%H-%M')
-    minutes = list(dict.fromkeys(l_minutes))
-    day_length = len(minutes)
+
+    # l_minutes = dates.dt.strftime('%H-%M')
+    # minutes = list(dict.fromkeys(l_minutes))
+
+    day_length = 60 * 24
+    minut = datetime.strptime('00:00', "%H:%M")
+    minutes = []
+    for t in range(0, day_length):
+        minutes += [minut.strftime('%H-%M')]
+        minut = minut+ timedelta(minutes=1)
+
+    # l_minutes = minutes.strftime('%H-%M')
+    # minutes = list(dict.fromkeys(l_minutes))
 
     m_max = int(max(dates.dt.strftime('%H-%M'))[-2:])
     h_max = int(max(dates.dt.strftime('%H-%M'))[:2])
@@ -145,5 +155,5 @@ def plot_policy_actions(df, folder):
 
 if __name__ == '__main__':
 
-    path ='/Users/edoardovittori/Code/alphazero_singleplayer/logs/TradingSim/dpw/1612872794.5524411/state_action/4597412616450375978.csv'
+    path ='/Users/edoardovittori/Code/alphazero_singleplayer/logs/TradingSim/dpw/1612885920.878926/state_action/7388787992151703704.csv'
     data_p(path, 100)
