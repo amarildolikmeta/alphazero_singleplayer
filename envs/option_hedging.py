@@ -44,6 +44,7 @@ class OptionHedging(gym.Env):
                 if e.errno != errno.EEXIST:
                     raise  # This was not a "directory exist" error..
             self.file_name = os.path.join(save_dir, 'state_action', str(sd[0]) + '.csv')
+            print('saving in ', self.file_name)
             text_file = open(self.file_name, 'w')
             s = 'u_p,o_p,d,c_p,ttm,r_d,a,r\n'
             text_file.write(s)
