@@ -143,7 +143,7 @@ def evaluate(add_terminal, wrapper, i, interactive, max_len, fixed_search_depth,
                     else:
                         # trading env
                         prices = ','.join(str(e) for e in ns[:-1])
-                        toprint = prices+','+str(a-1)+','+str(r)+'\n'
+                        toprint = str(inf['date'])+ ',' + prices+','+str(a-1)+','+str(r)+'\n'
                     text_file.write(toprint)
 
         if visualize:
