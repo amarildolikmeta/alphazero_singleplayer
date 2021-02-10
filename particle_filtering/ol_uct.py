@@ -98,6 +98,7 @@ class State(object):
             self.V = 0
         else:
             self.V, self.remaining_budget = self.evaluate(env, budget, max_depth, terminal)
+        self.env = env
 
     def is_terminal(self, max_depth, env):
         return self.depth == max_depth
@@ -136,7 +137,7 @@ class State(object):
             assert 0 < alpha < 1, "Provide a valid PW exponent"
             k = np.ceil(beta * self.n ** alpha)
             if k >= self.n_children:
-                a = self.action_sampler(None)
+                a = self.action_sampler(self.env.get_state())
                 action = self.add_child_action(a)
                 return action
 
@@ -217,20 +218,22 @@ class OL_MCTS(object):
 
     def search(self, n_mcts, c, Env, mcts_env, budget, max_depth=200, fixed_depth=False):
         """ Perform the MCTS search from the root """
-        env = copy.deepcopy(Env)
-        self.create_root(env, budget)
+        mcts_env = copy.deepcopy(Env)
+        root_signature = mcts_env.get_signature()
+        self.create_root(mcts_env, budget)
         if self.root.terminal:
             raise (ValueError("Can't do tree search from a terminal state"))
 
-        is_atari = is_atari_game(env)
+        is_atari = is_atari_game(mcts_env)
         if is_atari:
             raise NotImplementedError
         while budget > 0:
             state = self.root  # reset to root for new trace
-            if not is_atari:
-                mcts_env = copy.deepcopy(Env)  # copy original Env to rollout from
-            else:
-                raise NotImplementedError
+            # if not is_atari:
+            #     mcts_env = copy.deepcopy(Env)  # copy original Env to rollout from
+            # else:
+            #     raise NotImplementedError
+            mcts_env.set_signature(root_signature)
             mcts_env.seed()
             if hasattr(mcts_env,  'set_search'):
                 mcts_env.set_search()

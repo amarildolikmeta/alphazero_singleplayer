@@ -1,4 +1,7 @@
 import argparse
+from envs.option_hedging import OptionHedging
+
+epsilon = None
 
 
 def parse_game_params(args):
@@ -15,15 +18,17 @@ def parse_game_params(args):
             game_params["data_name"] = args.data_name
             game_params["cal_freq"] = args.cal_freq
             game_params["date_format"] = args.date_format
-    if args.game in ['Trading_discrete-v0']:
+    elif args.game == 'OptionHedging':
+        game_params["log_actions"] = args.log_actions
+    elif args.game in ['Trading_discrete-v0']:
         game_params['max_ret'] = args.max_ret
         game_params['n_ret'] = args.n_ret
         game_params['fees'] = args.fees
         game_params["log_actions"] = args.log_actions
-    if args.game == 'Taxi' or args.game == 'TaxiEasy':
+    elif args.game == 'Taxi' or args.game == 'TaxiEasy':
         game_params['grid'] = args.grid
         game_params['box'] = args.box
-    if args.game == 'GridworldDiscrete':
+    elif args.game == 'GridworldDiscrete':
         game_params['scale_reward'] = args.scale_reward
         game_params['fail_prob'] = args.fail_prob
     elif args.game in ['RiverSwim-continuous', 'MountainCar', 'Cartpole', 'RiverSwim']:
@@ -152,15 +157,30 @@ def setup_parser():
     parser.add_argument('--fixed_search_depth', action='store_true', help='Use a fixed depth for planning')
     parser.add_argument('--search_depth', type=int, default='30', help='Search depth (used if fixed search depth)')
     parser.add_argument('--action_sampler', type=str, default='uniform', help='Action sampler for DPW',
-                        choices=['uniform'])
+                        choices=['uniform', 'delta_hedging'])
+    parser.add_argument('--epsilon', type=float, default=0.1, help='Interval around delta_hedging action sampler')
 
-    return parser.parse_args()
+    args = parser.parse_args()
+    global epsilon
+    epsilon = args.epsilon
+    return args
 
 
 def make_action_sampler(sampler, env):
     if sampler == 'uniform':
         def sampler(state):
             return env.action_space.sample()
+    if sampler == 'delta_hedging':
+        global epsilon
+        if not isinstance(env, OptionHedging):
+            raise ValueError("Delta hedging sampler is only valid for OptionHedging environment")
+
+        def sampler(state):
+            delta = state[2]
+            assert 0 <= delta <= 1
+            low = max(0, delta - epsilon)
+            high = min(1, delta + epsilon)
+            return env.np_random.uniform(low=low, high=high)
     else:
         raise ValueError("Action-sampler not implemented")
     return sampler

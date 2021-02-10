@@ -6,6 +6,7 @@ import os
 from scipy.stats import norm
 from gym.utils import seeding
 import matplotlib.pyplot as plt
+import errno
 
 
 def generate_hedging(**game_params):
@@ -18,7 +19,7 @@ class OptionHedging(gym.Env):
     """European Option environment
     """
     def __init__(self, csv_path=None, reward='pl', horizon=60, transaction=0., state_type='accounting', ppd=5,
-                 log_actions=False):
+                 log_actions=False, save_dir=''):
         # divide into cash flow formulation and accounting formulation
 
         ################################################################
@@ -37,6 +38,20 @@ class OptionHedging(gym.Env):
         #  file logging
         sd = self.seed()
         self.log_actions = log_actions
+        # if self.log_actions:
+        #     try:
+        #         os.makedirs(os.path.join(save_dir, "state_action"))
+        #     except OSError as e:
+        #         if e.errno != errno.EEXIST:
+        #             raise  # This was not a "directory exist" error..
+        #     self.file_name = os.path.join(save_dir, 'state_action', str(sd[0]) + '.csv')
+        #     text_file = open(self.file_name, 'w')
+        #     s = ''
+        #     for j in range(ppd):
+        #         s += 'p' + str(j) + ','
+        #     s += 'a,r\n'
+        #     text_file.write(s)
+        #     text_file.close()
         ################################################################
         ##############      model parameters     #################
         ################################################################
@@ -71,9 +86,9 @@ class OptionHedging(gym.Env):
             print('dataset name ', csv_path)
 
         if self.state_type == 'accounting':
-            self.data_names =["Underlying_price", "Option_price", "Delta", "TTM0"]
+            self.data_names = ["Underlying_price", "Option_price", "Delta", "TTM0"]
 
-        if self.state_type == 'accounting':
+        if self.state_type == 'cashflow':
             self.data_names = ["Underlying_price", "TTM0"]
 
     def write_file(self, s_a):
@@ -94,7 +109,7 @@ class OptionHedging(gym.Env):
 
         # underlying price, option price, delta, current portfolio, ttm  - when hedging a portfolio,
         # you don't look at the value but at the greeks and the daily gain
-        if self.state_type == 'accounting':
+        elif self.state_type == 'accounting':
             state = [self.uprice, self.oprice, self.delta, self.current_portfolio, self.ttm]
 
         # delta, current portfolio (multiple ttms and strikes) - when hedging a portfolio,
