@@ -23,6 +23,7 @@ def data_p(path, initial_price):
 
         if bool(initial_price):
             plot_policy_actions(df, file_name)
+            plot_reward(df, file_name, initial_price)
             if df.shape[0]<=100:
                 plot_trading(df, file_name, initial_price)
         else:
@@ -37,6 +38,57 @@ def plot_hedging(df, save_path):
     plt.legend(loc="upper left")
 
     plt.savefig(save_path)
+    plt.close()
+
+def plot_reward(df, save_path, initial_price):
+    df = df.append(pd.Series(0, index=df.columns), ignore_index=True)
+    price = [initial_price]
+    for i, perc in enumerate(df[df.columns[-3]]):
+        price.append(price[i] * (1 + perc))
+    df['price'] = price[:-1]
+
+    cr = [0]
+    # modify this if the reward goes through some normalization function
+    for rew in df['r'][:-1]:
+        norm = rew
+        cr.append(cr[-1] + norm)
+
+    df['Cum_rew'] = cr
+
+    fig, host = plt.subplots()
+    fig.subplots_adjust(right=0.75)
+
+    par1 = host.twinx()
+
+    tkw = dict(size=4, width=1.5)
+
+
+    p3, = host.plot(df['price'], "b-", label="Stock price", zorder=1)
+    p1, = par1.plot(df['Cum_rew'], "m-", label="Cumulated Rewards")
+
+    # host.set_xlim(0, 2)
+    # host.set_ylim(99.5, 100.5)
+    # par1.set_ylim(-0.009, 0.009)
+
+    host.set_xlabel("Timesteps")
+    host.set_ylabel("Stock price")
+    par1.set_ylabel("Cumulated Rewards")
+
+    par1.yaxis.label.set_color(p1.get_color())
+    host.tick_params(axis='y', colors=p3.get_color(), **tkw)
+    host.ticklabel_format(useOffset=False)
+    host.yaxis.label.set_color(p3.get_color())
+
+    par1.tick_params(axis='y', colors=p1.get_color(), **tkw)
+    host.tick_params(axis='x', **tkw)
+    # plt.ticklabel_format(axis="y", style="plain", scilimits=(0, 0))
+    xint = range(0,df.shape[0]+1)
+    plt.xticks(xint)
+    # plt.show()
+    # folder= os.path.dirname(os.path.abspath(path))
+    # save_path
+    plt.savefig(save_path + 'reward.png')
+
     plt.close()
 
 def plot_trading(df, save_path, initial_price):
