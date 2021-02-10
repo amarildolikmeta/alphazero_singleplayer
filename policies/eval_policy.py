@@ -127,16 +127,23 @@ def evaluate(add_terminal, wrapper, i, interactive, max_len, fixed_search_depth,
             action_counter += 1
 
         ns, r, done, inf = wrapper.step(a)
+
+        # saving real steps for trading and option hedging envs
         if "save_path" in inf:
             save_path = inf['save_path']
-            initial_price = inf['initial_price']
             if bool(save_path):
                 with open(save_path, 'a') as text_file:
                     if "return" in inf:
                         prices = str(inf['return'][0])
+                    elif "r_d" in inf:
+                        # option hedging env
+                        prices = ','.join(str(e) for e in s)
+                        prices = prices + ',' + str(inf['r_d'])
+                        toprint = prices+','+str(a[0])+','+str(r)+'\n'
                     else:
+                        # trading env
                         prices = ','.join(str(e) for e in ns[:-1])
-                    toprint = prices+','+str(a-1)+','+str(r)+'\n'
+                        toprint = str(inf['date'])+ ',' + prices+','+str(a-1)+','+str(r)+'\n'
                     text_file.write(toprint)
 
         if visualize:
@@ -155,6 +162,10 @@ def evaluate(add_terminal, wrapper, i, interactive, max_len, fixed_search_depth,
         else:
             wrapper.forward(a, s, r)
     if "save_path" in inf:
+        if "initial_price" in inf:
+            initial_price = inf['initial_price']
+        else:
+            initial_price = False
         plotter.data_p(inf['save_path'], initial_price)
 
     if verbose:

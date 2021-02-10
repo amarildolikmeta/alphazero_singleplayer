@@ -7,7 +7,7 @@ epsilon = None
 def parse_game_params(args):
     game_params = {'horizon': args.max_ep_len}
     # Accept custom grid if the environment requires it
-    if args.game in ['Trading-v0', 'TradingSim']:
+    if args.game in ['Trading-v0', 'TradingSim', 'OptionHedging']:
         game_params['fees'] = args.fees
         game_params["log_actions"] = args.log_actions
         game_params["time_lag"] = args.time_lag
@@ -136,7 +136,7 @@ def setup_parser():
     parser.add_argument('--on_visits', action='store_true', help='Make final selection based on action counts')
 
     # trading env arguments
-    parser.add_argument('--fees', type=float, default=0.001, help='Fees for transaction costs')
+    parser.add_argument('--fees', type=float, default=0.0, help='Fees for transaction costs')
     parser.add_argument('--max_ret', type=float, default=0.07, help='Maximum return in case of discrete environment')
     parser.add_argument('--n_ret', type=int, default=20, help='Number of returns in case of discrete environment')
     parser.add_argument('--log_actions', action='store_true', help='Write excel file and plot graphs')

@@ -30,7 +30,7 @@ class Trade(gym.Env):
         self.horizon = horizon
         self.ret_window = np.asarray([0]*self.time_lag)
         self.fees = fees
-
+        self.current_datetime = 0
         # self.actions = []
         # self.current_ret = [0]
         self.process = process
@@ -53,7 +53,7 @@ class Trade(gym.Env):
                     raise  # This was not a "directory exist" error..
             self.file_name = os.path.join(save_dir, 'state_action', str(sd[0]) + '.csv')
             text_file = open(self.file_name, 'w')
-            s = ''
+            s = 't,'
             for j in range(time_lag):
                 s += 'p' + str(j) + ','
             s += 'a,r\n'
@@ -158,7 +158,7 @@ class Trade(gym.Env):
         else:
             terminal = False
         if self.log_actions:
-            return self.get_state(), reward, terminal, {'save_path': self.file_name, 'initial_price': self.initial_price}
+            return self.get_state(), reward, terminal, {'save_path': self.file_name, 'initial_price': self.initial_price, 'date': self.current_datetime}
         else:
             return self.get_state(), reward, terminal, {}
 

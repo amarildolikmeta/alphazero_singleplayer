@@ -3,10 +3,10 @@ from gym import spaces
 import numpy as np
 import pandas as pd
 import os
+import errno
 from scipy.stats import norm
 from gym.utils import seeding
 import matplotlib.pyplot as plt
-import errno
 
 
 def generate_hedging(**game_params):
@@ -18,40 +18,37 @@ def generate_hedging(**game_params):
 class OptionHedging(gym.Env):
     """European Option environment
     """
-    def __init__(self, csv_path=None, reward='pl', horizon=60, transaction=0., state_type='accounting', ppd=5,
-                 log_actions=False, save_dir=''):
+    def __init__(self, csv_path=None, reward='abs', horizon=60, fees=0., state_type='accounting', ppd=5, save_dir='',
+                 log_actions=True, time_lag=0):
         # divide into cash flow formulation and accounting formulation
 
         ################################################################
         ##############      environment parameters     #################
         ################################################################
-
         self.ppd = ppd
         self._t = 0
         self.K = 100
         #If we want 60 days until expiry, we also have day 0, so add an extra day
-        self.horizon = (int(horizon)+1)*self.ppd
+        self.horizon = horizon
         self.reward_type = reward
-        self.transaction = float(transaction)
+        self.transaction = float(fees)
         self.state_type = state_type
 
         #  file logging
         sd = self.seed()
         self.log_actions = log_actions
-        # if self.log_actions:
-        #     try:
-        #         os.makedirs(os.path.join(save_dir, "state_action"))
-        #     except OSError as e:
-        #         if e.errno != errno.EEXIST:
-        #             raise  # This was not a "directory exist" error..
-        #     self.file_name = os.path.join(save_dir, 'state_action', str(sd[0]) + '.csv')
-        #     text_file = open(self.file_name, 'w')
-        #     s = ''
-        #     for j in range(ppd):
-        #         s += 'p' + str(j) + ','
-        #     s += 'a,r\n'
-        #     text_file.write(s)
-        #     text_file.close()
+        if self.log_actions:
+            try:
+                os.makedirs(os.path.join(save_dir, "state_action"))
+            except OSError as e:
+                if e.errno != errno.EEXIST:
+                    raise  # This was not a "directory exist" error..
+            self.file_name = os.path.join(save_dir, 'state_action', str(sd[0]) + '.csv')
+            print('saving in ', self.file_name)
+            text_file = open(self.file_name, 'w')
+            s = 'u_p,o_p,d,c_p,ttm,r_d,a,r\n'
+            text_file.write(s)
+            text_file.close()
         ################################################################
         ##############      model parameters     #################
         ################################################################
@@ -129,9 +126,9 @@ class OptionHedging(gym.Env):
         # self.r = m_hat / dt + 1 / 2 * self.sigma ** 2
         tmp_exp = self.r - 0.5 * self.sigma ** 2
         s = np.exp(tmp_exp * self.dt + self.sigma * bm * np.sqrt(self.dt))
+        ret = (s-1)*self.uprice
         self.uprice = self.uprice*s
         # s = np.exp(m_hat + np.sqrt(v_hat) * bm)
-        ret = s-1
 
         return ret
 
@@ -173,17 +170,17 @@ class OptionHedging(gym.Env):
         pl_model = pl_model - transaction_costs
         self.oprice = new_oprice
 
-        if type == 'abs':
+        if self.reward_type == 'abs':
             reward = -abs(pl_model)
             dreward = -abs(pl_delta)
-        elif type == 'min':
+        elif self.reward_type == 'min':
             reward = min(0, pl_model)
             dreward = min(0, pl_delta)
-        elif type == 'paper':
+        elif self.reward_type == 'paper':
             reward = pl_model - 0.05 * np.square(pl_model)
             dreward = pl_delta - 0.05 * np.square(pl_model)
 
-        elif type == 'exp':
+        elif self.reward_type == 'exp':
             c = 1
             const = -15 * np.log(10) / c
             if pl_model > const:
@@ -204,7 +201,7 @@ class OptionHedging(gym.Env):
             self.oprice = max(0,self.uprice - self.K)
             return self.get_state(), 0, True, {}
 
-        self.previous_portfolio, self.current_portfolio = self.current_portfolio, action
+        self.previous_portfolio, self.current_portfolio = self.current_portfolio, action[0]
         self._t += 1
         reward, dreward = self.get_reward()
 
@@ -213,10 +210,10 @@ class OptionHedging(gym.Env):
         else:
             terminal = False
         if self.log_actions:
-            return self.get_state(), reward, terminal, {'save_path': self.file_name,
-                                                        'initial_price': self.initial_price}
+            # 'u_p, o_p, d, a, r, r_d'
+            return self.get_state(), reward, terminal, {'save_path': self.file_name, 'r_d': dreward}
         else:
-            return self.get_state(), dreward, terminal, {}
+            return self.get_state(), reward, terminal, {}
 
     def reset(self):
         self._t = 0

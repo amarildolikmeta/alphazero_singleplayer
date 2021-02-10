@@ -47,6 +47,7 @@ def GBM_simulation2(data, params, N_Sim):
     dt = 1
     sigma = np.sqrt(v_hat/dt)
     mu = m_hat/dt + 1/2*sigma**2
+    print('mu ',mu, 'sigma ', sigma)
     # sigma = 0.2
     # mu = 0
     # print("mu, sigma: ", mu, sigma)
@@ -77,11 +78,11 @@ def GARCH_calibration(params, returns):
     var_t = omega/denum
     LogLikelihood = 0
     for time in range(0,len(returns)):
-        innov = returns[time] - mu
-        var_t = omega + var_t * (alpha + beta * np.square(innov - gamma))
+        innov = np.square(returns[time] - mu)
+        var_t = omega + var_t * (alpha + beta * np.square(np.sqrt(innov) - gamma))
         # var_t = omega+alpha*var_t+beta*np.square(innov-gamma*np.sqrt(var_t))
         assert var_t >= 0, "negative variance error"
-        LogLikelihood += -np.log(var_t) - np.square(innov) / var_t
+        LogLikelihood += -np.log(var_t) - innov / var_t
     mll = -LogLikelihood
     return mll
 
@@ -109,9 +110,7 @@ def NGARCH_simulation(data, params, N_Sim):
             rdn = np.random.normal(0,1)
             var_t = omega + var_t * (alpha + beta * np.square(rdn - gamma))
             S += [S[i-1]*np.exp((mu-1/2*var_t)+np.sqrt(var_t)*rdn)]
-
-
-        plt.plot(S, color='blue')
+        plt.plot(S, color='green')
     plt.plot(data['Price'], color='red')
     plt.show()
 
@@ -160,7 +159,7 @@ if __name__ == '__main__':
     # Import data
     import os
     print(os.getcwd())
-    path = (os.path.join(os.getcwd(), 'models/SP.CSV'))
+    path = (os.path.join(os.getcwd(), 'models/EURUSD_2020.csv'))
     data = pd.read_csv(path)
     returns = price2ret(data)
     N_sim = 10
@@ -169,16 +168,17 @@ if __name__ == '__main__':
     # # log_returns = np.log(data['Price'].values[1:]) - np.log(data['Price'].values[:-1])
     # params1 = GBM_calibration(data['Price'].values)
     # print('parameters are', params1)
+    # # params1 = [-0.02, 0.04]
     # GBM_simulation(data, params1, N_sim)
     # GBM_simulation2(data, params1, N_sim)
-    #
+    # #
     # # calibrate and simulate GBM data with optimized log likelihood
     # x0 = np.array([ 0.001, 0.0001])
     # params2 = optimize.minimize(GBM_calibration_ll, x0=x0, args=data['Price'].values, method='Nelder-Mead')
     # print('parameters are', params2.x)
     # GBM_simulation(data, params2.x, N_sim)
     # GBM_simulation2(data, params2.x, N_sim)
-
+    #
     # # calibrate and simulate GBM with stochastic volatility
     # x0 = np.array([0.1, 1.0, 0.1, 0.1, 0.1])
     # # mu, omega, alpha, beta, gamma
