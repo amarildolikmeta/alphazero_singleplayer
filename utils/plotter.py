@@ -33,8 +33,9 @@ def data_p(path, initial_price):
         os.remove(path)
 
 def plot_hedging(df, save_path):
-    plt.plot(df['d'],  "-b", label="delta hedge")
-    plt.plot(df['a'],  "-r", label="action")
+
+    plt.plot(df['d'],  "-b", label="delta hedge\nret="+str(df['r_d'].sum(0)))
+    plt.plot(df['a'],  "-r", label="action\nret="+ str(df['r'].sum(0)))
     plt.legend(loc="upper left")
 
     plt.savefig(save_path)
@@ -206,6 +207,7 @@ def plot_policy_actions(df, folder):
     plt.savefig(folder+'actions.png')
 
 if __name__ == '__main__':
-
-    path ='/Users/edoardovittori/Code/alphazero_singleplayer/logs/TradingSim/dpw/1612885920.878926/state_action/7388787992151703704.csv'
+    # path ='/Users/edoardovittori/Code/alphazero_singleplayer/Results_10022021/Trading/DPW/gbm/12451994743687502326.csv'
+    path = '/Users/edoardovittori/Code/alphazero_singleplayer/Results_10022021/Trading/DPW/vasicek/4655568032282097671.csv'
+    # path ='/Users/edoardovittori/Code/alphazero_singleplayer/Results_10022021/Trading/P_UCT/vasicek/4052485137083167853.csv'
     data_p(path, 100)
