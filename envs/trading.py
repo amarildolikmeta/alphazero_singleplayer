@@ -127,7 +127,7 @@ class Trade(gym.Env):
         dr = alpha * (theta - self.rates) * dt + sigma * bm * dt
         s_ret = dr/self.rates
         self.rates = self.rates + dr
-        self.ret_window = np.append(self.ret_window[1:],s_ret)
+        self.ret_window = np.append(self.ret_window[1:], s_ret)
         return s_ret
 
     def ARMA(self):
@@ -200,8 +200,8 @@ if __name__ == '__main__':
     mdp = Trade()
 
     s = mdp.reset()
-    ret=0
-    for i in range(1,100):
+    ret = 0
+    for i in range(1, 100):
         ft0 = time.time()
         a = 2
         s, r, done, prices = mdp.step(a)

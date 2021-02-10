@@ -198,7 +198,7 @@ class OptionHedging(gym.Env):
     def step(self, action):
         if self._t >= self.horizon:
             self.get_GBM()
-            self.oprice = max(0,self.uprice - self.K)
+            self.oprice = max(0, self.uprice - self.K)
             return self.get_state(), 0, True, {}
 
         self.previous_portfolio, self.current_portfolio = self.current_portfolio, action[0]
@@ -231,10 +231,19 @@ class OptionHedging(gym.Env):
         return sig
 
     def set_signature(self, sig):
-        self.current_portfolio = sig['state'][-1]
-        self.ret_window = sig['state'][:-1]
         self._t = sig['t']
+        if self.state_type == 'cashflow':
+            self.uprice, self.current_portfolio, self.ttm = sig['state'][:]
 
+        # underlying price, option price, delta, current portfolio, ttm  - when hedging a portfolio,
+        # you don't look at the value but at the greeks and the daily gain
+        elif self.state_type == 'accounting':
+            self.uprice, self.oprice, self.delta, self.current_portfolio, self.ttm = sig['state'][:]
+
+        # delta, current portfolio (multiple ttms and strikes) - when hedging a portfolio,
+        # you don't look at the value but at the greeks and the daily gain
+        elif self.state_type == 'delta':
+            self.delta, self.ttm = sig['state'][:]
 
 if __name__ == '__main__':
     mdp = OptionHedging()

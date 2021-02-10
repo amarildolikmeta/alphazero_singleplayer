@@ -1,5 +1,7 @@
 import argparse
 from envs.option_hedging import OptionHedging
+import numpy as np
+
 
 epsilon = None
 
@@ -180,7 +182,7 @@ def make_action_sampler(sampler, env):
             assert 0 <= delta <= 1
             low = max(0, delta - epsilon)
             high = min(1, delta + epsilon)
-            return env.np_random.uniform(low=low, high=high)
+            return np.array([env.np_random.uniform(low=low, high=high)])
     else:
         raise ValueError("Action-sampler not implemented")
     return sampler

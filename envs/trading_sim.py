@@ -128,6 +128,7 @@ class TradeSim(Trade):
                    't': self._t}
         else:
             sig = super(TradeSim, self).get_signature()
+            sig['last_model_state'] = copy.deepcopy(self.model)
         return sig
 
     def set_signature(self, sig):
@@ -135,15 +136,16 @@ class TradeSim(Trade):
             self.current_portfolio = sig['state'][-1]
             self.ret_window = sig['state'][:-1]
             self._t = sig['t']
-            self.last_state = sig['last_model_state']
+            self.model = copy.deepcopy(sig['last_model_state'])
         else:
+
             super(TradeSim, self).set_signature(sig)
 
 
     def step(self, action):
         state, reward, terminal, info = super(TradeSim, self).step(action)
 
-        if not self.during_search and self._t  % self.cal_freq == 0:
+        if not self.during_search and self._t % self.cal_freq == 0:
             self.update()
 
         return state, reward, terminal, info
