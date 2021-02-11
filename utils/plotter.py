@@ -43,22 +43,12 @@ def plot_hedging(df, save_path):
 
 def plot_reward(df, save_path, initial_price):
     df = df.append(pd.Series(0, index=df.columns), ignore_index=True)
-    price = [initial_price]
-    for i, perc in enumerate(df[df.columns[-3]]):
-        price.append(price[i] * (1 + perc))
-    df['price'] = price[:-1]
-
-    cr = [0]
-    # modify this if the reward goes through some normalization function
-    for rew in df['r'][:-1]:
-        norm = rew
-        cr.append(cr[-1] + norm)
-
-    df['Cum_rew'] = cr
+    per = np.append(initial_price, df[df.columns[-3]] + 1)
+    df['price'] = per.cumprod()[:-1]
+    df['Cum_rew'] = df['r'].cumsum()
 
     fig, host = plt.subplots()
     fig.subplots_adjust(right=0.75)
-
     par1 = host.twinx()
 
     tkw = dict(size=4, width=1.5)
@@ -67,27 +57,9 @@ def plot_reward(df, save_path, initial_price):
     p3, = host.plot(df['price'], "b-", label="Stock price", zorder=1)
     p1, = par1.plot(df['Cum_rew'], "m-", label="Cumulated Rewards")
 
-    # host.set_xlim(0, 2)
-    # host.set_ylim(99.5, 100.5)
-    # par1.set_ylim(-0.009, 0.009)
-
     host.set_xlabel("Timesteps")
     host.set_ylabel("Stock price")
     par1.set_ylabel("Cumulated Rewards")
-
-    par1.yaxis.label.set_color(p1.get_color())
-    host.tick_params(axis='y', colors=p3.get_color(), **tkw)
-    host.ticklabel_format(useOffset=False)
-    host.yaxis.label.set_color(p3.get_color())
-
-    par1.tick_params(axis='y', colors=p1.get_color(), **tkw)
-    host.tick_params(axis='x', **tkw)
-    # plt.ticklabel_format(axis="y", style="plain", scilimits=(0, 0))
-    xint = range(0,df.shape[0]+1)
-    plt.xticks(xint)
-    # plt.show()
-    # folder= os.path.dirname(os.path.abspath(path))
-    # save_path
     plt.savefig(save_path + 'reward.png')
 
     plt.close()
@@ -208,6 +180,6 @@ def plot_policy_actions(df, folder):
 
 if __name__ == '__main__':
     # path ='/Users/edoardovittori/Code/alphazero_singleplayer/Results_10022021/Trading/DPW/gbm/12451994743687502326.csv'
-    path = '/Users/edoardovittori/Code/alphazero_singleplayer/Results_10022021/Trading/DPW/vasicek/4655568032282097671.csv'
+    path = '/Users/edoardovittori/Code/alphazero_singleplayer/logs/TradingSim/dpw/1612885141.6095428/state_action/17132045592797569740.csv'
     # path ='/Users/edoardovittori/Code/alphazero_singleplayer/Results_10022021/Trading/P_UCT/vasicek/4052485137083167853.csv'
     data_p(path, 100)
