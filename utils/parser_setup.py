@@ -175,16 +175,15 @@ def make_action_sampler(sampler, env, eps=None):
     if sampler == 'delta_hedging':
         if eps is None:
             global epsilon
-        else:
-            epsilon = eps
+            eps = epsilon
         if not isinstance(env, OptionHedging):
             raise ValueError("Delta hedging sampler is only valid for OptionHedging environment")
 
         def sampler(state):
             delta = state[2]
             assert 0 <= delta <= 1
-            low = max(0, delta - epsilon)
-            high = min(1, delta + epsilon)
+            low = max(0, delta - eps)
+            high = min(1, delta + eps)
             return np.array([env.np_random.uniform(low=low, high=high)])
     else:
         raise ValueError("Action-sampler not implemented")
