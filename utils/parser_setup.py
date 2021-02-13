@@ -168,12 +168,15 @@ def setup_parser():
     return args
 
 
-def make_action_sampler(sampler, env):
+def make_action_sampler(sampler, env, eps=None):
     if sampler == 'uniform':
         def sampler(state):
             return env.action_space.sample()
     if sampler == 'delta_hedging':
-        global epsilon
+        if eps is None:
+            global epsilon
+        else:
+            epsilon = eps
         if not isinstance(env, OptionHedging):
             raise ValueError("Delta hedging sampler is only valid for OptionHedging environment")
 

@@ -55,8 +55,10 @@ class StochasticState(State):
         if na != np.inf:
             actions = np.arange(na, dtype=int)
             self.action_sampler = lambda _: np.random.choice(actions)
+            self.rollout_policy = self.action_sampler
         else:
             self.action_sampler = make_action_sampler(sampler, env)
+            self.rollout_policy = make_action_sampler(sampler, env, eps=0)
         super().__init__(index, r, terminal, parent_action, na, budget, env=env, max_depth=max_depth)
         self.signature = signature
         # self.priors = model.predict_pi(index).flatten()
@@ -96,7 +98,7 @@ class StochasticState(State):
         return child_action
 
     def evaluate(self, env, budget, max_depth=200, terminal=False):
-        return_, budget = self.random_rollout(self.action_sampler, env, budget, max_depth, terminal)
+        return_, budget = self.random_rollout(self.rollout_policy, env, budget, max_depth, terminal)
         return return_, budget
 
     def random_rollout(self, sampler, env, budget, max_depth=200, terminal=False):

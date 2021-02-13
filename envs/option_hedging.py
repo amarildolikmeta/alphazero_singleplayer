@@ -150,7 +150,7 @@ class OptionHedging(gym.Env):
         mult = self.transaction
         new_ret = self.get_GBM()
         new_oprice, new_delta = self.get_BS()
-
+        #self.current_portfolio = self.delta
         Doption = new_oprice - self.oprice
 
         pl_delta = Doption - new_ret * self.delta

@@ -86,10 +86,12 @@ class State(object):
             self.n_children = na
             actions = np.arange(na, dtype=int)
             self.action_sampler = lambda _: np.random.choice(actions)
+            self.rollout_policy = self.action_sampler
         else:
             self.discrete_actions = False
             self.n_children = 0
             self.action_sampler = make_action_sampler(sampler, env)
+            self.rollout_policy = make_action_sampler(sampler, env, eps=0)
 
         if self.terminal or root or terminal:
             self.V = 0.
@@ -166,7 +168,7 @@ class State(object):
         self.n += 1
 
     def evaluate(self, env, budget, max_depth=200, terminal=False):
-        return_, budget = self.random_rollout(self.action_sampler, env, budget, max_depth, terminal)
+        return_, budget = self.random_rollout(self.rollout_policy, env, budget, max_depth, terminal)
         return return_, budget
 
     @staticmethod
@@ -269,9 +271,12 @@ class OL_MCTS(object):
                 state = action.parent_state
                 state.update()
 
+            self.last_action = action
+
     def return_results(self, temp, on_visits=False):
         """ Process the output at the root node """
         counts = np.array([child_action.n for child_action in self.root.child_actions])
+        actions = self.get_actions()
         Q = np.array([child_action.Q for child_action in self.root.child_actions])
         if on_visits:
             pi_target = stable_normalizer(counts, temp)
@@ -356,7 +361,7 @@ class OL_MCTS(object):
             v_label.append(root.to_json())
             if root.parent_action:
                 g.add_edge(parent_index, vertex_index)
-                a_label.append(root.parent_action.index)
+                a_label.append(str(root.parent_action.index))
             par_index = vertex_index
             vertex_index += 1
             for i, a in enumerate(root.child_actions):

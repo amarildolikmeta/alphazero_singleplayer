@@ -32,14 +32,16 @@ def data_p(path, initial_price):
         print("empty dataframe, removing ")
         os.remove(path)
 
+
 def plot_hedging(df, save_path):
 
-    plt.plot(df['d'],  "-b", label="delta hedge\nret="+str(df['r_d'].sum(0)))
-    plt.plot(df['a'],  "-r", label="action\nret="+ str(df['r'].sum(0)))
+    plt.plot(df['d'],  "-b", label="delta hedge\nret=" + str(df['r_d'].sum(0)))
+    plt.plot(df['a'],  "-r", label="action\nret=" + str(df['r'].sum(0)))
     plt.legend(loc="upper left")
 
     plt.savefig(save_path)
     plt.close()
+
 
 def plot_reward(df, save_path, initial_price):
     df = df.append(pd.Series(0, index=df.columns), ignore_index=True)
@@ -63,6 +65,7 @@ def plot_reward(df, save_path, initial_price):
     plt.savefig(save_path + 'reward.png')
 
     plt.close()
+
 
 def plot_trading(df, save_path, initial_price):
     df = df.append(pd.Series(0, index=df.columns), ignore_index=True)
