@@ -122,8 +122,7 @@ def load_data(path, dataset):
 
 if __name__ == '__main__':
     # load dataset
-    # load dataset'
-    path = '/Users/edoardovittori/Code/alphazero_singleplayer/trading_paper/models'
+    path = (os.path.join(os.getcwd(), '../models'))
     data_name = 'EURUSD_2020.csv'
     series = load_data(path, data_name)
     data = series['Price'].values
