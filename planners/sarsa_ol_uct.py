@@ -33,8 +33,8 @@ class OLSarsaAction(Action):
     def update(self, R, q_learning=False, mixed_q_learning=False, alpha=0.1, gamma=1., beta=2):
         self.Q = self.child_state.V
         self.n += 1
-        self.update_aggregate(R)
-        self.finalize_aggregate()
+        # self.update_aggregate(R)
+        # self.finalize_aggregate()
 
 class OLSarsaState(State):
     def __init__(self, parent_action, na, env, budget, root=False, max_depth=200, reward=0, terminal=False, depth=0,
@@ -103,12 +103,16 @@ class OL_Sarsa_MCTS(QL_OL_MCTS):
 
     def backup(self, state, terminal):
         delta_sum = 0
-        v_next = 0
+        v_next = state.V # TODO this is not good if gamma is < 1
 
-        # Back-up
-        # if budget < 0: #finished budget before rollout
-        #     break
+        # The last state in the episode has only rollout info, move to parent state
         state.update()
+        R = state.reward
+        action = state.parent_action
+        action.update(R, q_learning=False, mixed_q_learning=False, alpha=self.alpha, gamma=self.gamma, beta=self.beta)
+        state = action.parent_state
+        state.update()
+
         while state.parent_action is not None:  # loop back-up until root is reached
             v_current = state.V
             R = state.reward
@@ -124,5 +128,3 @@ class OL_Sarsa_MCTS(QL_OL_MCTS):
             action.update(R, q_learning=False, mixed_q_learning=False, alpha=self.alpha, gamma=self.gamma, beta=self.beta)
             state = action.parent_state
             state.update()
-
-
