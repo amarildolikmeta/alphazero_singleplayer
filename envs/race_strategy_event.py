@@ -150,15 +150,6 @@ class RaceEnv(PlanningEnv):
         self.testobjects_path = os.path.join(self.output_path, "testobjects")
         os.makedirs(self.testobjects_path, exist_ok=True)
 
-        # with open(config_path, newline='') as f:
-        #     reader = csv.reader(f)
-        #     line = reader.__next__()
-        #     self._active_drivers = np.asarray(line[1:], dtype=int)
-        #     self._year = int(line[0])
-        #     f.close()
-
-        # self.race_config = race_config_path
-
         self._tyre_expected_duration = None
 
         self._active_drivers_mapping = {}
