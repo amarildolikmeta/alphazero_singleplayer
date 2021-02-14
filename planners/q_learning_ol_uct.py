@@ -349,7 +349,7 @@ class QL_OL_MCTS(object):
     def search(self, n_mcts, c, Env: PlanningEnv, mcts_env, budget, max_depth=200, fixed_depth=True, deepen=False, visualize=False):
         """ Perform the MCTS search from the root """
 
-        deepen = deepen and (not self.q_learning or self.mixed_q_learning)
+        deepen = deepen and not (self.q_learning or self.mixed_q_learning)
 
         self.c = c
 
@@ -429,7 +429,7 @@ class QL_OL_MCTS(object):
             state = action.parent_state
             state.update()
 
-    def return_results(self, temp, on_visits=False, on_lower=False, on_combined=False):
+    def return_results(self, temp, on_visits=False, on_lower=False, on_combined=False, log_root=True, timestep=-1):
         """ Process the output at the root node """
         counts = np.array([child_action.n for child_action in self.root.child_actions])
         Q = np.array([child_action.Q for child_action in self.root.child_actions])
@@ -451,10 +451,13 @@ class QL_OL_MCTS(object):
                 print("PIT")
         V_target = np.sum((counts / np.sum(counts)) * Q)[None]
 
-        # TODO remove this
-        logger = Logger()
-        sigmas = [child_action.sigma for child_action in self.root.child_actions]
-        logger.save_numpy(sigmas, name="sigmas", timestamp=True)
+        if log_root:
+            logger = Logger()
+            qs = [child_action.Q for child_action in self.root.child_actions]
+            save_name = "q_root"
+            if timestep >= 0:
+                save_name = str(timestep) + "_" + save_name
+            logger.save_numpy(qs, name=save_name, timestamp=True)
 
         return self.root_signature, pi_target, V_target
 

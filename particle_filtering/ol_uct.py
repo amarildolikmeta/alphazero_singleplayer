@@ -233,19 +233,6 @@ class State(object):
                           3 * c * b * csi * logp / child_action.n
                           if child_action.n > 0 and not np.isinf(child_action.sigma).any() else np.inf
                           for child_action in self.child_actions])
-        if DEBUG and False:
-            var = np.array([child_action.sigma for child_action in self.child_actions])
-
-            qs = np.array([child_action.Q for child_action in self.child_actions])
-
-            sq = np.array([np.sqrt(csi * child_action.sigma * logp / child_action.n)
-                              if child_action.n > 0 and not np.isinf(child_action.sigma).any() else np.inf
-                              for child_action in self.child_actions])
-
-            extra = np.array([np.sqrt(csi * child_action.sigma * logp / child_action.n) +
-                              3 * c * b * csi * logp / child_action.n
-                              if child_action.n > 0 and not np.isinf(child_action.sigma).any() else np.inf
-                              for child_action in self.child_actions])
 
         winner = argmax(bound, bias_zero=bias_zero)
         return self.child_actions[winner]
@@ -348,7 +335,6 @@ class OL_MCTS(object):
                             budget = rollout_depth
                         state, budget = action.add_child_state(mcts_env, budget, rollout_depth, depth=st, deepen=deepen)
                         st += 1
-
                     break
 
             self.backup(state, terminal)
@@ -375,7 +361,7 @@ class OL_MCTS(object):
             state = action.parent_state
             state.update()
 
-    def return_results(self, temp, on_visits=False, on_lower=False, on_combined=False):
+    def return_results(self, temp, on_visits=False, on_lower=False, on_combined=False, log_root=True, timestep=-1):
         """ Process the output at the root node """
         counts = np.array([child_action.n for child_action in self.root.child_actions])
         Q = np.array([child_action.Q for child_action in self.root.child_actions])
@@ -397,10 +383,13 @@ class OL_MCTS(object):
                 print("PIT")
         V_target = np.sum((counts / np.sum(counts)) * Q)[None]
 
-        # TODO remove this
-        logger = Logger()
-        sigmas = [child_action.sigma for child_action in self.root.child_actions]
-        logger.save_numpy(sigmas, name="sigmas", timestamp=True)
+        if log_root:
+            logger = Logger()
+            qs = [child_action.Q for child_action in self.root.child_actions]
+            save_name = "q_root"
+            if timestep >= 0:
+                save_name = str(timestep) + "_" + save_name
+            logger.save_numpy(qs, name=save_name, timestamp=True)
 
         return self.root_signature, pi_target, V_target
 

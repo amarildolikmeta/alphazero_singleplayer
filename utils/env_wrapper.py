@@ -60,6 +60,8 @@ class Wrapper(object):
         self.enable_logging=enable_logging
         self.verbose = Logger().verbosity_level
 
+        self.t = 0
+
     @staticmethod
     def schedule(x, k=1, width=1, min_depth=1) -> float:
         """The method computes a reduction factor for the budget to use during search.
@@ -103,6 +105,7 @@ class Wrapper(object):
 
     def pi_wrapper(self, s, current_depth, max_depth, visualize=False):
 
+        self.t += 1
         width = min(self.get_env().get_max_ep_length(), max_depth+current_depth)
 
         # Compute the reduced budget as function of the search root depth
@@ -209,6 +212,7 @@ class Wrapper(object):
         if self.curr_probs is not None:
             self.episode_probabilities.append(self.curr_probs)
         self.curr_probs = []
+        self.t = 0
         return s
 
     def forward(self, a, s, r):
@@ -218,13 +222,17 @@ class Wrapper(object):
     def step(self, a):
         # if a > 0:
         #     self.visualize()
-
+        # # TODO remove
+        # a = 0
         if self.verbose:
             print("Action:", a)
             print()
         s, r, done, _ = self.get_env().step(a)
         if done and self.enable_logging:
             self.get_env().save_results(Logger().timestamp)
+        # # TODO remove
+        # if self.t >= 2:
+        #     done = True
         return s, r, done, _
 
     def search(self, n_mcts, c_dpw, mcts_env, max_depth=200, visualize=False):
@@ -236,5 +244,6 @@ class Wrapper(object):
                                budget=min(self.budget, self.scheduler_budget),
                                visualize=visualize)
 
-    def return_results(self, temp):
-        return self.get_mcts().return_results(temp=temp)
+    def return_results(self, temp, save_q=False):
+        return self.get_mcts().return_results(temp=temp, log_root=save_q, timestep=self.t)
+
