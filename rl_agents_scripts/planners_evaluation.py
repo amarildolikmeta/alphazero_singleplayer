@@ -46,7 +46,8 @@ MAX_DEPTH = 10
 
 env_to_confings = {
     'Trading': 'configs/Trading/trading.json',
-    'RaceStrategy': 'configs/RaceStrategy/racestrategy.json',
+    'Trading_discrete-v0': 'configs/Trading_discrete/trading_discrete.json',
+    'RaceStrategy': 'configs/RaceStrategy/racestrategy.json'
     # 'Riverswim': 'configs/RiverSwim/riverswim.json'
 }
 
@@ -133,6 +134,7 @@ def env_configs(env):
     else:
         envs = {
             'Trading': 'configs/Trading/trading.json'
+            # 'Trading_discrete': 'configs/Trading_discrete/trading_discrete.json'
         }
     return OrderedDict(envs)
 
