@@ -71,7 +71,7 @@ def score_model(data, n_test, cfg, debug=False):
     return (key, result)
 
 # grid search configs
-def grid_search(data, cfg_list, n_test, parallel=True):
+def grid_search(data, cfg_list, n_test, parallel=False):
     scores = None
     if parallel:
         # execute configs in parallel
