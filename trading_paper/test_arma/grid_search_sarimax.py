@@ -106,10 +106,11 @@ def grid_search(data, cfg_list, n_test, arima, parallel=False):
 def arima_configs():
     models = list()
     # define config lists
-    p_params = [2, 5, 10, 15, 20]
+    p_params = [0, 1, 2, 3, 4, 5, 6, 7]
     d_params = [1]
-    q_params = [2, 5, 10, 15, 20]
-    t_params = ['n','c','t','ct']
+    q_params = [0, 1, 2, 3, 4, 5, 6, 7]
+    t_params = ['n', 'c']
+    # t_params = ['n','c','t','ct']
     # create config instances
     for p in p_params:
         for d in d_params:
