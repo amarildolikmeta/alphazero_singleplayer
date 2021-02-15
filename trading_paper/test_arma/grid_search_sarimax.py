@@ -82,8 +82,8 @@ def score_model(data, n_test, cfg, arima, debug=False):
         except:
             error = None
     # check for an interesting result
-    if result is not None:
-        print('> Model[%s] RMSE = %.7f' % (key, result))
+    # if result is not None:
+    #     print('> Model[%s] RMSE = %.7f' % (key, result))
     return (key, result)
 
 # grid search configs
@@ -106,10 +106,10 @@ def grid_search(data, cfg_list, n_test, arima, parallel=False):
 def arima_configs():
     models = list()
     # define config lists
-    p_params = [0, 1, 2, 3, 4, 5, 6, 7]
+    p_params = [ 2, 3, 4, 5]
     d_params = [1]
-    q_params = [0, 1, 2, 3, 4, 5, 6, 7]
-    t_params = ['n', 'c']
+    q_params = [ 2, 3, 4, 5]
+    t_params = ['n']
     # t_params = ['n','c','t','ct']
     # create config instances
     for p in p_params:
@@ -170,8 +170,9 @@ if __name__ == '__main__':
     else:
         cfg_list = sarima_configs()
     # grid search
-    scores = grid_search(data[0:200], cfg_list, n_test, arima)
-    print('done')
-    # list top 3 configs
-    for cfg, error in scores[:3]:
-        print(cfg, error)
+    for i in range(0, 12000, 120):
+        scores = grid_search(data[i:i+120], cfg_list, n_test, arima)
+        print('done iteration', i/120)
+        # list top 3 configs
+        for cfg, error in scores[:5]:
+            print(cfg, error)
