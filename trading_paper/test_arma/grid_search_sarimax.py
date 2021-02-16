@@ -6,6 +6,7 @@ from joblib import delayed
 from warnings import catch_warnings
 from warnings import filterwarnings
 from statsmodels.tsa.arima.model import ARIMA
+from statsmodels.tsa.arima_model import ARIMA as ARIMA2
 from statsmodels.tsa.statespace.sarimax import SARIMAX
 from sklearn.metrics import mean_squared_error
 import pandas as pd
@@ -21,18 +22,26 @@ def sarima_forecast(history, config):
     model_fit = model.fit(disp=False)
     # make one step forecast
     yhat = model_fit.predict(len(history), len(history))
-    return yhat[0]
+    return model_fit, yhat[0]
 
 # one-step arima forecast
 def arima_forecast(history, config):
     order, trend = config
     # define model
-    model = ARIMA(history, order=order, trend=trend, enforce_stationarity=False, enforce_invertibility=False)
+    # model = ARIMA(history, order=order, trend=trend, enforce_stationarity=False, enforce_invertibility=False)
+    # model_fit = model.fit()
+    model = ARIMA2(history, order=order)
     # fit model
-    model_fit = model.fit()
+    # lbfgs, bfgs, newton, nm, cg, ncg, powell
+    model_fit = model.fit(maxiter=500, trend=trend, solver='cg', full_output=1, disp=False)
+    if not model_fit.mle_retvals['converged']:
+        # print('did not converge, trying ncg')
+        model_fit = model.fit(maxiter=500, trend=trend, solver='ncg',  full_output=1, disp=False)
+        print(' model converged: ', model_fit.mle_retvals['converged'])
+    # print(model_fit.mle_retvals)
     # make one step forecast
     yhat = model_fit.predict(len(history), len(history))
-    return yhat[0]
+    return model_fit, yhat[0]
 
 # root mean squared error or rmse
 def measure_rmse(actual, predicted):
@@ -53,16 +62,16 @@ def walk_forward_validation(data, n_test, cfg, arima):
     for i in range(len(test)):
         # fit model and make forecast for history
         if arima:
-            yhat = arima_forecast(history, cfg)
+            model_fit, yhat = arima_forecast(history, cfg)
         else:
-            yhat = sarima_forecast(history, cfg)
+            model_fit, yhat = sarima_forecast(history, cfg)
         # store forecast in list of predictions
         predictions.append(yhat)
         # add actual observation to history for the next loop
         history.append(test[i])
     # estimate prediction error
     error = measure_rmse(test, predictions)
-    return error
+    return error, model_fit
 
 # score a model, return None on failure
 def score_model(data, n_test, cfg, arima, debug=False):
@@ -106,10 +115,10 @@ def grid_search(data, cfg_list, n_test, arima, parallel=False):
 def arima_configs():
     models = list()
     # define config lists
-    p_params = [ 2, 3, 4, 5]
+    p_params = [1, 2,5,10]
     d_params = [1]
-    q_params = [ 2, 3, 4, 5]
-    t_params = ['n']
+    q_params = [1,2,5,10]
+    t_params = ['nc', 'c']
     # t_params = ['n','c','t','ct']
     # create config instances
     for p in p_params:
@@ -163,6 +172,7 @@ if __name__ == '__main__':
     print(data.shape)
     # data split
     n_test = 12
+    search = False
     # model configs
     arima=True
     if arima:
@@ -171,8 +181,17 @@ if __name__ == '__main__':
         cfg_list = sarima_configs()
     # grid search
     for i in range(0, 12000, 120):
-        scores = grid_search(data[i:i+120], cfg_list, n_test, arima)
-        print('done iteration', i/120)
-        # list top 3 configs
-        for cfg, error in scores[:5]:
-            print(cfg, error)
+        if i/120 %10 == 0:
+            print('done iteration', i / 120)
+        if search:
+            scores = grid_search(data[i:i+120], cfg_list, n_test, arima)
+            print('done iteration', i/120)
+            # list top 3 configs
+            for cfg, error in scores[:5]:
+                print(cfg, error)
+        else:
+            error, model_fit = walk_forward_validation(data[i:i+120], n_test, [(2,1,2),"nc"], arima)
+            print('ar', model_fit.arparams)
+            print('ma', model_fit.maparams)
+            print('RMS', error)
+
