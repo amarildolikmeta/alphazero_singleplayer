@@ -10,6 +10,7 @@ from statsmodels.tsa.arima_model import ARIMA as ARIMA2
 from statsmodels.tsa.statespace.sarimax import SARIMAX
 from sklearn.metrics import mean_squared_error
 import pandas as pd
+import numpy as np
 import os
 # https://machinelearningmastery.com/how-to-grid-search-sarima-model-hyperparameters-for-time-series-forecasting-in-python/
 
@@ -19,29 +20,54 @@ def sarima_forecast(history, config):
     # define model
     model = SARIMAX(history, order=order, seasonal_order=sorder, trend=trend, enforce_stationarity=False, enforce_invertibility=False)
     # fit model
+
     model_fit = model.fit(disp=False)
     # make one step forecast
     yhat = model_fit.predict(len(history), len(history))
-    return model_fit, yhat[0]
+    return model_fit, yhat
 
 # one-step arima forecast
-def arima_forecast(history, config):
+def arima_forecast1(history, config, n_test):
     order, trend = config
     # define model
-    # model = ARIMA(history, order=order, trend=trend, enforce_stationarity=False, enforce_invertibility=False)
-    # model_fit = model.fit()
-    model = ARIMA2(history, order=order)
+    model = ARIMA(history, order=order, trend='n', enforce_stationarity=False, enforce_invertibility=False)
+    # Valid options include ‘statespace’, ‘innovations_mle’, ‘hannan_rissanen’
+    print('model 1')
+    print('start_params', model.start_params)
+    # model_fit = model.fit(method='statespace', start_params=params)
+    model_fit = model.fit(method='statespace')
+    print(model_fit.arparams)
+    print(model_fit.maparams)
+    yhat = model_fit.predict(len(history), len(history)+n_test)
+    return model_fit, yhat
+
+def arima_forecast2(history, config, n_test):
+    order, trend = config
+    # define model
+    model2 = ARIMA2(history, order=order)
     # fit model
     # lbfgs, bfgs, newton, nm, cg, ncg, powell
-    model_fit = model.fit(maxiter=500, trend=trend, solver='cg', full_output=1, disp=False)
-    if not model_fit.mle_retvals['converged']:
-        # print('did not converge, trying ncg')
-        model_fit = model.fit(maxiter=500, trend=trend, solver='ncg',  full_output=1, disp=False)
-        print(' model converged: ', model_fit.mle_retvals['converged'])
-    # print(model_fit.mle_retvals)
-    # make one step forecast
-    yhat = model_fit.predict(len(history), len(history))
-    return model_fit, yhat[0]
+    try:
+        model_fit2 = model2.fit(maxiter=500, trend=trend, solver='cg', full_output=1, disp=False)
+        if not model_fit2.mle_retvals['converged']:
+            # print('did not converge, trying ncg')
+            model_fit2 = model2.fit(maxiter=500, trend=trend, solver='ncg',  full_output=1, disp=False)
+            print(' ncg converged: ', model_fit2.mle_retvals['converged'])
+            if not model_fit2.mle_retvals['converged']:
+                model_fit2 = model2.fit(maxiter=500, trend=trend, solver='nm', full_output=1, disp=False)
+                print(' nm converged: ', model_fit2.mle_retvals['converged'])
+                if not model_fit2.mle_retvals['converged']:
+                    model_fit2 = model2.fit(maxiter=500, trend=trend, solver='powell', full_output=1, disp=False)
+                    print(' powerll converged: ', model_fit2.mle_retvals['converged'])
+        yhat = model_fit2.predict(len(history), len(history) + n_test)
+        yhat = history[-1] + yhat.cumsum()
+
+    except Exception as e:
+        print('Exception is:', e)
+        yhat = np.ones(n_test+1)
+        model_fit2 = False
+
+    return model_fit2, yhat
 
 # root mean squared error or rmse
 def measure_rmse(actual, predicted):
@@ -53,24 +79,14 @@ def train_test_split(data, n_test):
 
 # walk-forward validation for univariate data
 def walk_forward_validation(data, n_test, cfg, arima):
-    predictions = list()
     # split dataset
     train, test = train_test_split(data, n_test)
     # seed history with training dataset
     history = [x for x in train]
-    # step over each time-step in the test set
-    for i in range(len(test)):
-        # fit model and make forecast for history
-        if arima:
-            model_fit, yhat = arima_forecast(history, cfg)
-        else:
-            model_fit, yhat = sarima_forecast(history, cfg)
-        # store forecast in list of predictions
-        predictions.append(yhat)
-        # add actual observation to history for the next loop
-        history.append(test[i])
-    # estimate prediction error
-    error = measure_rmse(test, predictions)
+
+    model_fit, yhat = arima_forecast2(history, cfg, len(test)-1)
+    error = measure_rmse(test, yhat)
+
     return error, model_fit
 
 # score a model, return None on failure
@@ -91,8 +107,8 @@ def score_model(data, n_test, cfg, arima, debug=False):
         except:
             error = None
     # check for an interesting result
-    # if result is not None:
-    #     print('> Model[%s] RMSE = %.7f' % (key, result))
+    if result is not None:
+        print('> Model[%s] RMSE = %.7f' % (key, result[0]))
     return (key, result)
 
 # grid search configs
@@ -133,14 +149,14 @@ def arima_configs():
 def sarima_configs():
     models = list()
     # define config lists
-    p_params = [0, 1, 2, 5, 10]
+    p_params = [0, 1, 2, 5]
     d_params = [0, 1, 2]
-    q_params = [0, 1, 2, 5, 10]
+    q_params = [0, 1, 2, 5]
     t_params = ['n','c','t','ct']
-    P_params = [0, 1, 2]
-    D_params = [0, 1]
-    Q_params = [0, 1, 2]
-    m_params = [0, 60, 120]
+    P_params = [0]
+    D_params = [0]
+    Q_params = [0]
+    m_params = [0]
     # create config instances
     for p in p_params:
         for d in d_params:
@@ -172,9 +188,9 @@ if __name__ == '__main__':
     print(data.shape)
     # data split
     n_test = 12
-    search = False
+    search = True
     # model configs
-    arima=True
+    arima= True
     if arima:
         cfg_list = arima_configs()
     else:
@@ -191,7 +207,8 @@ if __name__ == '__main__':
                 print(cfg, error)
         else:
             error, model_fit = walk_forward_validation(data[i:i+120], n_test, [(2,1,2),"nc"], arima)
-            print('ar', model_fit.arparams)
-            print('ma', model_fit.maparams)
-            print('RMS', error)
+            if model_fit:
+                print('ar', model_fit.arparams)
+                print('ma', model_fit.maparams)
+                print('RMSE', error)
 
