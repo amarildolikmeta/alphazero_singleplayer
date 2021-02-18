@@ -32,7 +32,6 @@ def arima_forecast1(history, config, n_test):
     # define model
     model = ARIMA(history, order=order, trend='n', enforce_stationarity=False, enforce_invertibility=False)
     # Valid options include ‘statespace’, ‘innovations_mle’, ‘hannan_rissanen’
-    print('model 1')
     print('start_params', model.start_params)
     # model_fit = model.fit(method='statespace', start_params=params)
     model_fit = model.fit(method='statespace')
@@ -52,7 +51,7 @@ def arima_forecast2(history, config, n_test):
         if not model_fit2.mle_retvals['converged']:
             # print('did not converge, trying ncg')
             model_fit2 = model2.fit(maxiter=500, trend=trend, solver='ncg',  full_output=1, disp=False)
-            print(' ncg converged: ', model_fit2.mle_retvals['converged'])
+            # print(' ncg converged: ', model_fit2.mle_retvals['converged'])
             if not model_fit2.mle_retvals['converged']:
                 model_fit2 = model2.fit(maxiter=500, trend=trend, solver='nm', full_output=1, disp=False)
                 print(' nm converged: ', model_fit2.mle_retvals['converged'])
@@ -107,12 +106,12 @@ def score_model(data, n_test, cfg, arima, debug=False):
         except:
             error = None
     # check for an interesting result
-    if result is not None:
-        print('> Model[%s] RMSE = %.7f' % (key, result[0]))
+    # if result is not None:
+    #     print('> Model[%s] RMSE = %.7f' % (key, result[0]))
     return (key, result)
 
 # grid search configs
-def grid_search(data, cfg_list, n_test, arima, parallel=False):
+def grid_search(data, cfg_list, n_test, arima, parallel=True):
     scores = None
     if parallel:
         # execute configs in parallel
@@ -195,6 +194,7 @@ if __name__ == '__main__':
         cfg_list = arima_configs()
     else:
         cfg_list = sarima_configs()
+    max_range = 60*24*10
     # grid search
     for i in range(0, 12000, 120):
         if i/120 %10 == 0:
