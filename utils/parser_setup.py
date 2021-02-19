@@ -195,7 +195,7 @@ def make_action_sampler(sampler, env, eps=None):
             assert 0 <= delta <= 1
             low = max(0, delta - 3 * eps)
             high = min(1, delta + 3 * eps)
-            return np.array(np.clip(env.np_random.normal(loc=delta, scale=eps), low=low, high=high))
+            return [np.clip(env.np_random.normal(loc=delta, scale=eps), a_min=low, a_max=high)]
     else:
         raise ValueError("Action-sampler not implemented")
     return sampler
