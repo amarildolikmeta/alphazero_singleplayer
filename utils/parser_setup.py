@@ -2,8 +2,7 @@ import argparse
 from envs.option_hedging import OptionHedging
 import numpy as np
 
-
-epsilon = None
+epsilon = 1
 
 
 def parse_game_params(args):
@@ -169,12 +168,12 @@ def setup_parser():
 
 
 def make_action_sampler(sampler, env, eps=None):
+    global epsilon
     if sampler == 'uniform':
         def sampler(state):
             return env.action_space.sample()
-    if sampler == 'delta_hedging':
+    elif sampler == 'delta_hedging':
         if eps is None:
-            global epsilon
             eps = epsilon
         if not isinstance(env, OptionHedging):
             raise ValueError("Delta hedging sampler is only valid for OptionHedging environment")
@@ -187,7 +186,6 @@ def make_action_sampler(sampler, env, eps=None):
             return np.array([env.np_random.uniform(low=low, high=high)])
     elif sampler == 'delta_hedging_g':
         if eps is None:
-            global epsilon
             eps = epsilon
         if not isinstance(env, OptionHedging):
             raise ValueError("Delta hedging sampler is only valid for OptionHedging environment")
