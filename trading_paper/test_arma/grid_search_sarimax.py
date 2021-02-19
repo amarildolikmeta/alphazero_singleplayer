@@ -115,7 +115,7 @@ def grid_search(data, cfg_list, n_test, arima, parallel=True):
     scores = None
     if parallel:
         # execute configs in parallel
-        executor = Parallel(n_jobs=cpu_count(), backend='multiprocessing')
+        executor = Parallel(n_jobs=10, backend='multiprocessing')
         tasks = (delayed(score_model)(data, n_test, cfg, arima) for cfg in cfg_list)
         scores = executor(tasks)
     else:
@@ -196,9 +196,7 @@ if __name__ == '__main__':
         cfg_list = sarima_configs()
     max_range = 60*24*10
     # grid search
-    for i in range(0, 12000, 120):
-        if i/120 %10 == 0:
-            print('done iteration', i / 120)
+    for i in range(0, max_range, 120):
         if search:
             scores = grid_search(data[i:i+120], cfg_list, n_test, arima)
             print('done iteration', i/120)
@@ -211,4 +209,5 @@ if __name__ == '__main__':
                 print('ar', model_fit.arparams)
                 print('ma', model_fit.maparams)
                 print('RMSE', error)
-
+        if i/120 %10 == 0:
+            print('done iteration', i / 120)
