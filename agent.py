@@ -130,7 +130,7 @@ def agent(game, n_ep, n_mcts, max_ep_len, lr, c, gamma, data_size, batch_size, t
 
     # Setup the parameters for generating the search environments
 
-    if game=="RaceStrategy-v1":
+    if game == "RaceStrategy-v1":
         mcts_maker, mcts_params, c_dpw = load_race_agents_config('envs/configs/race_strategy_full.json', gamma)
 
     else:

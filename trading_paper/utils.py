@@ -4,6 +4,9 @@ import argparse
 import tensorflow as tf
 from tqdm import tqdm
 import copy
+import pandas as pd
+from sklearn.preprocessing import MinMaxScaler
+
 
 name_to_model = {
     'lstm': LSTM,
@@ -175,3 +178,48 @@ def tf_switch(condition, then_expression, else_expression):
     x.set_shape(x_shape)
     return x
 
+
+def read_and_split(dataset, target_column, date_column, start_date, end_date, date_parser, test_size, window,
+                   delta_target=False):
+    df = pd.read_csv(dataset, parse_dates=[date_column], date_parser=date_parser)
+    df = df[(df[date_column] >= start_date) & (df[date_column] <= end_date)]
+    print("Dataset size: " + str(df.shape[0]) + " rows")
+
+    # Scale Data
+    target_index = df.columns.get_loc(target_column)
+    df = df.iloc[:, target_index].astype('float32').values.reshape(-1, 1)
+    surplus = (df.shape[0] - test_size) - ((df.shape[0] - test_size) // window) * window
+    if surplus > 1:
+        df = df[:-surplus + 1]
+    minmax = MinMaxScaler().fit(df)  # Close index
+    df_log = minmax.transform(df)  # Close index
+    # make in range [1, 2]
+    df_log = pd.DataFrame(df_log)
+    X_train = df_log.iloc[: -test_size - 1].values
+    X_test = df_log.iloc[-test_size - window:].values
+    Y_train = df_log.iloc[1: -test_size].values
+
+    X = []
+    y = []
+    for i in range(window, X_train.shape[0]):
+        X.append(X_train[i - window:i, 0])
+        y.append(X_train[i, 0])
+    X_train, Y_train = np.array(X), np.array(y)
+    X_train = np.reshape(X_train, (X_train.shape[0], X_train.shape[1], 1))
+    Y_train = Y_train.reshape(-1, 1)
+
+    X = []
+    y = []
+    for i in range(window, X_test.shape[0]):
+        X.append(X_test[i - window:i, 0])
+        y.append(X_test[i, 0])
+    X_test, y_test = np.array(X), np.array(y)
+    X_test = np.reshape(X_test, (X_test.shape[0], X_test.shape[1], 1))
+
+    if delta_target:
+        X_train = X_train + 1
+        for i in range(Y_train.shape[0]):
+            Y_train[i] = (Y_train[i] + 1 - X_train[i, -1, 0]) / X_train[i, -1, 0]
+        X_test = X_test + 1
+
+    return df_log, X_train, X_test, Y_train, minmax

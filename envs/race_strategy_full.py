@@ -245,7 +245,7 @@ class RaceModel(gym.Env):
         """Allow another pit stop, signified by actions 1-3, only if the last pit
         for the same agents was at least 5 laps earlier"""
         if self._agents_last_pit[agent] > 5:
-            return [0,1,2,3]
+            return [0, 1, 2, 3]
         else:
             return [0]
 

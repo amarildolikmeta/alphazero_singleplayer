@@ -159,7 +159,7 @@ def setup_parser():
     parser.add_argument('--fixed_search_depth', action='store_true', help='Use a fixed depth for planning')
     parser.add_argument('--search_depth', type=int, default='30', help='Search depth (used if fixed search depth)')
     parser.add_argument('--action_sampler', type=str, default='uniform', help='Action sampler for DPW',
-                        choices=['uniform', 'delta_hedging'])
+                        choices=['uniform', 'delta_hedging', 'delta_hedging_g'])
     parser.add_argument('--epsilon', type=float, default=0.1, help='Interval around delta_hedging action sampler')
 
     args = parser.parse_args()
@@ -185,6 +185,19 @@ def make_action_sampler(sampler, env, eps=None):
             low = max(0, delta - eps)
             high = min(1, delta + eps)
             return np.array([env.np_random.uniform(low=low, high=high)])
+    elif sampler == 'delta_hedging_g':
+        if eps is None:
+            global epsilon
+            eps = epsilon
+        if not isinstance(env, OptionHedging):
+            raise ValueError("Delta hedging sampler is only valid for OptionHedging environment")
+
+        def sampler(state):
+            delta = state[2]
+            assert 0 <= delta <= 1
+            low = max(0, delta - 3 * eps)
+            high = min(1, delta + 3 * eps)
+            return np.array(np.clip(env.np_random.normal(loc=delta, scale=eps), low=low, high=high))
     else:
         raise ValueError("Action-sampler not implemented")
     return sampler
