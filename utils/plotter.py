@@ -34,8 +34,8 @@ def data_p(path, initial_price):
 
 
 def plot_hedging(df, save_path):
-
-    plt.plot(df['d'],  "-b", label="delta hedge\nret=" + str(df['r_d'].sum(0)))
+    if 'd' in df.columns:
+        plt.plot(df['d'],  "-b", label="delta hedge\nret=" + str(df['r_d'].sum(0)))
     plt.plot(df['a'],  "-r", label="action\nret=" + str(df['r'].sum(0)))
     plt.legend(loc="upper left")
 

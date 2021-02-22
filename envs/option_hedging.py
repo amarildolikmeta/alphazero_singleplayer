@@ -47,6 +47,8 @@ class OptionHedging(gym.Env):
             # print('saving in ', self.file_name)
             text_file = open(self.file_name, 'w')
             s = 'u_p,o_p,d,c_p,ttm,r_d,a,r\n'
+            if state_type=='cashflow':
+                s = 'u_p,c_p,ttm,r_d,a,r\n'
             text_file.write(s)
             text_file.close()
         ################################################################
@@ -150,25 +152,26 @@ class OptionHedging(gym.Env):
         mult = self.transaction
         new_ret = self.get_GBM()
         new_oprice, new_delta = self.get_BS()
-        #self.current_portfolio = self.delta
         Doption = new_oprice - self.oprice
 
         pl_delta = Doption - new_ret * self.delta
+        transaction_costs_delta = mult * (np.abs(self.delta_diff) + 0.01 * np.square(self.delta_diff))
         if self.state_type == 'cashflow':
             pl_delta = - new_ret * self.delta
-
-        transaction_costs_delta = mult * (np.abs(self.delta_diff) + 0.01 * np.square(self.delta_diff))
-        self.delta_diff = new_delta - self.delta
-
+            if self.ttm<=0:
+                pl_delta = new_oprice + pl_delta
         pl_delta = pl_delta - transaction_costs_delta
+
+        self.delta_diff = new_delta - self.delta
         self.delta = new_delta
 
         action_diff = self.current_portfolio - self.previous_portfolio
-
         pl_model = Doption - new_ret * self.current_portfolio
+
         if self.state_type == 'cashflow':
             pl_model = - new_ret * self.current_portfolio
-
+            if self.ttm<=0:
+                pl_model = new_oprice + pl_model
         transaction_costs = mult * (np.abs(action_diff) + 0.01 * np.square(action_diff))
         pl_model = pl_model - transaction_costs
         self.oprice = new_oprice
@@ -203,15 +206,15 @@ class OptionHedging(gym.Env):
         self.previous_portfolio, self.current_portfolio = self.current_portfolio, action[0]
         reward, dreward = self.get_reward()
 
-
+        self._t += 1
         if self._t >= self.horizon:
             terminal = True
         else:
             terminal = False
-        self._t += 1
+
         if self.log_actions:
             # 'u_p, o_p, d, a, r, r_d'
-            return self.get_state(), reward, terminal, {'save_path': self.file_name, 'r_d': dreward}
+            return self.get_state(), reward, terminal, {'save_path': self.file_name, 'r_d': dreward, 'delta': self.delta, 'oprice': self.oprice}
         else:
             return self.get_state(), reward, terminal, {}
 
@@ -233,19 +236,29 @@ class OptionHedging(gym.Env):
                'p_port': self.previous_portfolio,
                't': self._t,
                'd_dif': self.delta_diff}
+        if self.state_type == 'cashflow':
+            sig = {'state': np.copy(self.get_state()),
+                   'p_port': self.previous_portfolio,
+                   't': self._t,
+                   'd_dif': self.delta_diff,
+                   'oprice': self.oprice,
+                   'delta': self.delta}
         return sig
 
     def set_signature(self, sig):
         self._t = sig['t']
+        self.delta_diff = sig['d_dif']
+        self.previous_portfolio = sig['p_port']
         if self.state_type == 'cashflow':
+            self.oprice = sig['oprice']
+            self.delta = sig['delta']
             self.uprice, self.current_portfolio, self.ttm = sig['state'][:]
 
         # underlying price, option price, delta, current portfolio, ttm  - when hedging a portfolio,
         # you don't look at the value but at the greeks and the daily gain
         elif self.state_type == 'accounting':
             self.uprice, self.oprice, self.delta, self.current_portfolio, self.ttm = sig['state'][:]
-            self.delta_diff=sig['d_dif']
-            self.previous_portfolio = sig['p_port']
+
         # delta, current portfolio (multiple ttms and strikes) - when hedging a portfolio,
         # you don't look at the value but at the greeks and the daily gain
         elif self.state_type == 'delta':

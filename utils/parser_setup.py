@@ -19,8 +19,9 @@ def parse_game_params(args):
             game_params["data_name"] = args.data_name
             game_params["cal_freq"] = args.cal_freq
             game_params["date_format"] = args.date_format
-    elif args.game == 'OptionHedging':
-        game_params["log_actions"] = args.log_actions
+        elif args.game in ['OptionHedging']:
+            game_params["log_actions"] = args.log_actions
+            game_params["state_type"] = args.state_type
     elif args.game in ['Trading_discrete-v0']:
         game_params['max_ret'] = args.max_ret
         game_params['n_ret'] = args.n_ret
@@ -160,6 +161,8 @@ def setup_parser():
     parser.add_argument('--action_sampler', type=str, default='uniform', help='Action sampler for DPW',
                         choices=['uniform', 'delta_hedging', 'delta_hedging_g'])
     parser.add_argument('--epsilon', type=float, default=0.1, help='Interval around delta_hedging action sampler')
+    parser.add_argument('--state_type', type=str, default='accounting', help='accounting or cash flow',
+                        choices=['accounting', 'cashflow'])
 
     args = parser.parse_args()
     global epsilon

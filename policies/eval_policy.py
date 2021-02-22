@@ -111,6 +111,7 @@ def evaluate(add_terminal, wrapper, i, interactive, max_len, fixed_search_depth,
     s = wrapper.reset()
     t = 0
     rew = []
+    ninf={}
     inf = {}
     while t//n_agents <= max_len:
         s = np.concatenate([s, [0]]) if add_terminal else s
@@ -143,7 +144,7 @@ def evaluate(add_terminal, wrapper, i, interactive, max_len, fixed_search_depth,
                     else:
                         # trading env
                         prices = ','.join(str(e) for e in ns[:-1])
-                        toprint = str(inf['date'])+ ',' + prices+','+str(a-1)+','+str(r)+'\n'
+                        toprint = str(inf['date']) + ',' + prices+','+str(a-1)+','+str(r)+'\n'
                     text_file.write(toprint)
 
         if visualize:
