@@ -222,6 +222,7 @@ class OptionHedging(gym.Env):
         self.ttm = self.horizon - self._t - 1
         self.uprice = self.K
         self.oprice, self.delta = self.get_BS()
+        self.previous_portfolio = self.delta
         self.current_portfolio = self.delta
 
         self.done = False
@@ -229,8 +230,9 @@ class OptionHedging(gym.Env):
 
     def get_signature(self):
         sig = {'state': np.copy(self.get_state()),
+               'p_port': self.previous_portfolio,
                't': self._t,
-               'ddif': self.delta_diff}
+               'd_dif': self.delta_diff}
         return sig
 
     def set_signature(self, sig):
@@ -242,7 +244,8 @@ class OptionHedging(gym.Env):
         # you don't look at the value but at the greeks and the daily gain
         elif self.state_type == 'accounting':
             self.uprice, self.oprice, self.delta, self.current_portfolio, self.ttm = sig['state'][:]
-            self.delta_diff=sig['state'][:]
+            self.delta_diff=sig['d_dif']
+            self.previous_portfolio = sig['p_port']
         # delta, current portfolio (multiple ttms and strikes) - when hedging a portfolio,
         # you don't look at the value but at the greeks and the daily gain
         elif self.state_type == 'delta':
