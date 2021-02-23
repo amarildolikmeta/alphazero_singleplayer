@@ -4,9 +4,12 @@ from scipy.stats import norm
 import pandas as pd
 
 def get_GBM2(uprice, ppd, seed):
+    # GBM implemented with Euler Maruyama method,
+    # https://en.wikipedia.org/wiki/Euler%E2%80%93Maruyama_method#:~:text=In%20It%C3%B4%20calculus%2C%20the%20Euler,equations%20to%20stochastic%20differential%20equations.
+    # questo e quello sotto dovrebbero essere dequivalenti
     np.random.seed(seed)
     r=0.0
-    sigma = 0.01
+    sigma = 0.2
     dt = 1 / (365 * ppd)
     bm = np.random.normal(0, np.sqrt(dt))
     ret = uprice * (r * dt + sigma * bm)
@@ -16,10 +19,12 @@ def get_GBM2(uprice, ppd, seed):
 
 
 def get_GBM(uprice, ppd, seed):
+    # GBM implemented with solution
+    # https: // en.wikipedia.org / wiki / Geometric_Brownian_motion
     np.random.seed(seed)
     bm = np.random.normal(0, 1)
     r = 0.0
-    sigma = 0.06
+    sigma = 0.2
     dt = 1 / (365 * ppd)
     tmp_exp = r - 0.5 * sigma ** 2
     s = np.exp(tmp_exp * dt + sigma * bm * np.sqrt(dt))
@@ -29,9 +34,11 @@ def get_GBM(uprice, ppd, seed):
 
 
 def get_BS(ttm, uprice):
+    # Black and scholes model for call option price
+    #     https://en.wikipedia.org/wiki/Black%E2%80%93Scholes_model
     K = 100
     # dt = 1 / (365 * 5)
-    sigma = 0.01
+    sigma = 0.2
     r = 0
 
     if ttm <= 0:
@@ -40,7 +47,7 @@ def get_BS(ttm, uprice):
         if ct > 0:
             delta = 1
     else:
-        Dt = ttm /(3*365)
+        Dt = ttm /(365)
         d1 = 1 / (sigma * np.sqrt(Dt)) * (np.log(uprice / K) + (r + np.square(sigma) / 2) * Dt)
         d2 = d1 - sigma * np.sqrt(Dt)
         PV = K * np.exp(-r * Dt)
@@ -53,23 +60,33 @@ def get_BS(ttm, uprice):
 if __name__ == '__main__':
     # np.random.seed(1)
     returns = []
-    ppd = 10
+    ppd = 50
     uprice = [100]
+    TTM = []
+
+    for j in range(60,-1,-1):
+        #  qui c'é la domanda se far il TTM frazionario oppure solo giorni interi con TTM2 ma non dovrebbe cambiare molto
+
+        t = [j]*ppd
+        TTM += t
+
+    TTM2 = []
+    for i in range(60*ppd, -1, -1):
+        t = [i/ppd]
+        TTM2 += t
     oprice = []
     rew = []
     delta = []
-    TTM = []
-    for j in range(100*ppd,-1,-1):
-        t = [j]*ppd
-        t = [j/ppd]
-        TTM += t
 
-    for i,ttm in enumerate(TTM):
+
+
+    for i,ttm in enumerate(TTM2):
 
         oprice1, delta1 = get_BS(ttm, uprice[i])
         oprice += [oprice1]
         delta += [delta1]
         sd = i * 1000
+        # forse il seed é gestito un po male qua
         ret, uprice1 = get_GBM2(uprice[i], ppd, sd)
         uprice += [uprice1]
 
@@ -90,5 +107,5 @@ if __name__ == '__main__':
     dataf = pd.DataFrame.from_dict(dic)
     plt.plot(rew)
     plt.show()
-    print(np.sum(rew))
+    print('return che in media dovrebbero essere circa 0 ', np.sum(rew))
 
