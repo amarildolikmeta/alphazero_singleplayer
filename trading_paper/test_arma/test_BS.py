@@ -10,11 +10,10 @@ def get_GBM2(uprice, ppd, seed):
     np.random.seed(seed)
     r=0.0
     sigma = 0.2
-    dt = 1 / (365 * ppd)
+    dt = 1 / (365 * ppd) #rendo il tutto nella stessa unita di misura
     bm = np.random.normal(0, np.sqrt(dt))
     ret = uprice * (r * dt + sigma * bm)
     uprice = uprice + ret
-    # uprice =100
     return ret, uprice
 
 
@@ -25,7 +24,7 @@ def get_GBM(uprice, ppd, seed):
     bm = np.random.normal(0, 1)
     r = 0.0
     sigma = 0.2
-    dt = 1 / (365 * ppd)
+    dt = 1 / (365 * ppd) #rendo il tutto nella stessa unita di misura
     tmp_exp = r - 0.5 * sigma ** 2
     s = np.exp(tmp_exp * dt + sigma * bm * np.sqrt(dt))
     ret = (s - 1) * uprice
@@ -36,10 +35,10 @@ def get_GBM(uprice, ppd, seed):
 def get_BS(ttm, uprice):
     # Black and scholes model for call option price
     #     https://en.wikipedia.org/wiki/Black%E2%80%93Scholes_model
-    K = 100
+    K = 100 #strike price, non toccare
     # dt = 1 / (365 * 5)
-    sigma = 0.2
-    r = 0
+    sigma = 0.2 #uguale a quello del GBM
+    r = 0 #tenendolo a zero dovrebbe semplificare le cose
 
     if ttm <= 0:
         ct = max(0, uprice - K)
@@ -47,7 +46,7 @@ def get_BS(ttm, uprice):
         if ct > 0:
             delta = 1
     else:
-        Dt = ttm /(365)
+        Dt = ttm /(365) #rendo il tutto nella stessa unita di misura
         d1 = 1 / (sigma * np.sqrt(Dt)) * (np.log(uprice / K) + (r + np.square(sigma) / 2) * Dt)
         d2 = d1 - sigma * np.sqrt(Dt)
         PV = K * np.exp(-r * Dt)
@@ -60,8 +59,8 @@ def get_BS(ttm, uprice):
 if __name__ == '__main__':
     # np.random.seed(1)
     returns = []
-    ppd = 50
-    uprice = [100]
+    ppd = 50 # how many steps per day, the larger the closer the rewards should be to 0
+    uprice = [100] # initial price, shouldn't affect anything
     TTM = []
 
     for j in range(60,-1,-1):
@@ -79,7 +78,7 @@ if __name__ == '__main__':
     delta = []
 
 
-
+    # Scegliere qui tra TTM e TTM2, danno risultati abbastanza diversi anche se non me lo aspettavo
     for i,ttm in enumerate(TTM2):
 
         oprice1, delta1 = get_BS(ttm, uprice[i])
@@ -91,8 +90,7 @@ if __name__ == '__main__':
         uprice += [uprice1]
 
 
-
-    # dataf.to_csv('data_dump.csv')
+    #  qui sotto solo plot
     plt.plot(uprice)
     plt.show()
     plt.plot(oprice)
@@ -105,6 +103,7 @@ if __name__ == '__main__':
            'delta': delta[:-1],
            'rew':rew}
     dataf = pd.DataFrame.from_dict(dic)
+    # dataf.to_csv('data_dump.csv')
     plt.plot(rew)
     plt.show()
     print('return che in media dovrebbero essere circa 0 ', np.sum(rew))
