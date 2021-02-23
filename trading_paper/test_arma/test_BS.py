@@ -3,6 +3,7 @@ import matplotlib.pyplot as plt
 from scipy.stats import norm
 import pandas as pd
 
+
 def get_GBM2(uprice, ppd, seed):
     # GBM implemented with Euler Maruyama method,
     # https://en.wikipedia.org/wiki/Euler%E2%80%93Maruyama_method#:~:text=In%20It%C3%B4%20calculus%2C%20the%20Euler,equations%20to%20stochastic%20differential%20equations.
@@ -56,14 +57,11 @@ def get_BS(ttm, uprice):
     return ct, delta
 
 
-if __name__ == '__main__':
-    # np.random.seed(1)
-    returns = []
-    ppd = 50 # how many steps per day, the larger the closer the rewards should be to 0
-    uprice = [100] # initial price, shouldn't affect anything
+def generate_data():
+    ppd = 50  # how many steps per day, the larger the closer the rewards should be to 0
+    uprice = [100]  # initial price, shouldn't affect anything
     TTM = []
-
-    for j in range(60,-1,-1):
+    for j in range(60, -1, -1):
         #  qui c'é la domanda se far il TTM frazionario oppure solo giorni interi con TTM2 ma non dovrebbe cambiare molto
 
         t = [j]*ppd
@@ -79,32 +77,53 @@ if __name__ == '__main__':
 
 
     # Scegliere qui tra TTM e TTM2, danno risultati abbastanza diversi anche se non me lo aspettavo
-    for i,ttm in enumerate(TTM2):
+    for i, ttm in enumerate(TTM2):
 
         oprice1, delta1 = get_BS(ttm, uprice[i])
         oprice += [oprice1]
         delta += [delta1]
         sd = i * 1000
         # forse il seed é gestito un po male qua
-        ret, uprice1 = get_GBM2(uprice[i], ppd, sd)
+        np.random.seed()
+        sd = np.random.randint(low=0, high=10000000)
+        ret, uprice1 = get_GBM2(uprice[i], ppd, seed=sd)
         uprice += [uprice1]
 
+    rew = np.array(oprice[1:])-np.array(oprice[:-1]) -\
+          np.array(delta[:-1])*(np.array(uprice[1:-1])-np.array(uprice[:-2]))
+    return uprice, oprice, delta, rew
 
+
+if __name__ == '__main__':
+    # np.random.seed(1)
+    returns = []
+    ppd = 50 # how many steps per day, the larger the closer the rewards should be to 0
+    uprice = [100] # initial price, shouldn't affect anything
+    TTM = []
+    uprice, oprice, delta, rew = generate_data()
     #  qui sotto solo plot
-    plt.plot(uprice)
-    plt.show()
-    plt.plot(oprice)
+    plt.plot(uprice, label='uprice')
+    plt.plot(oprice, label='oprice')
+    plt.legend()
     plt.show()
     plt.plot(delta)
     plt.show()
-    rew = np.array(oprice[1:])-np.array(oprice[:-1]) - np.array(delta[:-1])*(np.array(uprice[1:-1])-np.array(uprice[:-2]))
     dic = {'underlying': uprice[:-2],
            'option': oprice[:-1],
            'delta': delta[:-1],
-           'rew':rew}
+           'rew': rew}
     dataf = pd.DataFrame.from_dict(dic)
     # dataf.to_csv('data_dump.csv')
-    plt.plot(rew)
+    plt.scatter([i for i in range(rew.shape[0])], rew, s=0.5)
     plt.show()
     print('return che in media dovrebbero essere circa 0 ', np.sum(rew))
 
+    rs = []
+    # Faccio 100 esperimenti
+    n = 100
+    for i in range(n):
+        uprice, oprice, delta, rew = generate_data()
+        rs.append(rew[1:-1].sum())
+
+    print("Media:" + str(np.mean(rs)))
+    print("CI:+/-" + str(np.std(rs) / np.sqrt(n)))
