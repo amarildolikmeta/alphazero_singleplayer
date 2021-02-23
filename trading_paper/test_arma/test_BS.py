@@ -126,4 +126,4 @@ if __name__ == '__main__':
         rs.append(rew[1:-1].sum())
 
     print("Media:" + str(np.mean(rs)))
-    print("CI:+/-" + str(np.std(rs) / np.sqrt(n)))
+    print("CI:+/-" + str(2 * np.std(rs) / np.sqrt(n)))
