@@ -18,8 +18,8 @@ def generate_hedging(**game_params):
 class OptionHedging(gym.Env):
     """European Option environment
     """
-    def __init__(self, csv_path=None, reward='abs', horizon=60, fees=0., state_type='accounting', ppd=5, save_dir='',
-                 log_actions=True, time_lag=0):
+    def __init__(self, csv_path=None, reward='pl', horizon=60, fees=0., state_type='accounting', ppd=5, save_dir='',
+                 log_actions=True):
         # divide into cash flow formulation and accounting formulation
 
         ################################################################
@@ -55,7 +55,6 @@ class OptionHedging(gym.Env):
         ##############      model parameters     #################
         ################################################################
 
-        self.dt = 0
         self.r = 0
         self.sigma = 0.2
 
@@ -118,27 +117,23 @@ class OptionHedging(gym.Env):
 
         # sigma: percentage volatility
         # r: percentage drift
-        # dt = 1
-        # self.sigma = np.sqrt(v_hat / dt)
-        # self.r = m_hat / dt + 1 / 2 * self.sigma ** 2
+        dt = 1 / (365 * self.ppd)
         tmp_exp = self.r - 0.5 * self.sigma ** 2
-        s = np.exp(tmp_exp * self.dt + self.sigma * bm * np.sqrt(self.dt))
+        s = np.exp(tmp_exp * dt + self.sigma * bm * np.sqrt(dt))
         ret = (s-1)*self.uprice
         self.uprice = self.uprice*s
-        # s = np.exp(m_hat + np.sqrt(v_hat) * bm)
-        self.dt = 1 / (365 * self.ppd)
 
         return ret
 
     def get_BS(self):
-        self.ttm = self.horizon - self._t - 1
+        self.ttm = (self.horizon - self._t)/self.ppd
         if self.ttm<=0:
             ct = max(0, self.uprice - self.K)
             dt = 0
             if ct>0:
                 dt = 1
         else:
-            Dt = self.ttm/(self.ppd*365)
+            Dt = self.ttm/365
             d1 = 1 / (self.sigma * np.sqrt(Dt)) * (np.log(self.uprice / self.K) + (self.r + np.square(self.sigma) / 2) * Dt)
             d2 = d1 - self.sigma * np.sqrt(Dt)
             PV = self.K * np.exp(-self.r * Dt)
@@ -202,11 +197,11 @@ class OptionHedging(gym.Env):
         return reward, dreward
 
     def step(self, action):
-
+        self._t += 1
         self.previous_portfolio, self.current_portfolio = self.current_portfolio, action[0]
         reward, dreward = self.get_reward()
 
-        self._t += 1
+
         if self._t >= self.horizon:
             terminal = True
         else:
@@ -220,9 +215,8 @@ class OptionHedging(gym.Env):
 
     def reset(self):
         self._t = 0
-        self.dt = 0
         self.delta_diff = 0
-        self.ttm = self.horizon - self._t - 1
+        self.ttm = (self.horizon - self._t)/self.ppd
         self.uprice = self.K
         self.oprice, self.delta = self.get_BS()
         self.previous_portfolio = self.delta
