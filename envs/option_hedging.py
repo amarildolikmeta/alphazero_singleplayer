@@ -19,7 +19,7 @@ class OptionHedging(gym.Env):
     """European Option environment
     """
     def __init__(self, csv_path=None, reward='abs', horizon=60, fees=0., state_type='accounting', ppd=5, save_dir='',
-                 log_actions=True):
+                 log_actions=True, time_lag=0):
         # divide into cash flow formulation and accounting formulation
 
         ################################################################
