@@ -332,7 +332,7 @@ class QL_OL_MCTS(object):
         self.variance = variance
         self.csi = csi
         self.c = 1
-        self.q_learning = q_learning or mixed_q_learning
+        self.q_learning = q_learning
         self.alpha = alpha
         self.beta = beta
         self.mixed_q_learning = mixed_q_learning
@@ -342,7 +342,12 @@ class QL_OL_MCTS(object):
         if self.root is None:
             signature = env.get_signature()
             self.root_signature = signature
-            self.root = State(parent_action=None, na=self.na, env=env, root=True, budget=budget, q_learning=self.q_learning)
+            self.root = State(parent_action=None,
+                              na=self.na,
+                              env=env,
+                              root=True,
+                              budget=budget,
+                              q_learning=self.q_learning or self.mixed_q_learning)
         else:
             raise (NotImplementedError("Need to reset the tree"))
 
