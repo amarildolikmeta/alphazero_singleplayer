@@ -661,7 +661,8 @@ class RaceEnv(PlanningEnv):
 
         # load parameters
         pars_in, vse_paths = import_pars(use_print=self.sim_opts["use_print"],
-                                         use_vse=self.sim_opts["use_vse"],
+                                         use_vse=self.sim_opts["use_vse"], # TODO remove comment
+                                         # use_vse=True,
                                          race_pars_file=race_pars_file,
                                          mcs_pars_file=MCS_PARS_FILE)
 
@@ -672,6 +673,9 @@ class RaceEnv(PlanningEnv):
                                    "domain": "progress"},
                       "retire_data": {"retirements": [],
                                       "domain": "progress"}}
+
+        # TODO remove
+        # event_pars = pars_in['event_pars']
 
         self._race_sim = Race(race_pars=pars_in["race_pars"],
                               driver_pars=pars_in["driver_pars"],
@@ -687,7 +691,7 @@ class RaceEnv(PlanningEnv):
                               disable_retirements=True,
                               clean_vse=False)
 
-        self._race_sim.set_enable_vse(False)
+        self._race_sim.set_enable_vse(False) # TODO False
 
         self._compound_initials = pars_in["vse_pars"]["param_dry_compounds"]
         state = self._race_sim.get_simulation_state()
@@ -791,6 +795,9 @@ class RaceEnv(PlanningEnv):
             self._initials[driver] = initials
 
         self._lap = self._race_sim.get_cur_lap()
+
+        # TODO remove
+        # self._race_sim.set_enable_vse(True)
 
         return self.get_state()
 
