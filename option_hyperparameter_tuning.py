@@ -14,7 +14,6 @@ def my_product(inp):
 def objective(keywords, params):
 
     keywords['on_visits'] = params['on_visits']
-    # keywords['epsilon'] = params['epsilon']
     keywords['game_params']['reward_type'] = params['reward_type']
     keywords['game_params']['risk_aversion'] = params['risk_aversion']
     keywords['game_params']['fees'] = params['fees']
@@ -27,14 +26,12 @@ def objective(keywords, params):
 
     np.random.seed()
     _, _, _, _, _, offline_scores = agent(**keywords)
-    means = []
-    # Take all the average returns for evaluation
-    # for score in offline_scores:
-    #     means.append(score[2])
+
     means = offline_scores[0][0]
     print("Mean return:", np.mean(means))
     print("Standard deviation:", np.std(means))
     results.append((params, np.mean(means), np.std(means), len(means)))
+
     return -np.mean(means)
 
 
@@ -117,7 +114,7 @@ if __name__ == '__main__':
     options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees}
     param_list = list(my_product(options))
 
-    reward_type = ['abs', 'min']
+    reward_type = ['abs', 'min', 'var']
     risk_aversion = [0]
     options = {"on_visits": on_visits, "reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees}
     params2 = list(my_product(options))

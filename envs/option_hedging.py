@@ -190,6 +190,9 @@ class OptionHedging(gym.Env):
             else:
                 reward = -10 ** 15 + c * (10 ** 15) * (pl_model - const)
             dreward = -np.exp(-c * pl_delta)
+        elif self.reward_type == 'var':
+            reward = -np.square(pl_model)
+            dreward = -np.square(pl_delta)
 
         else:
             reward = pl_model

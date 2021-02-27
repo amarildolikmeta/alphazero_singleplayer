@@ -166,7 +166,7 @@ def setup_parser():
     parser.add_argument('--state_type', type=str, default='accounting', help='accounting or cash flow',
                         choices=['accounting', 'cashflow'])
     parser.add_argument('--reward_type', type=str, default='abs', help='decide the reward transformation',
-                        choices=['abs', 'min', 'mv', 'exp'])
+                        choices=['abs', 'min', 'mv', 'exp', 'var'])
     parser.add_argument('--risk_aversion', type=float, default=0.05, help='risk aversion constant for mv or exp')
     args = parser.parse_args()
     global epsilon
