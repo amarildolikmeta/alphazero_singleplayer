@@ -7,13 +7,24 @@ mult = 0.01
 
 for root, dirs, files in os.walk(mypath):
     if root.endswith('/state_action'):
+        print(root)
+        sum_rew_nocosts = []
+        sum_rew_nocosts_d = []
+        sum_costs = []
+        sum_costs_d = []
+        sum_rew = []
+        sum_rew_d = []
+        var_rew = []
+        var_rew_d = []
+
         for name in files:
+
             if name.endswith((".csv")):
                 to_open = os.path.join(root, name)
                 results = pd.read_csv(to_open)
+
                 if not results.empty:
-                    print(to_open)
-                    # u_p	o_p	d	c_p	ttm	r_d	a	r
+                    # u_p	o_p	d	c_p	ttm	r_d	a r
                     o_diff = results['o_p'][1:].values-results['o_p'][:-1].values
                     u_diff = results['u_p'][1:].values-results['u_p'][:-1].values
                     # action
@@ -28,26 +39,15 @@ for root, dirs, files in os.walk(mypath):
                     costs_d = mult*(np.abs(ac_diff) + 0.01 * np.square(ac_diff))
                     rew_costs_d = rew_nocosts_d - costs_d
 
+                    sum_rew_nocosts += [np.sum(rew_nocosts)]
+                    sum_rew_nocosts_d += [np.sum(rew_nocosts_d)]
+                    sum_costs += [np.sum(costs)]
+                    sum_costs_d += [np.sum(costs_d)]
+                    sum_rew += [np.sum(rew_costs)]
+                    sum_rew_d += [np.sum(rew_costs_d)]
 
-                    print('return no costs action ', np.sum(rew_nocosts), ' delta ', np.sum(rew_nocosts_d))
-                    sum_costs = np.sum(costs)
-                    sum_costs_d = np.sum(costs_d)
-                    print('only costs action ', sum_costs, ' delta ',sum_costs_d, bool(sum_costs<sum_costs_d))
-                    print( 'return variance no costs ', np.var(rew_nocosts), ' delta', np.var(rew_nocosts_d))
-                    sum_rew = np.sum(rew_costs)
-                    sum_rew_d = np.sum(rew_costs_d)
-                    print('return with costs ', sum_rew, ' delta ',sum_rew_d , bool(sum_rew>sum_rew_d))
-                    var_rew = np.var(rew_costs)
-                    var_rew_d = np.var(rew_costs_d)
-                    print( 'return variance costs', var_rew, ' delta ',var_rew_d , bool(var_rew<var_rew_d))
-# for root,dirs,files in os.walk(directory):
-#     for file in files:
-#        if file.endswith(".csv"):
-#            to_open = os.path.join(root, dirs[0], file)
-#            print(to_open)
-#            f=open(to_open, 'r')
-#
-#            #  perform calculation
-#            f.close()
-#
-
+        print('ret no costs action ', np.average(sum_rew_nocosts), ' delta ', np.average(sum_rew_nocosts_d))
+        print('only costs action   ', np.average(sum_costs), ' delta ', np.average(sum_costs_d), bool(np.average(sum_costs) < np.average(sum_costs_d)))
+        print('ret-var no costs    ', np.var(sum_rew_nocosts), ' delta', np.var(sum_rew_nocosts_d))
+        print('return with costs   ', np.average(sum_rew), ' delta ', np.average(sum_rew_d), bool(np.average(sum_rew) > np.average(sum_rew_d)))
+        print('ret-var costs       ', np.var(sum_rew), ' delta ', np.var(sum_rew_d), bool(np.var(sum_rew) < np.var(sum_rew_d)))
