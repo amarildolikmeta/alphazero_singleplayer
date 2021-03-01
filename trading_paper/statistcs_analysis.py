@@ -1,8 +1,13 @@
 import os
 import pandas as pd
 import numpy as np
+import argparse
+parser = argparse.ArgumentParser()
+parser.add_argument('--file_name')
+args = parser.parse_args()
+print(args.file_name)
 
-mypath = os.path.join("..","logs")
+mypath = os.path.join("..","logs", str(args.file_name))
 mult = 0.01
 
 for root, dirs, files in os.walk(mypath):
