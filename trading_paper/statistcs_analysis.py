@@ -9,7 +9,7 @@ print(args.file_name)
 
 mypath = os.path.join("..","logs", str(args.file_name))
 mult = 0.01
-
+paths = []
 for root, dirs, files in os.walk(mypath):
     if root.endswith('/state_action'):
         print(root)
@@ -21,6 +21,7 @@ for root, dirs, files in os.walk(mypath):
         sum_rew_d = []
         var_rew = []
         var_rew_d = []
+
 
         for name in files:
 
@@ -56,3 +57,8 @@ for root, dirs, files in os.walk(mypath):
         print('ret-var no costs    ', np.var(sum_rew_nocosts), ' delta', np.var(sum_rew_nocosts_d))
         print('return with costs   ', np.average(sum_rew), ' delta ', np.average(sum_rew_d), bool(np.average(sum_rew) > np.average(sum_rew_d)))
         print('ret-var costs       ', np.var(sum_rew), ' delta ', np.var(sum_rew_d), bool(np.var(sum_rew) < np.var(sum_rew_d)))
+        if np.average(sum_rew) > np.average(sum_rew_d) and np.var(sum_rew) < np.var(sum_rew_d):
+            print('%%%%%%%% good parameter combination %%%%%%%%%')
+            paths += [root]
+for p in paths:
+    print(p)
