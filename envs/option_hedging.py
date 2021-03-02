@@ -184,12 +184,13 @@ class OptionHedging(gym.Env):
 
         elif self.reward_type == 'exp':
             c = self.risk_aversion
-            const = -15 * np.log(10) / c
-            if pl_model > const:
-                reward = -np.exp(-c * pl_model)
-            else:
-                reward = -10 ** 15 + c * (10 ** 15) * (pl_model - const)
-            dreward = -np.exp(-c * pl_delta)
+            reward = -np.exp(-c * pl_model+3)
+            # const = -15 * np.log(10) / c
+            # if pl_model > const:
+            #     reward = -np.exp(-c * pl_model)
+            # else:
+            #     reward = -10 ** 15 + c * (10 ** 15) * (pl_model - const)
+            dreward = -np.exp(-c * pl_delta+3)
         elif self.reward_type == 'var':
             reward = -np.square(pl_model)
             dreward = -np.square(pl_delta)
