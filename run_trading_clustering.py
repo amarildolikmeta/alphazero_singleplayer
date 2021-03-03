@@ -1,5 +1,6 @@
 import pandas as pd
 import numpy as np
+from scipy.spatial import distance
 from sklearn.preprocessing import MinMaxScaler
 from trading_paper.utils import make_model, parse_args, anchor, run_training_lstm, evaluate_lstm,\
     run_training_lstm_keras, read_and_split
@@ -13,6 +14,23 @@ import joblib
 
 if not sys.warnoptions:
     warnings.simplefilter('ignore')
+
+
+def DTW(a, b):
+    an = a.size
+    bn = b.size
+    pointwise_distance = distance.cdist(a.reshape(-1,1),b.reshape(-1,1))
+    cumdist = np.matrix(np.ones((an+1,bn+1)) * np.inf)
+    cumdist[0,0] = 0
+
+    for ai in range(an):
+        for bi in range(bn):
+            minimum_cost = np.min([cumdist[ai, bi+1],
+                                   cumdist[ai+1, bi],
+                                   cumdist[ai, bi]])
+            cumdist[ai+1, bi+1] = pointwise_distance[ai,bi] + minimum_cost
+
+    return cumdist[an, bn]
 
 
 if __name__ == '__main__':
@@ -54,14 +72,14 @@ if __name__ == '__main__':
         X.append(d)
         y.append([np.random.choice(3)])
         o = []
-        for j in range(args.window):
+        for j in range(args.test_size):
             try:
                 o.append((X_train[i + j] - X_train[i + j - 1]) / X_train[i + j - 1])
             except:
                 o.append(0)
         # out.append(X_train[i:i+args.test_size, 0] - 1)
         out.append(o)
-        input.append(X_train[i - args.window:i, 0] - 1)
+        input.append(X_train[i - args.window:i + args.test_size, 0] - 1)
     X_train, Y_train = np.array(X), np.array(y)
     out = np.array(out)
     input = np.array(input)
@@ -97,25 +115,37 @@ if __name__ == '__main__':
     #                                                       test_size=args.test_size, window=args.window,
     #                                                       delta_target=args.delta_target)
     # build model
-
-    neigh = KNeighborsClassifier(n_neighbors=args.stochastic_samples)
+    dist = 'DTW'
+    if dist == 'DTW':
+        metric = DTW
+    else:
+        metric = 'minkowski'
+    neigh = KNeighborsClassifier(n_neighbors=5, metric=metric)
     neigh.fit(X_train, Y_train)
 
-    fig, axs = plt.subplots(nrows=1, ncols=1)
+    fig, axs = plt.subplots(nrows=1, ncols=2)
 
-    axs.plot(df_log.iloc[-args.test_size - args.window:].values.flatten(), label='true')
-    _, indeces = neigh.kneighbors(X=X_test[0].reshape(1, -1))
+    axs[0].plot(df_log.iloc[-args.test_size - args.window:].values.flatten(), label='true')
+    distances, indeces = neigh.kneighbors(X=X_test[0].reshape(1, -1), return_distance=True)
     for i in range(indeces.shape[1]):
         o = out[indeces[0, i]]
+
         pred = []
-        last_val = df_log.iloc[args.window, 0]
-        for j in range(args.window):
+        last_val = df_log.iloc[-args.window, 0]
+        for j in range(args.test_size):
             p = last_val + o[j] * (last_val + 1)
             pred.append(p)
             last_val = p
-        pred = np.array(pred).flatten() + 0.7
+        pred = np.array(pred).flatten()
         pred = pred.tolist()
+
         plotting = df_log.iloc[-args.test_size - args.window:-args.test_size].values.flatten().tolist() + pred
-        axs.plot(plotting, label='sim_' + str(i)) #out[indeces[0, i]].flatten().tolist()
+        plotting_2 = input[indeces[0, i]].tolist() #+ pred
+
+        axs[0].plot(plotting, label='sim_' + str(i) + '_d=' + str(distances[0, i]))
+        axs[1].plot(plotting_2, label='original' + str(i)) #out[indeces[0, i]].flatten().tolist()
+    axs[0].set_title("Prediction")
+    axs[1].set_title("Original Data")
+    plt.suptitle(dist)
     plt.legend()
     plt.show()

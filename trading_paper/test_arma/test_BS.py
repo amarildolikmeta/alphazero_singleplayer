@@ -77,7 +77,7 @@ def generate_data():
 
 
     # Scegliere qui tra TTM e TTM2, danno risultati abbastanza diversi anche se non me lo aspettavo
-    for i, ttm in enumerate(TTM2):
+    for i, ttm in enumerate(TTM):
 
         oprice1, delta1 = get_BS(ttm, uprice[i])
         oprice += [oprice1]
@@ -123,7 +123,7 @@ if __name__ == '__main__':
     n = 100
     for i in range(n):
         uprice, oprice, delta, rew = generate_data()
-        rs.append(rew[1:-1].sum())
+        rs.append(rew.sum())
 
     print("Media:" + str(np.mean(rs)))
     print("CI:+/-" + str(2 * np.std(rs) / np.sqrt(n)))

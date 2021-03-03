@@ -95,6 +95,7 @@ if __name__ == '__main__':
             "max_workers": args.max_workers,
             "scheduler_params": scheduler_params,
             'out_dir': out_dir,
+            'on_visits': args.on_visits,
             'second_version': args.second_version,
             'third_version': args.third_version,
             'fixed_search_depth': args.fixed_search_depth,
