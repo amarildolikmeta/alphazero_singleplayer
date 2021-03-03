@@ -109,14 +109,14 @@ if __name__ == '__main__':
     on_visits = [True, False]
 
     reward_type = ['exp']
-    risk_aversion = [10, 20]
-    fees = [0, 0.05]
+    risk_aversion = [40, 80]
+    fees = [0.05]
     options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees}
     param_list = list(my_product(options))
 
     reward_type = ['mv']
-    risk_aversion = [ 0.5, 1]
-    fees = [0, 0.05]
+    risk_aversion = [ 10]
+    # fees = [0, 0.05]
     options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees}
     param_list1 = list(my_product(options))
     param_list += param_list1
