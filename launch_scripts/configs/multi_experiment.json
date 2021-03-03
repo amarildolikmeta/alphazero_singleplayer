@@ -1,0 +1,121 @@
+[
+  {
+    "planner_args": ["--q_learning --alpha=0.2 --beta=1.0"],
+    "budget": [100, 500, 1000, 5000, 50000, 100000],
+    "parallel_execution": true,
+    "max_workers": 50,
+    "enable_scheduler": false,
+    "c": 50,
+    "eval_episodes": 100,
+    "scheduler_params": {
+      "min_depth": 15,
+      "min_budget": 20000,
+      "slope": 4.8
+    },
+    "races": {
+      "race_config": {
+        "controlled_drivers": [5],
+        "extra_pits": true,
+        "search_vse": false,
+        "rollout_vse": false,
+        "true_strategies": false,
+        "randomize_events": false
+      },
+      "race_list": [
+        {"track": "Monza", "year": 2018},
+        {"track": "Sochi", "year": 2017},
+        {"track": "Spielberg", "year": 2017}
+      ]
+    }
+  },
+
+  {
+    "planner_args": [],
+    "budget": [100, 500, 1000, 5000, 50000, 100000],
+    "parallel_execution": true,
+    "max_workers": 50,
+    "enable_scheduler": false,
+    "c": 50,
+    "eval_episodes": 100,
+    "scheduler_params": {
+      "min_depth": 15,
+      "min_budget": 20000,
+      "slope": 4.8
+    },
+    "races": {
+      "race_config": {
+        "controlled_drivers": [5],
+        "extra_pits": true,
+        "search_vse": false,
+        "rollout_vse": false,
+        "true_strategies": false,
+        "randomize_events": false
+      },
+      "race_list": [
+        {"track": "Monza", "year": 2018},
+        {"track": "Sochi", "year": 2017},
+        {"track": "Spielberg", "year": 2017}
+      ]
+    }
+  },
+
+  {
+    "planner_args": ["--power", "--p=150", "--scale_reward"],
+    "budget": [100, 500, 1000, 5000, 50000, 100000],
+    "parallel_execution": true,
+    "max_workers": 50,
+    "enable_scheduler": false,
+    "c": 4.7,
+    "eval_episodes": 100,
+    "scheduler_params": {
+      "min_depth": 15,
+      "min_budget": 20000,
+      "slope": 4.8
+    },
+    "races": {
+      "race_config": {
+        "controlled_drivers": [5],
+        "extra_pits": true,
+        "search_vse": false,
+        "rollout_vse": false,
+        "true_strategies": false,
+        "randomize_events": false
+      },
+      "race_list": [
+        {"track": "Monza", "year": 2018},
+        {"track": "Sochi", "year": 2017},
+        {"track": "Spielberg", "year": 2017}
+      ]
+    }
+  },
+
+  {
+    "planner_args": ["--sarsa", "--beta=0.1"],
+    "budget": [100, 500, 1000, 5000, 50000, 100000],
+    "parallel_execution": true,
+    "max_workers": 50,
+    "enable_scheduler": false,
+    "c": 30,
+    "eval_episodes": 100,
+    "scheduler_params": {
+      "min_depth": 15,
+      "min_budget": 20000,
+      "slope": 4.8
+    },
+    "races": {
+      "race_config": {
+        "controlled_drivers": [5],
+        "extra_pits": true,
+        "search_vse": false,
+        "rollout_vse": false,
+        "true_strategies": false,
+        "randomize_events": false
+      },
+      "race_list": [
+        {"track": "Monza", "year": 2018},
+        {"track": "Sochi", "year": 2017},
+        {"track": "Spielberg", "year": 2017}
+      ]
+    }
+  }
+]

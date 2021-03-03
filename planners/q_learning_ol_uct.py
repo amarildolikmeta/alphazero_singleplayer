@@ -113,7 +113,7 @@ class Action(object):
         self.W = 0.0
         self._M2 = 0.0
         self.n = 0
-        self.Q = 0
+        self.Q = -np.inf # TODO this needs to be changed for positive rewards
         self.mean = 0
         self.sigma = np.inf
         self.rewards = []
@@ -172,8 +172,7 @@ class Action(object):
                 if no_children:
                     opt_future = self.child_state.V
                 else:
-                    # TODO this eliminates zeroes, probably not always correct
-                    opt_future = np.max([a.Q if a.Q < 0 else -np.inf for a in self.child_state.child_actions])
+                    opt_future = np.max([a.Q for a in self.child_state.child_actions])
                 self.Q = self.Q + lr * (R + gamma * opt_future - self.Q)
             self.n += 1
 
@@ -454,7 +453,9 @@ class QL_OL_MCTS(object):
             pi_target = max_Q(Q)
             if np.argmax(pi_target) > 0 and DEBUG:
                 print("PIT")
-        V_target = np.sum((counts / np.sum(counts)) * Q)[None]
+        # TODO if alphazero setting is needed, this needs to be thought carefully for negative rewards
+        # V_target = np.sum((counts / np.sum(counts)) * Q)[None]
+        V_target = None
 
         if log_root:
             logger = Logger()
