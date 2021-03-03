@@ -105,23 +105,25 @@ if __name__ == '__main__':
             # 'epsilon': args.epsilon
     }
 
-
+    # common params
     on_visits = [True, False]
+    fees = [0.05]
 
+    # exp params
     reward_type = ['exp']
     risk_aversion = [40, 80]
-    fees = [0.05]
     options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees}
     param_list = list(my_product(options))
 
+    # mean variance parms
     reward_type = ['mv']
-    risk_aversion = [ 10]
-    # fees = [0, 0.05]
+    risk_aversion = [1, 5, 10]
     options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees}
     param_list1 = list(my_product(options))
     param_list += param_list1
 
-    reward_type = ['abs', 'var']
+    # abs, var, min params
+    reward_type = ['abs', 'var', 'min']
     risk_aversion = [0]
     options = {"on_visits": on_visits, "reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees}
     param_list2 = list(my_product(options))
