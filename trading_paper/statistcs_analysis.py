@@ -1,0 +1,64 @@
+import os
+import pandas as pd
+import numpy as np
+import argparse
+parser = argparse.ArgumentParser()
+parser.add_argument('--file_name')
+args = parser.parse_args()
+print(args.file_name)
+
+mypath = os.path.join("..","logs", str(args.file_name))
+mult = 0.01
+paths = []
+for root, dirs, files in os.walk(mypath):
+    if root.endswith('/state_action'):
+        print(root)
+        sum_rew_nocosts = []
+        sum_rew_nocosts_d = []
+        sum_costs = []
+        sum_costs_d = []
+        sum_rew = []
+        sum_rew_d = []
+        var_rew = []
+        var_rew_d = []
+
+
+        for name in files:
+
+            if name.endswith((".csv")):
+                to_open = os.path.join(root, name)
+                results = pd.read_csv(to_open)
+
+                if not results.empty:
+                    # u_p	o_p	d	c_p	ttm	r_d	a r
+                    o_diff = results['o_p'][1:].values-results['o_p'][:-1].values
+                    u_diff = results['u_p'][1:].values-results['u_p'][:-1].values
+                    # action
+                    rew_nocosts = o_diff - results['a'][:-1].values*u_diff
+                    ac_diff = results['a'][1:].values-results['a'][:-1].values
+                    costs = mult*(np.abs(ac_diff) + 0.01 * np.square(ac_diff))
+                    rew_costs = rew_nocosts - costs
+
+                    # delta
+                    rew_nocosts_d = o_diff - results['d'][:-1].values*u_diff
+                    ac_diff_d = results['d'][1:].values-results['d'][:-1].values
+                    costs_d = mult*(np.abs(ac_diff) + 0.01 * np.square(ac_diff))
+                    rew_costs_d = rew_nocosts_d - costs_d
+
+                    sum_rew_nocosts += [np.sum(rew_nocosts)]
+                    sum_rew_nocosts_d += [np.sum(rew_nocosts_d)]
+                    sum_costs += [np.sum(costs)]
+                    sum_costs_d += [np.sum(costs_d)]
+                    sum_rew += [np.sum(rew_costs)]
+                    sum_rew_d += [np.sum(rew_costs_d)]
+
+        print('ret no costs action ', np.average(sum_rew_nocosts), ' delta ', np.average(sum_rew_nocosts_d))
+        print('only costs action   ', np.average(sum_costs), ' delta ', np.average(sum_costs_d), bool(np.average(sum_costs) < np.average(sum_costs_d)))
+        print('ret-var no costs    ', np.var(sum_rew_nocosts), ' delta', np.var(sum_rew_nocosts_d))
+        print('return with costs   ', np.average(sum_rew), ' delta ', np.average(sum_rew_d), bool(np.average(sum_rew) > np.average(sum_rew_d)))
+        print('ret-var costs       ', np.var(sum_rew), ' delta ', np.var(sum_rew_d), bool(np.var(sum_rew) < np.var(sum_rew_d)))
+        if np.average(sum_rew) > np.average(sum_rew_d) and np.var(sum_rew) < np.var(sum_rew_d):
+            print('%%%%%%%% good parameter combination %%%%%%%%%')
+            paths += [root]
+for p in paths:
+    print(p)
