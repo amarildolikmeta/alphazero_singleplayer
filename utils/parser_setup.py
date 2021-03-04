@@ -187,9 +187,13 @@ def make_action_sampler(sampler, env, eps=None):
 
         def sampler(state):
             delta = state[2]
+            current_portfolio = state[3]
             assert 0 <= delta <= 1
-            low = max(0, delta - eps)
-            high = min(1, delta + eps)
+            # low = max(0, delta - eps)
+            # high = min(1, delta + eps)
+            bound = 1/3*(delta-current_portfolio)
+            low = min(delta, current_portfolio + bound)
+            high = max(delta, current_portfolio + bound)
             return np.array([env.np_random.uniform(low=low, high=high)])
     elif sampler == 'delta_hedging_g':
         if eps is None:
@@ -199,10 +203,16 @@ def make_action_sampler(sampler, env, eps=None):
 
         def sampler(state):
             delta = state[2]
+            current_portfolio = state[3]
             assert 0 <= delta <= 1
-            low = max(0, delta - 3 * eps)
-            high = min(1, delta + 3 * eps)
-            return [np.clip(env.np_random.normal(loc=delta, scale=eps), a_min=low, a_max=high)]
+
+            low = min(delta, current_portfolio)
+            high = max(delta, current_portfolio)
+            mean = 2/3*delta + 1/3*current_portfolio
+            sigma = abs(delta-current_portfolio)/3
+            # low = max(0, delta - 3 * eps)
+            # high = min(1, delta + 3 * eps)
+            return [np.clip(env.np_random.normal(loc=mean, scale=sigma), a_min=low, a_max=high)]
     else:
         raise ValueError("Action-sampler not implemented")
     return sampler
