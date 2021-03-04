@@ -108,26 +108,26 @@ if __name__ == '__main__':
     # common params
     on_visits = [True, False]
     fees = [0.05]
-
+    param_list = []
     # exp params
-    reward_type = ['exp']
-    risk_aversion = [40, 80]
-    options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees}
-    param_list = list(my_product(options))
+    # reward_type = ['exp']
+    # risk_aversion = [40, 80]
+    # options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees}
+    # param_list = list(my_product(options))
 
     # mean variance parms
     reward_type = ['mv']
-    risk_aversion = [1, 5, 10]
+    risk_aversion = [1, 5]
     options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees}
     param_list1 = list(my_product(options))
     param_list += param_list1
 
     # abs, var, min params
-    reward_type = ['abs', 'var', 'min']
-    risk_aversion = [0]
-    options = {"on_visits": on_visits, "reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees}
-    param_list2 = list(my_product(options))
-    param_list += param_list2
+    # reward_type = ['abs', 'var', 'min']
+    # risk_aversion = [0]
+    # options = {"on_visits": on_visits, "reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees}
+    # param_list2 = list(my_product(options))
+    # param_list += param_list2
 
     # If a DB is available allocate accordingly the Trials object
     for i,p in enumerate(param_list):
