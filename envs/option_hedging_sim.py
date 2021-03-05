@@ -26,7 +26,7 @@ class Optionsim(OptionHedging):
         self.model = None
         self.load_model_and_data(csv_path)
         self.during_search = False
-        self.horizon = len(self.df)
+
         self.K = self.df['K'][0]
         self.ttm_list = self.df['TTM'].values*365
 
@@ -55,7 +55,9 @@ class Optionsim(OptionHedging):
             model = SDE_calibrations.GBM_calibration(df_train['Price'].values)
 
             self.model = model
-        self.df = df
+        assert len(df) >=self.horizon
+        self.df = df[-self.horizon-1:].reset_index(drop=True)
+
 
 
     def set_search(self):
