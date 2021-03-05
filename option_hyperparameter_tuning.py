@@ -107,7 +107,8 @@ if __name__ == '__main__':
 
     # common params
     on_visits = [True, False]
-    fees = [0.05]
+    # this depends on the size of the underlying, with ES1 @3700 should be 0.125
+    fees = [0, 0.05]
     param_list = []
     # exp params
     # reward_type = ['exp']
@@ -123,11 +124,11 @@ if __name__ == '__main__':
     param_list += param_list1
 
     # abs, var, min params
-    # reward_type = ['abs', 'var', 'min']
-    # risk_aversion = [0]
-    # options = {"on_visits": on_visits, "reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees}
-    # param_list2 = list(my_product(options))
-    # param_list += param_list2
+    reward_type = ['abs', 'var', 'min']
+    risk_aversion = [0]
+    options = {"on_visits": on_visits, "reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees}
+    param_list2 = list(my_product(options))
+    param_list += param_list2
 
     # If a DB is available allocate accordingly the Trials object
     for i,p in enumerate(param_list):
