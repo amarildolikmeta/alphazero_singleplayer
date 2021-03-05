@@ -8,7 +8,8 @@ args = parser.parse_args()
 print(args.file_name)
 
 mypath = os.path.join("..","logs", str(args.file_name))
-mult = 0.01
+# remember to set mult correctly!!
+mult = 0.05
 paths = []
 paths_orig = []
 for root, dirs, files in os.walk(mypath):
@@ -24,6 +25,8 @@ for root, dirs, files in os.walk(mypath):
         var_rew_d = []
         sum_orig_rew = []
         sum_orig_rew_d =[]
+        var_rew_nocosts = []
+        var_rew_nocosts_d =[]
 
         for name in files:
 
@@ -49,6 +52,9 @@ for root, dirs, files in os.walk(mypath):
 
                     sum_rew_nocosts += [np.sum(rew_nocosts)]
                     sum_rew_nocosts_d += [np.sum(rew_nocosts_d)]
+                    var_rew_nocosts += [np.var(rew_nocosts)]
+                    var_rew_nocosts_d += [np.var(rew_nocosts_d)]
+
                     sum_costs += [np.sum(costs)]
                     sum_costs_d += [np.sum(costs_d)]
                     sum_rew += [np.sum(rew_costs)]
@@ -60,6 +66,7 @@ for root, dirs, files in os.walk(mypath):
 
         print('ret no costs action ', np.average(sum_rew_nocosts), ' delta ', np.average(sum_rew_nocosts_d))
         print('ret-var no costs    ', np.var(sum_rew_nocosts), ' delta', np.var(sum_rew_nocosts_d))
+        print('ret-vola no costs   ', np.average(var_rew_nocosts), ' delta', np.average(var_rew_nocosts_d))
 
         print('sum costs           ', np.average(sum_costs), ' delta ', np.average(sum_costs_d), bool(np.average(sum_costs) < np.average(sum_costs_d)))
         print('ret original reward ', np.average(sum_orig_rew), ' delta ', np.average(sum_orig_rew_d), bool(np.average(sum_orig_rew) > np.average(sum_orig_rew_d)))
