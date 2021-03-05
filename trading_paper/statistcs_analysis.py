@@ -54,9 +54,9 @@ for root, dirs, files in os.walk(mypath):
                     sum_rew += [np.sum(rew_costs)]
                     sum_rew_d += [np.sum(rew_costs_d)]
                     sum_orig_rew += [np.sum(results['r'].values)]
-                    sum_orig_rew_d += [np.sum(results['d'].values)]
+                    sum_orig_rew_d += [np.sum(results['r_d'].values)]
 
-        print('ret or original reward ', np.average(sum_orig_rew), ' delta ', np.average(sum_orig_rew_d), bool(np.average(sum_orig_rew) > np.average(sum_orig_rew_d)))
+        print('ret original reward ', np.average(sum_orig_rew), ' delta ', np.average(sum_orig_rew_d), bool(np.average(sum_orig_rew) > np.average(sum_orig_rew_d)))
         print('ret no costs action ', np.average(sum_rew_nocosts), ' delta ', np.average(sum_rew_nocosts_d))
         print('only costs action   ', np.average(sum_costs), ' delta ', np.average(sum_costs_d), bool(np.average(sum_costs) < np.average(sum_costs_d)))
         print('ret-var no costs    ', np.var(sum_rew_nocosts), ' delta', np.var(sum_rew_nocosts_d))
