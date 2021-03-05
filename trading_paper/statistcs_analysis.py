@@ -53,13 +53,17 @@ for root, dirs, files in os.walk(mypath):
                     sum_costs_d += [np.sum(costs_d)]
                     sum_rew += [np.sum(rew_costs)]
                     sum_rew_d += [np.sum(rew_costs_d)]
+                    var_rew += [np.var(rew_costs)]
+                    var_rew_d += [np.var(rew_costs_d)]
                     sum_orig_rew += [np.sum(results['r'].values)]
                     sum_orig_rew_d += [np.sum(results['r_d'].values)]
 
-        print('ret original reward ', np.average(sum_orig_rew), ' delta ', np.average(sum_orig_rew_d), bool(np.average(sum_orig_rew) > np.average(sum_orig_rew_d)))
         print('ret no costs action ', np.average(sum_rew_nocosts), ' delta ', np.average(sum_rew_nocosts_d))
-        print('only costs action   ', np.average(sum_costs), ' delta ', np.average(sum_costs_d), bool(np.average(sum_costs) < np.average(sum_costs_d)))
         print('ret-var no costs    ', np.var(sum_rew_nocosts), ' delta', np.var(sum_rew_nocosts_d))
+
+        print('sum costs           ', np.average(sum_costs), ' delta ', np.average(sum_costs_d), bool(np.average(sum_costs) < np.average(sum_costs_d)))
+        print('ret original reward ', np.average(sum_orig_rew), ' delta ', np.average(sum_orig_rew_d), bool(np.average(sum_orig_rew) > np.average(sum_orig_rew_d)))
+        print('ret-vola costs      ', np.average(var_rew), ' delta ', np.average(var_rew_d),  bool(np.average(var_rew_d) > np.average(var_rew)))
         print('return with costs   ', np.average(sum_rew), ' delta ', np.average(sum_rew_d), bool(np.average(sum_rew) > np.average(sum_rew_d)))
         print('ret-var costs       ', np.var(sum_rew), ' delta ', np.var(sum_rew_d), bool(np.var(sum_rew) < np.var(sum_rew_d)))
         if np.average(sum_rew) > np.average(sum_rew_d) and np.var(sum_rew) < np.var(sum_rew_d):
