@@ -44,7 +44,7 @@ for root, dirs, files in os.walk(mypath):
                     # delta
                     rew_nocosts_d = o_diff - results['d'][:-1].values*u_diff
                     ac_diff_d = results['d'][1:].values-results['d'][:-1].values
-                    costs_d = mult*(np.abs(ac_diff) + 0.01 * np.square(ac_diff))
+                    costs_d = mult*(np.abs(ac_diff_d) + 0.01 * np.square(ac_diff_d))
                     rew_costs_d = rew_nocosts_d - costs_d
 
                     sum_rew_nocosts += [np.sum(rew_nocosts)]
