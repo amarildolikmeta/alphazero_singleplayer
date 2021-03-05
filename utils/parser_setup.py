@@ -8,7 +8,7 @@ epsilon = 1
 def parse_game_params(args):
     game_params = {'horizon': args.max_ep_len}
     # Accept custom grid if the environment requires it
-    if args.game in ['Trading-v0', 'TradingSim', 'OptionHedging']:
+    if args.game in ['Trading-v0', 'TradingSim', 'OptionHedging', 'Optionsim']:
         game_params['fees'] = args.fees
         game_params["log_actions"] = args.log_actions
         game_params["time_lag"] = args.time_lag
