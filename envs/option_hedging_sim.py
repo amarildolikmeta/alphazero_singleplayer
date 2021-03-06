@@ -1,12 +1,10 @@
 import numpy as np
 import time
 from envs.option_hedging import OptionHedging
-import joblib
 import pandas as pd
 import copy
 import os
 from trading_paper import SDE_calibrations
-import datetime
 
 
 def generate_hedging_sim(**game_params):
@@ -17,14 +15,14 @@ def generate_hedging_sim(**game_params):
 
 class Optionsim(OptionHedging):
 
-    def __init__(self, csv_path='SPXC3800vol.csv', reward_type='abs', risk_aversion=5, horizon=60, fees=0., state_type='accounting', ppd=7, save_dir='',
+    def __init__(self, data_name='SPXC3800vol.csv', reward_type='abs', risk_aversion=5, horizon=210, fees=0., state_type='accounting', ppd=7, save_dir='',
                  log_actions=True, time_lag=0, date_format="%d/%m/%Y %H:%M"):
         super(Optionsim, self).__init__( reward_type, risk_aversion, horizon, fees, state_type, ppd, save_dir, log_actions)
 
         self.date_format = date_format
-        self.cal_gbm = False
+        self.cal_gbm = True
         self.model = None
-        self.load_model_and_data(csv_path)
+        self.load_model_and_data(data_name)
         self.during_search = False
 
         self.K = self.df['K'][0]
@@ -38,25 +36,20 @@ class Optionsim(OptionHedging):
         path = (os.path.join(os.getcwd(), 'trading_paper', 'options'))
         df = pd.read_csv(os.path.join(path, model_path), parse_dates=['Dates'],
                          date_parser=self.date_parser)
-        if self.cal_gbm:
-            diff = df['uprice'].values[1:] / df['uprice'].values[:-1] - 1
-            diff = np.insert(diff, 0, 0)
-            df['Returns'] = diff
 
-             # df_train used for calibration,
-            df_train  = df[(df['Dates'] >= self.start_date) & (df['Dates'] <= self.end_date)]
-            initial_index = df_train.index.values[0]
-            self.current_index = df_train.index.values[-1]
-            self.train_data_num = self.current_index - initial_index
-            print('using ', self.train_data_num, ' datapoints to calibrate the model')
-
-            # self.data used for the online planning excercise
-            self.data = df[self.current_index-self.time_lag:].reset_index(drop=True)
-            model = SDE_calibrations.GBM_calibration(df_train['Price'].values)
-
-            self.model = model
-        assert len(df) >=self.horizon
+        assert len(df) >= self.horizon
         self.df = df[-self.horizon-1:].reset_index(drop=True)
+
+        if self.cal_gbm:
+            df_u = pd.read_csv(os.path.join(path, 'ESH1.csv'), parse_dates=['Dates'],
+                             date_parser=self.date_parser)
+             # df_train used for calibration,
+            df_u['log_diff'] = np.append(np.log(df_u['Open'][1:].values) - np.log(df_u['Open'][:-1].values),0)
+            df_u = df_u.set_index(pd.DatetimeIndex(df_u['Dates']))
+            df_u = df_u.between_time('8:00', '20:00')
+            df_train  = df_u[ (df_u['Dates'] <= self.df['Dates'][0])][-60:]
+            self.df_u = df_u
+            self.model = SDE_calibrations.GBM_calibration_op(df_train['log_diff'].values)
 
 
 
@@ -89,6 +82,10 @@ class Optionsim(OptionHedging):
         self.oprice = new_oprice
         self.ttm = self.ttm_list[self._t]
         self.sigma = self.df['IMV'][self._t]
+        self.sigma_gbm = self.df['IMV'][self._t]
+        if self.cal_gbm:
+            self.r = self.model[0]
+            self.sigma_gbm = self.model[1]
 
         reward, dreward = super(Optionsim, self).reward_transform(pl_model, pl_delta)
         return reward, dreward
@@ -99,6 +96,10 @@ class Optionsim(OptionHedging):
         self.oprice = self.df['Mid'][self._t]
         self.delta = self.df['delta'][self._t]
         self.sigma = self.df['IMV'][self._t]
+        self.sigma_gbm = self.df['IMV'][self._t]
+        if self.cal_gbm:
+            self.sigma_gbm = self.model[1]
+            self.r = self.model[0]
         self.previous_portfolio = self.delta
         self.current_portfolio = self.delta
 
@@ -107,12 +108,13 @@ class Optionsim(OptionHedging):
 
     def get_signature(self):
         sig = super(Optionsim, self).get_signature()
-        sig['last_model_state'] = copy.deepcopy(self.model)
+        sig['last_model_state'] = self.model
         # add sigma
         return sig
 
     def set_signature(self, sig):
         super(Optionsim, self).set_signature(sig)
+        self.model = sig['last_model_state']
     #     add sigma
 
     def step(self, action):
@@ -120,10 +122,14 @@ class Optionsim(OptionHedging):
         self.previous_portfolio, self.current_portfolio = self.current_portfolio, action[0]
         if self.during_search:
             reward, dreward = super(Optionsim, self).get_reward()
+        elif self.cal_gbm and not self.during_search:
+            self.update()
+            reward, dreward = self.get_reward()
         else:
             reward, dreward = self.get_reward()
 
-        if self._t >= self.horizon:
+
+        if self._t >= self.horizon-1:
             terminal = True
         else:
             terminal = False
@@ -136,31 +142,24 @@ class Optionsim(OptionHedging):
 
     def update(self):
         # update df_train as with sliding window adding new point
-        # self.df_train[1:]
-        # self.data[]
-
-        self.current_index = self.df[self.df['referenceDate'] == self.current_datetime].index[0]
-        initial_index = self.current_index - self.train_data_num
-        self.start_date = self.df['referenceDate'][initial_index]
-
-        df_train = self.df[initial_index:self.current_index]
-        # df_train = self.df[(self.df['referenceDate'] >= self.start_date) & (self.df['referenceDate'] <= self.end_date)]
+        df_train = self.df_u[(self.df_u['Dates'] <= self.df['Dates'][self._t])][-60:]
         if df_train.shape[0] <= 5:
             print("time is: ", self._t)
             print('Calibration data is too small!')
-        self.model = SDE_calibrations.GBM_calibration(df_train['Price'].values)
+        self.model = SDE_calibrations.GBM_calibration_op(df_train['log_diff'].values)
 
 
 if __name__ == '__main__':
     import matplotlib.pyplot as plt
     t0 = time.time()
     date_format = "%d/%m/%Y %H:%M"
-    mdp = Optionsim(csv_path='SPXC3800vol.csv')
+    mdp = Optionsim(date_format=date_format, csv_path='SPXC3800vol.csv')
     s = mdp.reset()
     sig = mdp.get_signature()
     ret = 0
-    true_data = []
-    to_plot = 0
+    to_plot = 1
+
+    true_data = [s[to_plot]]
     for i in range(1, mdp.df.shape[0]):
         a = [0.5]
         s, r, done, prices = mdp.step(a)
@@ -175,20 +174,22 @@ if __name__ == '__main__':
     plt.plot(true_data, label='true_data')
     # plt.show()
 
-    for j in range(5):
+    for j in range(10):
         mdp_search = Optionsim(csv_path='SPXC3800vol.csv')
         mdp_search.set_signature(sig)
         mdp_search.set_search()
         s = mdp_search.reset()
-        sim_data = []
+        # print(s)
+        sim_data = [s[to_plot]]
         for i in range(1, mdp.df.shape[0]):
             a = [0.5]
             s, r, done, prices = mdp_search.step(a)
+            # print(s)
             ret += r
             if done:
                 print("Return:", ret)
                 rt0 = time.time()
-                s = mdp_search.reset()
+                # s = mdp_search.reset()
                 break
             sim_data.append(s[to_plot])
         plt.plot(sim_data, label='sim_data_' + str(j))

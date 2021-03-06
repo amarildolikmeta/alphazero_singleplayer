@@ -1,7 +1,6 @@
 import gym
 from gym import spaces
 import numpy as np
-import pandas as pd
 import os
 import errno
 from scipy.stats import norm
@@ -59,10 +58,12 @@ class OptionHedging(gym.Env):
         self.K = 3800
         self.r = 0
         self.sigma = 0.2
+        self.sigma_gbm = 0.2
 
         start_date = '2020-01-19'
         start = dt.datetime.strptime(start_date, '%Y-%m-%d')
-        dates = self.date_by_adding_business_days(start, self.horizon/self.ppd)
+        assert self.horizon % self.ppd == 0
+        dates = self.date_by_adding_business_days(start, int(self.horizon/self.ppd))
 
         ttm = []
         for date in dates:
@@ -87,12 +88,6 @@ class OptionHedging(gym.Env):
             self.observation_space = spaces.Box(low=np.array([0., 0.]), high=np.array([1, 1]))
         else:
             print("specify a state type!!")
-
-        # if csv_path:
-        #     print('#################### loading dataset ##########################')
-        #     csv_path = os.path.join(csv_path)
-        #     self.data = pd.read_csv(csv_path, index_col=0)
-        #     print('dataset name ', csv_path)
 
     def date_by_adding_business_days(self, from_date, add_days):
         business_days_to_add = add_days
@@ -142,12 +137,11 @@ class OptionHedging(gym.Env):
 
     def get_GBM(self):
         bm = self.np_random.normal(0, 1)
-
         # sigma: percentage volatility
         # r: percentage drift
         dt = ( self.ttm_list[self._t - 1] - self.ttm )/365
-        tmp_exp = self.r - 0.5 * self.sigma ** 2
-        s = np.exp(tmp_exp * dt + self.sigma * bm * np.sqrt(dt))
+        tmp_exp = self.r - 0.5 * self.sigma_gbm ** 2
+        s = np.exp(tmp_exp * dt + self.sigma_gbm * bm * np.sqrt(dt))
         ret = (s-1)*self.uprice
         self.uprice = self.uprice*s
 
@@ -163,9 +157,12 @@ class OptionHedging(gym.Env):
                 dt = 1
         else:
             Dt = self.ttm/365
-            d1 = 1 / (self.sigma * np.sqrt(Dt)) * (np.log(self.uprice / self.K) + (self.r + np.square(self.sigma) / 2) * Dt)
+            d1 = 1 / (self.sigma * np.sqrt(Dt)) * (np.log(self.uprice / self.K) + (0+ np.square(self.sigma) / 2) * Dt)
+
+            # d1 = 1 / (self.sigma * np.sqrt(Dt)) * (np.log(self.uprice / self.K) + (self.r + np.square(self.sigma) / 2) * Dt)
             d2 = d1 - self.sigma * np.sqrt(Dt)
-            PV = self.K * np.exp(-self.r * Dt)
+            PV = self.K * np.exp(0 * Dt)
+            # PV = self.K * np.exp(-self.r * Dt)
             ct = norm.cdf(d1) * self.uprice - norm.cdf(d2) * PV
             pt = PV - self.uprice + ct
             dt = norm.cdf(d1)

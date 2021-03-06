@@ -12,11 +12,11 @@ def parse_game_params(args):
         game_params['fees'] = args.fees
         game_params["log_actions"] = args.log_actions
         game_params["time_lag"] = args.time_lag
+        game_params["data_name"] = args.data_name
         if args.game in ['TradingSim']:
             game_params["model_name"] = args.model_name
             game_params["start_date"] = args.start_date
             game_params["end_date"] = args.end_date
-            game_params["data_name"] = args.data_name
             game_params["cal_freq"] = args.cal_freq
             game_params["date_format"] = args.date_format
         elif args.game in ['OptionHedging', 'Optionsim']:
