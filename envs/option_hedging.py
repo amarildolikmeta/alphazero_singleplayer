@@ -177,7 +177,7 @@ class OptionHedging(gym.Env):
             dreward = min(0, pl_delta)
         elif self.reward_type == 'mv':
             reward = pl_model - self.risk_aversion * np.square(pl_model)
-            dreward = pl_delta - self.risk_aversion * np.square(pl_model)
+            dreward = pl_delta - self.risk_aversion * np.square(pl_delta)
 
         elif self.reward_type == 'exp':
             c = self.risk_aversion
@@ -223,7 +223,7 @@ class OptionHedging(gym.Env):
         pl_model = pl_model - transaction_costs
         self.oprice = new_oprice
 
-        reward, dreward = self.reward_transform(pl_model, pl_delta)
+        reward, dreward = self.reward_transform(pl_model,  )
         return reward, dreward
 
     def step(self, action):
