@@ -223,7 +223,7 @@ class OptionHedging(gym.Env):
         pl_model = pl_model - transaction_costs
         self.oprice = new_oprice
 
-        reward, dreward = self.reward_transform(pl_model,  )
+        reward, dreward = self.reward_transform(pl_model, pl_delta)
         return reward, dreward
 
     def step(self, action):
