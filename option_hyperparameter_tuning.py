@@ -118,7 +118,7 @@ if __name__ == '__main__':
 
     # mean variance parms
     reward_type = ['mv']
-    risk_aversion = [0.0001,0.001,0.5]
+    risk_aversion = [0.0005 ,0.001, 0.005, 0.1, 0.5]
     options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees}
     param_list1 = list(my_product(options))
     param_list += param_list1
