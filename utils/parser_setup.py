@@ -207,13 +207,7 @@ def make_action_sampler(sampler, env, eps=None):
             current_portfolio = state[3]
             assert 0 <= delta <= 1
 
-            low = min(delta, current_portfolio)
-            high = max(delta, current_portfolio)
-            mean = 2/3*delta + 1/3*current_portfolio
-            sigma = abs(delta-current_portfolio)/3
-            # low = max(0, delta - 3 * eps)
-            # high = min(1, delta + 3 * eps)
-            return [np.clip(env.np_random.normal(loc=mean, scale=sigma), a_min=low, a_max=high)]
+
     else:
         raise ValueError("Action-sampler not implemented")
     return sampler

@@ -33,8 +33,12 @@ for root, dirs, files in os.walk(mypath):
             if name.endswith((".csv")):
                 to_open = os.path.join(root, name)
                 results = pd.read_csv(to_open)
+                start = to_open.find('f_')+2
+                end = to_open.find('state_action')-1
+                mult = float(to_open[start: end])
 
                 if not results.empty:
+                    print('fees multiplier', mult)
                     # u_p	o_p	d	c_p	ttm	r_d	a r
                     o_diff = results['o_p'][1:].values-results['o_p'][:-1].values
                     u_diff = results['u_p'][1:].values-results['u_p'][:-1].values
