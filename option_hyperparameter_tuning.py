@@ -106,7 +106,7 @@ if __name__ == '__main__':
     }
 
     # common params
-    on_visits = [True, False]
+    on_visits = [True]
     # this depends on the size of the underlying, with ES1 @3700 should be 0.125
     fees = [0.125]
     param_list = []
