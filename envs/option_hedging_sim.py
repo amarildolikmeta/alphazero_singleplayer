@@ -20,7 +20,7 @@ class Optionsim(OptionHedging):
         super(Optionsim, self).__init__( reward_type, risk_aversion, horizon, fees, state_type, ppd, save_dir, log_actions)
 
         self.date_format = date_format
-        self.cal_gbm = True
+        self.cal_gbm = False
         self.model = None
         self.load_model_and_data(data_name)
         self.during_search = False
