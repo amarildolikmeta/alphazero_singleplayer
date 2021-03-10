@@ -142,7 +142,7 @@ class Optionsim(OptionHedging):
 
     def update(self):
         # update df_train as with sliding window adding new point
-        df_train = self.df_u[(self.df_u['Dates'] <= self.df['Dates'][self._t])][-60:]
+        df_train = self.df_u[(self.df_u['Dates'] <= self.df['Dates'][self._t])][-12:]
         if df_train.shape[0] <= 5:
             print("time is: ", self._t)
             print('Calibration data is too small!')
