@@ -1,0 +1,79 @@
+import pandas as pd
+import numpy as np
+import joblib
+from trading_paper.utils import read_data_forex
+
+
+class DataFactory:
+    dataset = None
+
+    def __init__(self):
+        self.dataset = False
+
+    @staticmethod
+    def getDataset(args=None):
+        if DataFactory.dataset is None:
+            DataFactory.read_dataset(args)
+
+        return DataFactory.dataset
+
+    @staticmethod
+    def read_dataset(args):
+        # X_train, _, _, next_returns, prices, price, _, _, _ = read_data_forex(
+        #     dataset=args.dataset, start_date=args.start_date, end_date=args.end_date, date_column='referenceDate',
+        #     target_column='Price', window=args.time_lag, test_size=1, subsampling=args.subsampling,
+        #     date_format=args.date_format
+        # )
+        # DataFactory.X = DataFactory.dataset = X_train
+        # DataFactory.next_returns = next_returns
+        # DataFactory.prices = prices
+        # DataFactory.price = price
+        DataFactory.dataset = read_data_forex(
+            dataset=args.dataset, start_date=args.start_date, end_date=args.end_date, date_column='referenceDate',
+            target_column='Price', window=args.time_lag, test_size=args.search_depth,
+            date_format=args.date_format)
+
+    @staticmethod
+    def get_returns(start_date):
+        data = DataFactory.getDataset()
+        try:
+            returns = data['Return'].loc[start_date]
+        except:
+            returns = data['Return'].loc[(data.index >= start_date)]
+            start_date = returns.index[0]
+            returns = returns.iloc[0]
+        return np.array(returns), start_date
+
+    @staticmethod
+    def next_returns(start_date, horizon):
+        data = DataFactory.getDataset()
+        data = data['rets'].loc[(data.index >= start_date)]
+        next_returns = data.iloc[:horizon]
+        dates = data.iloc[:horizon].index
+        return next_returns.values, dates
+
+
+    @staticmethod
+    def get_prices(start_date):
+        data = DataFactory.getDataset()
+        try:
+            prices = data['Price'].loc[start_date]
+        except:
+            prices = data['Price'].loc[(data.index >= start_date)]
+            start_date = prices.index[0]
+            prices = prices.iloc[0]
+        return np.array(prices), start_date
+
+    @staticmethod
+    def get_windows(until, subsampling=1):
+        data = DataFactory.getDataset()
+        data = data[['Return', 'nextReturns']].loc[(data.index <= until)]
+
+        next_neturns = np.stack(data['nextReturns'].values)
+        returns = np.stack(data['Return'].values)
+        if subsampling > 1:
+            n = next_neturns.shape[0] // subsampling
+            indices = np.random.choice(next_neturns.shape[0], n, replace=False)
+            next_neturns = next_neturns[indices]
+            returns = returns[indices]
+        return returns, next_neturns

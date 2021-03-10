@@ -221,6 +221,8 @@ class OL_MCTS(object):
     def search(self, n_mcts, c, Env, mcts_env, budget, max_depth=200, fixed_depth=False):
         """ Perform the MCTS search from the root """
         mcts_env = copy.deepcopy(Env)
+        if hasattr(mcts_env,  'set_search'):
+            mcts_env.set_search()
         root_signature = mcts_env.get_signature()
         self.create_root(mcts_env, budget)
         if self.root.terminal:
@@ -237,8 +239,8 @@ class OL_MCTS(object):
             #     raise NotImplementedError
             mcts_env.set_signature(root_signature)
             mcts_env.seed()
-            if hasattr(mcts_env,  'set_search'):
-                mcts_env.set_search()
+            # if hasattr(mcts_env,  'set_search'):
+            #     mcts_env.set_search()
             st = 0
             terminal = False
             while not state.terminal:
@@ -255,7 +257,8 @@ class OL_MCTS(object):
                     state, budget = action.add_child_state(mcts_env,  budget, rollout_depth, depth=st,
                                                            sampler=self.sampler)  # expand
                     break
-
+            if st == max_depth:
+                break
             # Back-up
 
             R = state.V
