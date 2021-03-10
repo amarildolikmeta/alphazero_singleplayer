@@ -16,6 +16,7 @@ def parse_game_params(args):
             game_params["distance"] = args.distance
             game_params["n_neighbors"] = args.n_neighbors
             game_params["sampler"] = args.trajectory_sampler
+            game_params["rollout_depth"] = args.search_depth
             DataFactory.getDataset(args)
         game_params['fees'] = args.fees
         game_params["log_actions"] = args.log_actions

@@ -26,7 +26,7 @@ class TradeSim(Trade):
                  model_path='models/', model_name='vasicek', start_date='01/03/2017', end_date='10/07/2018',
                  data_name='SP.csv', cal_freq=1, date_format='%d/%m/%Y %H:%M', distance='minkowski', n_neighbors=100,
                  starting_opt_date='2019-01-01 00:01', ending_opt_date='2019-12-31 23:59', subsampling=5,
-                 sampler='uniform'):
+                 sampler='uniform', rollout_depth=3):
         super(TradeSim, self).__init__(fees, time_lag, horizon, log_actions, save_dir, process=model_name)
 
         self.cal_freq = cal_freq
@@ -46,6 +46,7 @@ class TradeSim(Trade):
         self.ending_opt_date = pd.to_datetime(ending_opt_date, format=self.date_format)
         self.subsampling = subsampling
         self.sampler = sampler
+        self.rollout_depth = rollout_depth
 
     def date_parser(self, x):
             return pd.to_datetime(x, format=self.date_format)
@@ -119,7 +120,14 @@ class TradeSim(Trade):
         if self.model_name == 'knn' and (self.current_sample is None or self.samples is None):
             knn = KNeighborsClassifier(metric=self.metric)
             X_train, next_returns = DataFactory.get_windows(self.current_datetime, subsampling=self.subsampling)
-            X_train = np.concatenate([X_train, np.array(self.observed_windows).reshape((-1, self.time_lag))])
+
+            if self._t >= self.rollout_depth:
+                X_train = np.concatenate([X_train,
+                                          np.array(self.observed_windows[:-self.rollout_depth]).reshape(
+                                              (-1, self.time_lag))])
+                next_returns = np.concatenate([next_returns,
+                                          np.array(self.observed_next_returns).reshape(
+                                              (-1, self.rollout_depth))])
             knn._fit(X_train)
             distances, indices = knn.kneighbors(X=self.ret_window.reshape(1, -1), n_neighbors=self.n_neighbors,
                                                 return_distance=True)
@@ -178,12 +186,18 @@ class TradeSim(Trade):
                 pl = super(TradeSim, self).get_reward()
         else:
             if self.model_name == 'knn':
-                self.observed_windows.append(np.array(self.ret_window))
                 new_ret = self.next_returns[self._t]
                 self.current_datetime = self.date_times[self._t]
             else:
                 new_ret = self.data['Returns'][self.time_lag + self._t]
                 self.current_datetime = self.data['referenceDate'][self.time_lag + self._t]
+            if self.model_name == 'knn':
+                #prima di appendere a ret_window
+                self.observed_windows.append(np.array(self.ret_window))
+                self.next_return_queue.append(new_ret)
+                if self._t >= self.rollout_depth - 1:
+                    self.observed_next_returns.append(np.array(self.next_return_queue))
+                    self.next_return_queue = self.next_return_queue[1:]
             self.ret_window = np.append(self.ret_window[1:], new_ret)
             pl = self.current_portfolio * new_ret - abs(self.current_portfolio - self.previous_portfolio) * self.fees
 
@@ -205,6 +219,8 @@ class TradeSim(Trade):
             self.initial_price = self.rates
             self.current_datetime = self.start_opt #+ pd.Timedelta(minutes=self.time_lag)
             self.observed_windows = []
+            self.observed_next_returns = []
+            self.next_return_queue = []
             self.next_returns, self.date_times = DataFactory.next_returns(self.start_opt, self.horizon)
         else:
             self.ret_window = self.data['Returns'][:self.time_lag + self._t].values
@@ -225,6 +241,7 @@ class TradeSim(Trade):
             sig = {'state': np.copy(self.get_state()),
                    'current_sample': np.copy(self.current_sample),
                    'current_sample_t': self.current_sample_t,
+                   'next_return_queue': np.copy(self.next_return_queue),
                    't': self._t}
         else:
             sig = super(TradeSim, self).get_signature()
@@ -243,6 +260,7 @@ class TradeSim(Trade):
             self._t = sig['t']
             self.current_sample = self.sample_trajectory()
             self.current_sample_t = sig['current_sample_t']
+            self.next_return_queue = sig['next_return_queue'].tolist()
             if self.current_sample_t != 0:
                 print("What")
         else:
