@@ -23,7 +23,7 @@ def parse_game_params(args):
             game_params["reward_type"] = args.reward_type
             game_params["state_type"] = args.state_type
             game_params["risk_aversion"] = args.risk_aversion
-            if args.game in ['OptionSim']:
+            if args.game in ['Optionsim']:
                 game_params["data_name"] = args.data_name
     elif args.game in ['Trading_discrete-v0']:
         game_params['max_ret'] = args.max_ret
