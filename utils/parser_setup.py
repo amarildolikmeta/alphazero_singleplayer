@@ -9,7 +9,7 @@ epsilon = 1
 def parse_game_params(args):
     game_params = {'horizon': args.max_ep_len}
     # Accept custom grid if the environment requires it
-    if args.game in ['Trading-v0', 'TradingSim', 'OptionHedging']:
+    if args.game in ['Trading-v0', 'TradingSim', 'OptionHedging', 'Optionsim']:
         if args.model_name == 'knn':
             # prepare_data
             game_params["subsampling"] = args.subsampling
@@ -24,14 +24,15 @@ def parse_game_params(args):
             game_params["model_name"] = args.model_name
             game_params["start_date"] = args.start_date
             game_params["end_date"] = args.end_date
-            game_params["data_name"] = args.data_name
             game_params["cal_freq"] = args.cal_freq
             game_params["date_format"] = args.date_format
-        elif args.game in ['OptionHedging']:
+            game_params["data_name"] = args.data_name
+        elif args.game in ['OptionHedging', 'Optionsim']:
             game_params["reward_type"] = args.reward_type
-            game_params["log_actions"] = args.log_actions
             game_params["state_type"] = args.state_type
             game_params["risk_aversion"] = args.risk_aversion
+            if args.game in ['Optionsim']:
+                game_params["data_name"] = args.data_name
     elif args.game in ['Trading_discrete-v0']:
         game_params['max_ret'] = args.max_ret
         game_params['n_ret'] = args.n_ret
@@ -174,7 +175,7 @@ def setup_parser():
     parser.add_argument('--state_type', type=str, default='accounting', help='accounting or cash flow',
                         choices=['accounting', 'cashflow'])
     parser.add_argument('--reward_type', type=str, default='abs', help='decide the reward transformation',
-                        choices=['abs', 'min', 'mv', 'exp', 'var'])
+                        choices=['abs', 'min', 'mv', 'exp', 'var', 'pl'])
     parser.add_argument('--risk_aversion', type=float, default=0.05, help='risk aversion constant for mv or exp')
 
     # KNN parameters
@@ -206,9 +207,13 @@ def make_action_sampler(sampler, env, eps=None):
 
         def sampler(state):
             delta = state[2]
+            current_portfolio = state[3]
             assert 0 <= delta <= 1
-            low = max(0, delta - eps)
-            high = min(1, delta + eps)
+            # low = max(0, delta - eps)
+            # high = min(1, delta + eps)
+            bound = 1/3*(delta-current_portfolio)
+            low = min(delta, current_portfolio + bound)
+            high = max(delta, current_portfolio + bound)
             return np.array([env.np_random.uniform(low=low, high=high)])
     elif sampler == 'delta_hedging_g':
         if eps is None:
@@ -218,10 +223,16 @@ def make_action_sampler(sampler, env, eps=None):
 
         def sampler(state):
             delta = state[2]
+            current_portfolio = state[3]
             assert 0 <= delta <= 1
-            low = max(0, delta - 3 * eps)
-            high = min(1, delta + 3 * eps)
-            return [np.clip(env.np_random.normal(loc=delta, scale=eps), a_min=low, a_max=high)]
+
+            low = min(delta, current_portfolio)
+            high = max(delta, current_portfolio)
+            mean = 2/3*delta + 1/3*current_portfolio
+            sigma = abs(delta-current_portfolio)/3
+            # low = max(0, delta - 3 * eps)
+            # high = min(1, delta + 3 * eps)
+            return [np.clip(env.np_random.normal(loc=mean, scale=sigma), a_min=low, a_max=high)]
     else:
         raise ValueError("Action-sampler not implemented")
     return sampler

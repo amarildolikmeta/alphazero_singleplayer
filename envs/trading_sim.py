@@ -293,7 +293,7 @@ if __name__ == '__main__':
     for i in range(1, 100):
         a = 2
         s, r, done, prices = mdp.step(a)
-        ret += r - 0.5
+        ret += r
         if done:
             print("Return:", ret)
             rt0 = time.time()

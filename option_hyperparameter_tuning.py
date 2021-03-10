@@ -60,7 +60,7 @@ if __name__ == '__main__':
     alg = parse_alg_name(args)
     start_time = time.time()
     time_str = str(start_time)
-    out_dir = "logs/option_opt/"  + str(time.time()) + '/'+ alg + str(args.budget) + "/"
+    out_dir = "logs/option_opt/" +str(args.game) + '/' + str(time.time()) + '/'+ alg + str(args.budget) + "/"
     base_dir = out_dir
     keys = {"game": args.game,
             "n_ep": args.n_ep,
@@ -105,27 +105,30 @@ if __name__ == '__main__':
             # 'epsilon': args.epsilon
     }
 
+    # common params
+    on_visits = [True]
+    # this depends on the size of the underlying, with ES1 @3700 should be 0.125
+    fees = [0.125]
+    param_list = []
+    # exp params
+    # reward_type = ['exp']
+    # risk_aversion = [40, 80]
+    # options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees}
+    # param_list = list(my_product(options))
 
-    on_visits = [True, False]
-
-    reward_type = ['exp']
-    risk_aversion = [40, 80]
-    fees = [0.05]
-    options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees}
-    param_list = list(my_product(options))
-
+    # mean variance parms
     reward_type = ['mv']
-    risk_aversion = [ 10]
-    # fees = [0, 0.05]
+    risk_aversion = [0.0005 ,0.001, 0.005, 0.1, 0.5]
     options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees}
     param_list1 = list(my_product(options))
     param_list += param_list1
 
-    reward_type = ['abs', 'var']
-    risk_aversion = [0]
-    options = {"on_visits": on_visits, "reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees}
-    param_list2 = list(my_product(options))
-    param_list += param_list2
+    # abs, var, min params
+    #reward_type = ['abs', 'var', 'min']
+    #risk_aversion = [0]
+    #options = {"on_visits": on_visits, "reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees}
+    #param_list2 = list(my_product(options))
+    #param_list += param_list2
 
     # If a DB is available allocate accordingly the Trials object
     for i,p in enumerate(param_list):
