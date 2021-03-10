@@ -254,11 +254,12 @@ class OL_MCTS(object):
                         break
                 else:
                     rollout_depth = max_depth if fixed_depth else max_depth - st
-                    state, budget = action.add_child_state(mcts_env,  budget, rollout_depth, depth=st,
-                                                           sampler=self.sampler)  # expand
+                    if rollout_depth >= 0:
+                        state, budget = action.add_child_state(mcts_env,  budget, rollout_depth, depth=st,
+                                                               sampler=self.sampler)  # expand
                     break
-            if st == max_depth:
-                break
+            # if st == max_depth:
+            #     break
             # Back-up
 
             R = state.V
@@ -279,6 +280,7 @@ class OL_MCTS(object):
     def return_results(self, temp, on_visits=False):
         """ Process the output at the root node """
         counts = np.array([child_action.n for child_action in self.root.child_actions])
+
         actions = self.get_actions()
         Q = np.array([child_action.Q for child_action in self.root.child_actions])
         if on_visits:
