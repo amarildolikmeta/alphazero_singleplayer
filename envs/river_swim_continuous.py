@@ -3,8 +3,6 @@ import gym
 import numpy as np
 from gym import spaces
 from gym.utils import seeding
-from gym_minigrid.register import register
-
 
 def generate_river_continuous(**game_params):
     if game_params is None:
@@ -99,11 +97,6 @@ class RiverSwimContinuous(gym.Env):
         self.state = np.copy(sig['agent_pos'])
         self._t = copy(sig['t'])
 
-
-register(
-    id='MiniGrid-RiverSwim-continuous-v0',
-    entry_point='envs.river_swim_continuous:RiverSwimContinuous'
-)
 
 if __name__ == '__main__':
     fail = [i * 0.1 for i in range(10)]

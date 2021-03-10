@@ -1,6 +1,5 @@
 import numpy as np
 from envs.FiniteMDP import FiniteMDP
-from gym_minigrid.register import register
 
 
 def generate_toy(**game_params):
@@ -46,8 +45,3 @@ def compute_mu(nS):
     mu[0] = 1.
     return mu
 
-
-register(
-    id='MiniGrid-ToyEnv-v0',
-    entry_point='envs.toy_env:ToyEnv'
-)
