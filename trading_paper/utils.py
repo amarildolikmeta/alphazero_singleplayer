@@ -158,6 +158,12 @@ def parse_args():
     parser.add_argument('--log_dir', type=str, default='trading_paper/logs/', help='Tensorboard directory')
     parser.add_argument('--debug', action='store_true', help="Debug mode (Don't save logs)")
     parser.add_argument('--delta_target', action='store_true', help="Use delta as output")
+    parser.add_argument('--subsampling', type=int, default=1, help="Frequency of subsampling original")
+    parser.add_argument('--distance', type=str, default="euclidean", help='Clustering distance measure',
+                        choices=['euclidean', 'DTW', 'gru', 'bidir_gru', 'attention', 'cnn', 'lstm_keras'])
+    parser.add_argument('--n_neighbors', type=int, default=5, help="Number of neighbors")
+    parser.add_argument('--read_data', action='store_true', help="Read pre-prepared dataset")
+    parser.add_argument('--plot_clustering', action='store_true', help="")
     return parser.parse_args()
 
 
@@ -223,3 +229,63 @@ def read_and_split(dataset, target_column, date_column, start_date, end_date, da
         X_test = X_test + 1
 
     return df_log, X_train, X_test, Y_train, minmax
+
+
+def read_data_forex(dataset, date_format, start_date, end_date, date_column, target_column, window, test_size=1):
+    def date_parser(x):
+        return pd.to_datetime(x, format=date_format)
+
+    # Read Dataset
+    df = pd.read_csv(dataset, parse_dates=[date_column], date_parser=date_parser)
+    df = df[(df[date_column] >= start_date) & (df[date_column] <= end_date)]
+
+    # Scale Data
+    target_index = df.columns.get_loc(target_column)
+    date_index = df.columns.get_loc(date_column)
+    price = df.iloc[:, target_index].astype('float32').values.reshape(-1, 1)
+    returns = price[1:] / price[:-1] - 1
+    returns = np.insert(returns, 0, [0], axis=0)
+
+    dates = df.iloc[window:-test_size, date_index]
+    df_log = pd.DataFrame(returns)
+    X_train = df_log.iloc[: -test_size].values
+
+    X_train = X_train
+    X = []
+    y = []
+    next_returns = []
+    prices = []
+    for i in range(window, X_train.shape[0] - test_size):
+        if i % 50000 == 0:
+            print("Finished row %d" % (i))
+        d = X_train[i - window:i, 0]
+        X.append(d)
+        y.append([np.random.choice(3)])
+        o = X_train[i: i + test_size]
+        o = o.flatten()
+        next_returns.append(o)
+        prices.append(price[i - window:i + test_size, 0])
+    X_train, Y_train = np.array(X), np.array(y)
+    next_returns = np.array(next_returns)
+    prices = np.array(prices)
+    price = price[window + 1:-test_size + 1]
+    # price = np.insert(price, -1, price[-1], axis=0)
+    # build model
+    # dist = 'Euclidean'
+    # dist = 'DTW'
+    # last_value = price[-test_size - 1, 0]
+    # test_window = price[-test_size - window:-test_size].flatten().tolist()
+    # test_sequence = price[-test_size - window:].flatten()
+    dates = pd.DataFrame(dates)#.set_index([date_column])
+    X_train = np.concatenate([X_train, np.tile(X_train[-1], (test_size, 1))])
+    next_returns = np.concatenate([next_returns, np.tile(next_returns[-1], (test_size, 1))])
+    prices = np.concatenate([prices, np.tile(prices[-1], (test_size, 1))])
+    returns[:-1] = returns[1:]
+    dates['rets'] = pd.Series(returns[window:-test_size].flatten())
+    dates['Return'] = X_train.tolist()
+    dates['nextReturns'] = next_returns.tolist()
+    dates['Price'] = pd.Series(price.flatten())
+    dates['nextPrice'] = prices.tolist()
+    dates = dates.set_index([date_column])
+    #return X_train, Y_train, next_returns, prices, price, last_value, test_window, test_sequence
+    return dates

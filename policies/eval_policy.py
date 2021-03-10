@@ -119,7 +119,7 @@ def evaluate(add_terminal, wrapper, i, interactive, max_len, fixed_search_depth,
         if fixed_search_depth:
             depth = search_depth
         a = wrapper.pi_wrapper(s, t, depth)
-
+        print("Step  " + str(t + 1))
         # Check if the action is a pit_stop
         if hasattr(wrapper.get_mcts(), 'num_resamplings'):
             num_resamplings = wrapper.get_mcts().num_resamplings

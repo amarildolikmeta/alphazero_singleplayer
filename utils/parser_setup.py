@@ -1,7 +1,8 @@
 import argparse
 from envs.option_hedging import OptionHedging
 import numpy as np
-
+from trading_paper.DataFactory import DataFactory
+import os
 epsilon = 1
 
 
@@ -9,6 +10,13 @@ def parse_game_params(args):
     game_params = {'horizon': args.max_ep_len}
     # Accept custom grid if the environment requires it
     if args.game in ['Trading-v0', 'TradingSim', 'OptionHedging', 'Optionsim']:
+        if args.model_name == 'knn':
+            # prepare_data
+            game_params["subsampling"] = args.subsampling
+            game_params["distance"] = args.distance
+            game_params["n_neighbors"] = args.n_neighbors
+            game_params["sampler"] = args.trajectory_sampler
+            DataFactory.getDataset(args)
         game_params['fees'] = args.fees
         game_params["log_actions"] = args.log_actions
         game_params["time_lag"] = args.time_lag
@@ -153,7 +161,7 @@ def setup_parser():
 
     # Trading simulator environment
     parser.add_argument('--model_name', type=str, default='lstm', help='Model to use for the simulator',
-                        choices=['lstm', 'gbm', 'arima', 'vasicek'])
+                        choices=['lstm', 'gbm', 'arima', 'vasicek', 'knn'])
     parser.add_argument('--start_date', type=str, default='01/03/17', help='Starting date of time series'),
     parser.add_argument('--end_date', type=str, default='10/07/18', help='Starting date of time series'),
     parser.add_argument('--cal_freq', type=int, default=1, help='How often to recalibrate the model'),
@@ -169,6 +177,17 @@ def setup_parser():
     parser.add_argument('--reward_type', type=str, default='abs', help='decide the reward transformation',
                         choices=['abs', 'min', 'mv', 'exp', 'var', 'pl'])
     parser.add_argument('--risk_aversion', type=float, default=0.05, help='risk aversion constant for mv or exp')
+
+    # KNN parameters
+    parser.add_argument('--dataset', type=str, default='trading_paper/dataset/forex.csv', help='Training dataset')
+    parser.add_argument('--target_column', type=str, default='Price', help='Target column in dataset')
+    parser.add_argument('--date_column', type=str, default='referenceDate', help='Date column in dataset')
+    parser.add_argument('--subsampling', type=int, default=1, help="Frequency of subsampling original")
+    parser.add_argument('--distance', type=str, default="euclidean", help='Clustering distance measure',
+                        choices=['euclidean', 'DTW', 'gru', 'bidir_gru', 'attention', 'cnn', 'lstm_keras'])
+    parser.add_argument('--n_neighbors', type=int, default=100, help="Number of neighbors")
+    parser.add_argument('--trajectory_sampler', type=str, default="uniform", help='Neighbor sampler',
+                        choices=['uniform', 'distance'])
     args = parser.parse_args()
     global epsilon
     epsilon = args.epsilon
