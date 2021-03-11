@@ -288,7 +288,7 @@ def read_data_forex(dataset, date_format, start_date, end_date, date_column, tar
     data['Return'] = X_train.tolist()
     data['nextReturns'] = next_returns.tolist()
     data['Price'] = pd.Series(prices.flatten())
-    data['nextPrice'] = price.tolist()
+    #data['nextPrice'] = price.tolist()
     data = data.set_index([date_column])
     #return X_train, Y_train, next_returns, prices, price, last_value, test_window, test_sequence
     return data
