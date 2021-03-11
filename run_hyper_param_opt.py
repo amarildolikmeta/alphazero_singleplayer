@@ -115,7 +115,7 @@ if __name__ == '__main__':
             "alpha": hp.hp.quniform('alpha', 0, 0.99, 0.01)}
     else:
         parameter_space = {
-            "c": hp.hp.quniform('c', 0.1, 3, 0.1)}
+            "c": hp.hp.quniform('c', 0.1, 1, 0.5)}
         if args.biased or args.game == 'OptionHedging':
             parameter_space["alpha"] = hp.hp.quniform('alpha', args.min_alpha_hp, 0.99, 0.01)
     old = [{'alpha': 0.49, 'c': 1.6, 'temp': 0.05}, {'alpha': 0.99, 'c': 0.5, 'temp': 0.15}]

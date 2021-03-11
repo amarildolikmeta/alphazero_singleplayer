@@ -245,10 +245,11 @@ def read_data_forex(dataset, date_format, start_date, end_date, date_column, tar
     price = df.iloc[:, target_index].astype('float32').values.reshape(-1, 1)
     returns = price[1:] / price[:-1] - 1
     returns = np.insert(returns, 0, [0], axis=0)
+    df['rets'] = returns
 
-    dates = df.iloc[window:-test_size, date_index]
+
     df_log = pd.DataFrame(returns)
-    X_train = df_log.iloc[: -test_size].values
+    X_train = df_log.iloc[:].values # -test_size
 
     X_train = X_train
     X = []
@@ -276,16 +277,18 @@ def read_data_forex(dataset, date_format, start_date, end_date, date_column, tar
     # last_value = price[-test_size - 1, 0]
     # test_window = price[-test_size - window:-test_size].flatten().tolist()
     # test_sequence = price[-test_size - window:].flatten()
-    dates = pd.DataFrame(dates)#.set_index([date_column])
-    X_train = np.concatenate([X_train, np.tile(X_train[-1], (test_size, 1))])
-    next_returns = np.concatenate([next_returns, np.tile(next_returns[-1], (test_size, 1))])
-    prices = np.concatenate([prices, np.tile(prices[-1], (test_size, 1))])
-    returns[:-1] = returns[1:]
-    dates['rets'] = pd.Series(returns[window:-test_size].flatten())
-    dates['Return'] = X_train.tolist()
-    dates['nextReturns'] = next_returns.tolist()
-    dates['Price'] = pd.Series(price.flatten())
-    dates['nextPrice'] = prices.tolist()
-    dates = dates.set_index([date_column])
+    data = df[[date_column, 'rets']].iloc[window:-test_size]
+    data = pd.DataFrame(data)#.set_index([date_column])
+    #X_train = np.concatenate([X_train, np.tile(X_train[-1], (test_size, 1))])
+    #next_returns = np.concatenate([next_returns, np.tile(next_returns[-1], (test_size, 1))])
+    #prices = np.concatenate([prices, np.tile(prices[-1], (test_size, 1))])
+    #returns[:-1] = returns[1:]
+    # returns = returns[window:-test_size].flatten()
+    # dates['rets'] = pd.Series(returns)
+    data['Return'] = X_train.tolist()
+    data['nextReturns'] = next_returns.tolist()
+    data['Price'] = pd.Series(prices.flatten())
+    data['nextPrice'] = price.tolist()
+    data = data.set_index([date_column])
     #return X_train, Y_train, next_returns, prices, price, last_value, test_window, test_sequence
-    return dates
+    return data

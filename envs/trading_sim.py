@@ -119,7 +119,7 @@ class TradeSim(Trade):
         self.during_search = True
         if self.model_name == 'knn' and (self.current_sample is None or self.samples is None):
             knn = KNeighborsClassifier(metric=self.metric)
-            X_train, next_returns = DataFactory.get_windows(self.current_datetime, subsampling=self.subsampling)
+            X_train, next_returns, dates = DataFactory.get_windows(self.current_datetime, subsampling=self.subsampling)
 
             if self._t >= self.rollout_depth:
                 X_train = np.concatenate([X_train,

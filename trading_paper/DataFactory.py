@@ -71,9 +71,11 @@ class DataFactory:
 
         next_neturns = np.stack(data['nextReturns'].values)
         returns = np.stack(data['Return'].values)
+        dates = data.index
         if subsampling > 1:
             n = next_neturns.shape[0] // subsampling
             indices = np.random.choice(next_neturns.shape[0], n, replace=False)
             next_neturns = next_neturns[indices]
             returns = returns[indices]
-        return returns, next_neturns
+            dates = dates[indices]
+        return returns, next_neturns, dates
