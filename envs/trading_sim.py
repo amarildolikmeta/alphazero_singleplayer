@@ -11,9 +11,6 @@ import datetime
 from trading_paper.DataFactory import DataFactory
 
 
-
-
-
 def generate_trade_sim(**game_params):
     if game_params is None:
         game_params = {}

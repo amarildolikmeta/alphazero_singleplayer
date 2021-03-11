@@ -191,7 +191,9 @@ class MCTSStochastic(MCTS):
                         state = action.child_states[action.get_state_ind(s1)]  # select
                         state.r = r
                     else:
-                        state, budget = action.add_child_state(s1, r, t, mcts_env.get_signature(), budget, env=mcts_env,
+                        rollout_depth = max_depth - st
+                        if rollout_depth >= 0:
+                            state, budget = action.add_child_state(s1, r, t, mcts_env.get_signature(), budget, env=mcts_env,
                                                                max_depth=max_depth - st, sampler=self.sampler)  # expand
                         break
                 else:
@@ -212,7 +214,6 @@ class MCTSStochastic(MCTS):
                 action.update(R)
                 state = action.parent_state
                 state.update()
-
 
     def return_results(self, temp, on_visits=False):
         ''' Process the output at the root node '''
