@@ -68,7 +68,6 @@ class DataFactory:
     def get_windows(until, subsampling=1):
         data = DataFactory.getDataset()
         data = data[['Return', 'nextReturns']].loc[(data.index <= until)]
-
         next_neturns = np.stack(data['nextReturns'].values)
         returns = np.stack(data['Return'].values)
         #dates = data.index

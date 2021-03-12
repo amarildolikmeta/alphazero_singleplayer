@@ -18,7 +18,7 @@ from agent import agent
 colors = ['r', 'b', 'g', 'orange', 'c', 'k', 'purple', 'y']
 markers = ['o', 's', 'v', 'D', 'x', '*', '|', '+', '^', '2', '1', '3', '4']
 # budgets = [ 1000, 1500, 2000, 3000] #100, 200, 500, 800,
-budgets = [2500, 5000, 7000]
+budgets = [100, 200, 400, 600, 800, 1000, 1200, 1500]
 
 # budgets = [ 3000]
 
