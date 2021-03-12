@@ -76,7 +76,7 @@ class StochasticState(State):
             assert 0 < alpha < 1, "Provide a valid PW exponent"
             k = np.ceil(beta * self.n ** alpha)
             if k >= self.n_children:
-                a = self.action_sampler(self.index)
+                a = self.action_sampler(self.index, self.n_children)
                 action = self.add_child_action(a)
                 return action
         """ Select one of the child actions based on UCT rule """

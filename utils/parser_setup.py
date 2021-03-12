@@ -198,7 +198,7 @@ def setup_parser():
 def make_action_sampler(sampler, env, eps=None):
     global epsilon
     if sampler == 'uniform':
-        def sampler(state):
+        def sampler(state, n_children=1):
             return env.action_space.sample()
     elif sampler == 'delta_hedging':
         if eps is None:
@@ -206,34 +206,43 @@ def make_action_sampler(sampler, env, eps=None):
         if not isinstance(env, OptionHedging):
             raise ValueError("Delta hedging sampler is only valid for OptionHedging environment")
 
-        def sampler(state):
+        def sampler(state, n_children=1):
             delta = state[2]
             current_portfolio = state[3]
             assert 0 <= delta <= 1
-            # low = max(0, delta - eps)
-            # high = min(1, delta + eps)
-            bound = 1/3*(delta-current_portfolio)
-            low = min(delta, current_portfolio + bound)
-            high = max(delta, current_portfolio + bound)
-            return np.array([env.np_random.uniform(low=low, high=high)])
+            low = max(0, delta - eps)
+            high = min(1, delta + eps)
+            # bound = 1/3*(delta-current_portfolio)
+            # low = min(delta, current_portfolio + bound)
+            # high = max(delta, current_portfolio + bound)
+            new_action = np.array([env.np_random.uniform(low=low, high=high)])
+            if n_children == 0 or eps==0:
+                new_action = [delta]
+            return new_action
     elif sampler == 'delta_hedging_g':
         if eps is None:
             eps = epsilon
         if not isinstance(env, OptionHedging):
             raise ValueError("Delta hedging sampler is only valid for OptionHedging environment")
 
-        def sampler(state):
+        def sampler(state , n_children=1):
             delta = state[2]
             current_portfolio = state[3]
             assert 0 <= delta <= 1
 
-            low = min(delta, current_portfolio)
-            high = max(delta, current_portfolio)
-            mean = 2/3*delta + 1/3*current_portfolio
-            sigma = abs(delta-current_portfolio)/3
-            # low = max(0, delta - 3 * eps)
-            # high = min(1, delta + 3 * eps)
-            return [np.clip(env.np_random.normal(loc=mean, scale=sigma), a_min=low, a_max=high)]
+            # low = min(delta, current_portfolio)
+            # high = max(delta, current_portfolio)
+            # mean = 2/3*delta + 1/3*current_portfolio
+            # sigma = abs(delta-current_portfolio)/3
+            # new_action =  [np.clip(env.np_random.normal(loc=mean, scale=sigma), a_min=low, a_max=high)]
+
+            low = max(0, delta - 3 * eps)
+            high = min(1, delta + 3 * eps)
+            new_action =  [np.clip(env.np_random.normal(loc=delta, scale=eps), a_min=low, a_max=high)]
+
+            if n_children == 0 or eps==0:
+                new_action = [delta]
+            return new_action
     else:
         raise ValueError("Action-sampler not implemented")
     return sampler
