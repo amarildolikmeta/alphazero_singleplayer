@@ -16,7 +16,7 @@ mult = 0.05
 paths = []
 paths_orig = []
 for root, dirs, files in os.walk(mypath):
-    if root.endswith('/state_action'):
+    if root.endswith('state_action'):
         plt_l = 0
         plt_u = -1
         print(root)
