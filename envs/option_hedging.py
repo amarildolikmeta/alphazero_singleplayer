@@ -72,20 +72,20 @@ class OptionHedging(gym.Env):
 
         ################################################################
 
-        self.action_space = spaces.Box(low=np.array([0]), high=np.array([1]), dtype=np.float)
+        self.action_space = spaces.Box(low=np.array([0], dtype=np.float32), high=np.array([1], dtype=np.float32), dtype=np.float)
 
         # underlying price,  current portfolio, ttm,
         if self.state_type == 'cashflow':
-            self.observation_space = spaces.Box(low=np.array([0., 0., 0.]), high=np.array([2, 1, 1]))
+            self.observation_space = spaces.Box(low=np.array([0., 0., 0.], dtype=np.float32), high=np.array([2, 1, 1], dtype=np.float32))
 
         # underlying price, option price, delta, current portfolio, ttm  - when hedging a portfolio,
         # you don't look at the value but at the greeks and the daily gain
         elif self.state_type == 'accounting':
-            self.observation_space = spaces.Box(low=np.array([0., 0., 0., 0., 0.]), high=np.array([2, 2, 1, 1, 1]))
+            self.observation_space = spaces.Box(low=np.array([0., 0., 0., 0., 0.], dtype=np.float32), high=np.array([2, 2, 1, 1, 1], dtype=np.float32))
 
         # delta, current portfolio
         elif self.state_type == 'delta':
-            self.observation_space = spaces.Box(low=np.array([0., 0.]), high=np.array([1, 1]))
+            self.observation_space = spaces.Box(low=np.array([0., 0.], dtype=np.float32), high=np.array([1, 1], dtype=np.float32))
         else:
             print("specify a state type!!")
 
