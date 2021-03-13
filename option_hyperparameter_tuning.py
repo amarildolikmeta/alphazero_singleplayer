@@ -106,15 +106,15 @@ if __name__ == '__main__':
     }
 
     # common params
-    on_visits = [True]
+    on_visits = [False, True]
     # this depends on the size of the underlying, with ES1 @3700 should be 0.125
-    fees = [0.125, 0.25]
+    fees = [0.125]
     param_list = []
     # exp params
-    reward_type = ['exp']
-    risk_aversion = [20, 40]
-    options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees}
-    param_list += list(my_product(options))
+    # reward_type = ['exp']
+    # risk_aversion = [20, 40]
+    # options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees}
+    # param_list += list(my_product(options))
 
     # mean variance parms
     reward_type = ['mv']
