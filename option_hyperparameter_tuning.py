@@ -101,8 +101,8 @@ if __name__ == '__main__':
             'fixed_search_depth': args.fixed_search_depth,
             'search_depth': args.search_depth,
             'action_sampler': args.action_sampler,
-            'on_visits': args.on_visits
-            # 'epsilon': args.epsilon
+            'on_visits': args.on_visits,
+            'epsilon': args.epsilon
     }
 
     # common params

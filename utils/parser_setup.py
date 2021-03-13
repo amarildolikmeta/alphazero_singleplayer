@@ -3,7 +3,7 @@ from envs.option_hedging import OptionHedging
 import numpy as np
 from trading_paper.DataFactory import DataFactory
 import os
-epsilon = 1
+# epsilon = 1
 
 
 def parse_game_params(args):
@@ -190,19 +190,19 @@ def setup_parser():
     parser.add_argument('--trajectory_sampler', type=str, default="uniform", help='Neighbor sampler',
                         choices=['uniform', 'distance'])
     args = parser.parse_args()
-    global epsilon
-    epsilon = args.epsilon
+    # global epsilon
+    # epsilon = args.epsilon
     return args
 
 
-def make_action_sampler(sampler, env, eps=None):
-    global epsilon
+def make_action_sampler(sampler, env, eps=0):
+    # global epsilon
     if sampler == 'uniform':
         def sampler(state, n_children=1):
             return env.action_space.sample()
     elif sampler == 'delta_hedging':
         if eps is None:
-            eps = epsilon
+            eps = 0.
         if not isinstance(env, OptionHedging):
             raise ValueError("Delta hedging sampler is only valid for OptionHedging environment")
 
@@ -221,7 +221,7 @@ def make_action_sampler(sampler, env, eps=None):
             return new_action
     elif sampler == 'delta_hedging_g':
         if eps is None:
-            eps = epsilon
+            eps = 0.
         if not isinstance(env, OptionHedging):
             raise ValueError("Delta hedging sampler is only valid for OptionHedging environment")
 
@@ -239,7 +239,7 @@ def make_action_sampler(sampler, env, eps=None):
             low = max(0, delta - 3 * eps)
             high = min(1, delta + 3 * eps)
             new_action =  [np.clip(env.np_random.normal(loc=delta, scale=eps), a_min=low, a_max=high)]
-
+            # print("Epsilon:" + str(eps))
             if n_children == 0 or eps==0:
                 new_action = [delta]
             return new_action
