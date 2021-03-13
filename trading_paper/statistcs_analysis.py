@@ -2,8 +2,11 @@ import os
 import pandas as pd
 import numpy as np
 import argparse
+import matplotlib.pyplot as plt
+
 parser = argparse.ArgumentParser()
-parser.add_argument('--file_name')
+parser.add_argument('--file_name', type=str)
+parser.add_argument('--plot', type=bool, default=False)
 args = parser.parse_args()
 print(args.file_name)
 
@@ -14,6 +17,8 @@ paths = []
 paths_orig = []
 for root, dirs, files in os.walk(mypath):
     if root.endswith('/state_action'):
+        plt_l = 0
+        plt_u = -1
         print(root)
         sum_rew_nocosts = []
         sum_rew_nocosts_d = []
@@ -25,9 +30,20 @@ for root, dirs, files in os.walk(mypath):
         var_rew_d = []
         sum_orig_rew = []
         sum_orig_rew_d =[]
+        risk_aversion=0.
+        rew_nocosts_d=0
         var_rew_nocosts = []
         var_rew_nocosts_d =[]
 
+        if args.plot:
+            fig1 = plt.figure(1)
+            ax1 = fig1.add_subplot()
+            fig2 = plt.figure(2)
+            ax2 = fig2.add_subplot()
+            fig3 = plt.figure(3)
+            ax3 = fig3.add_subplot()
+        # fig5 = plt.figure(5)
+        # ax5 = fig5.add_subplot()
         for name in files:
 
             if name.endswith((".csv")):
@@ -35,7 +51,10 @@ for root, dirs, files in os.walk(mypath):
                 results = pd.read_csv(to_open)
                 start = to_open.find('f_')+2
                 end = to_open.find('state_action')-1
-                mult = float(to_open[start: end])
+                if start==1:
+                    mult = 0.5
+                else:
+                    mult = float(to_open[start: end])
 
                 if not results.empty:
                     # print('fees multiplier', mult)
@@ -46,13 +65,19 @@ for root, dirs, files in os.walk(mypath):
                     rew_nocosts = o_diff - results['a'][:-1].values*u_diff
                     ac_diff = results['a'][1:].values-results['a'][:-1].values
                     costs = mult*(np.abs(ac_diff) + 0.01 * np.square(ac_diff))
+                    costs = np.append(0,costs[:-1])
                     rew_costs = rew_nocosts - costs
+                    ra_reward = rew_costs - risk_aversion * np.square(rew_costs)
 
                     # delta
                     rew_nocosts_d = o_diff - results['d'][:-1].values*u_diff
                     ac_diff_d = results['d'][1:].values-results['d'][:-1].values
                     costs_d = mult*(np.abs(ac_diff_d) + 0.01 * np.square(ac_diff_d))
+                    costs_d = np.append(0, costs_d[:-1])
                     rew_costs_d = rew_nocosts_d - costs_d
+                    ra_reward_d = rew_costs_d - risk_aversion * np.square(rew_costs_d)
+
+
 
                     sum_rew_nocosts += [np.sum(rew_nocosts)]
                     sum_rew_nocosts_d += [np.sum(rew_nocosts_d)]
@@ -68,7 +93,21 @@ for root, dirs, files in os.walk(mypath):
                     sum_orig_rew += [np.sum(results['r'].values)]
                     sum_orig_rew_d += [np.sum(results['r_d'].values)]
 
-        print('ret no costs action ', np.average(sum_rew_nocosts), ' delta ', np.average(sum_rew_nocosts_d))
+                    if args.plot:
+                        ax1.plot(np.cumsum(results['r'][plt_l:plt_u]), 'r')
+                        ax2.plot(results['a'][plt_l:plt_u], 'r')
+                        ax3.plot(results['r'][plt_l:plt_u], 'r')
+                        # ax5.plot(rew_nocosts[plt_l:plt_u], 'r')
+            if args.plot:
+                ax1.plot(np.cumsum(results['r_d'][plt_l:plt_u]), 'b')
+                ax2.plot(results['d'][plt_l:plt_u], 'b')
+                ax3.plot(results['r_d'][plt_l:plt_u], 'b')
+                # plt.figure(4)
+                # plt.plot(results['u_p'][plt_l:plt_u], 'b')
+                # ax5.plot(rew_nocosts_d[plt_l:plt_u], 'b')
+
+        plt.show()
+        print('ret no costs        ', np.average(sum_rew_nocosts), ' delta ', np.average(sum_rew_nocosts_d))
         print('ret-var no costs    ', np.var(sum_rew_nocosts), ' delta', np.var(sum_rew_nocosts_d))
         print('ret-vola no costs   ', np.average(var_rew_nocosts), ' delta', np.average(var_rew_nocosts_d))
 
