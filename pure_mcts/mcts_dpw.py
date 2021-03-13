@@ -218,6 +218,7 @@ class MCTSStochastic(MCTS):
     def return_results(self, temp, on_visits=False):
         ''' Process the output at the root node '''
         counts = np.array([child_action.n for child_action in self.root.child_actions])
+        actions = self.get_actions()
         Q = np.array([child_action.Q for child_action in self.root.child_actions])
         if on_visits:
             pi_target = stable_normalizer(counts, temp)
