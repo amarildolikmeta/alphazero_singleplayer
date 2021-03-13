@@ -17,9 +17,10 @@ class StochasticAction(Action):
         self.n_children = 0
         self.state_indices = {}
 
-    def add_child_state(self, s1, r, terminal, signature, budget, env=None, max_depth=200, sampler='uniform'):
+    def add_child_state(self, s1, r, terminal, signature, budget, env=None, max_depth=200, sampler='uniform',
+                        epsilon=0.):
         child_state = StochasticState(s1, r, terminal, self, self.parent_state.na, signature, budget, env=env,
-                                      max_depth=max_depth, sampler=sampler)
+                                      max_depth=max_depth, sampler=sampler, epsilon=epsilon)
         self.child_states.append(child_state)
 
         sk = KeySet(s1)
@@ -51,13 +52,14 @@ class StochasticAction(Action):
 class StochasticState(State):
     """ StochasticState object """
 
-    def __init__(self, index, r, terminal, parent_action, na, signature, budget, env, max_depth=200, sampler='uniform'):
+    def __init__(self, index, r, terminal, parent_action, na, signature, budget, env, max_depth=200, sampler='uniform',
+                 epsilon=0.):
         if na != np.inf:
             actions = np.arange(na, dtype=int)
             self.action_sampler = lambda _: np.random.choice(actions)
             self.rollout_policy = self.action_sampler
         else:
-            self.action_sampler = make_action_sampler(sampler, env)
+            self.action_sampler = make_action_sampler(sampler, env, eps=epsilon)
             self.rollout_policy = make_action_sampler(sampler, env, eps=0)
         super().__init__(index, r, terminal, parent_action, na, budget, env=env, max_depth=max_depth)
         self.signature = signature
@@ -124,11 +126,12 @@ class MCTSStochastic(MCTS):
     """ MCTS object """
 
     def __init__(self, root, root_index, na, gamma, alpha=0.6, model=None, depth_based_bias=False, beta=1,
-                 sampler="uniform"):
+                 sampler="uniform", epsilon=0.):
         super(MCTSStochastic, self).__init__(root, root_index, na, gamma, depth_based_bias=depth_based_bias)
         self.alpha = alpha
         self.beta = beta
         self.sampler = sampler
+        self.epsilon = epsilon
 
     def search(self, n_mcts, c, Env, mcts_env, budget, max_depth=200):
         ''' Perform the MCTS search from the root '''
@@ -161,7 +164,7 @@ class MCTSStochastic(MCTS):
             # initialize new root
             self.root = StochasticState(self.root_index, r=0.0, terminal=False, parent_action=None, na=self.na,
                                         signature=mcts_env.get_signature(), env=mcts_env, budget=budget,
-                                        sampler=self.sampler)
+                                        sampler=self.sampler, epsilon=self.epsilon)
         else:
             self.root.parent_action = None  # continue from current root
         if self.root.terminal:
@@ -194,7 +197,8 @@ class MCTSStochastic(MCTS):
                         rollout_depth = max_depth - st
                         if rollout_depth >= 0:
                             state, budget = action.add_child_state(s1, r, t, mcts_env.get_signature(), budget, env=mcts_env,
-                                                               max_depth=max_depth - st, sampler=self.sampler)  # expand
+                                                               max_depth=max_depth - st, sampler=self.sampler,
+                                                                   epsilon=self.epsilon)  # expand
                         break
                 else:
                     state = action.sample_state()

@@ -21,7 +21,7 @@ statsmodels~=0.11.1
 xgboost~=1.2.0
 prettytable
 joblib~=0.14.1
-six~=1.14.0
+#six~=1.14.0
 Keras~=2.3.1
 cvxpy~=1.0.31
 tensorboardX~=2.0

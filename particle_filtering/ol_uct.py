@@ -29,7 +29,7 @@ class Action(object):
         self.rewards = []
         self.child_state = None
 
-    def add_child_state(self, env, budget,  max_depth=200, depth=0, sampler='uniform'):
+    def add_child_state(self, env, budget,  max_depth=200, depth=0, sampler='uniform', epsilon=0.):
         reward, terminal, budget = sample(env, self.index,  budget)
         self.child_state = State(parent_action=self,
                                  na=self.parent_state.na,
@@ -40,7 +40,8 @@ class Action(object):
                                  reward=reward,
                                  terminal=terminal,
                                  depth=depth,
-                                 sampler=sampler)
+                                 sampler=sampler,
+                                 epsilon=epsilon)
 
         return self.child_state, self.child_state.remaining_budget
 
@@ -66,7 +67,7 @@ class State(object):
     """ State object """
 
     def __init__(self, parent_action, na, env, budget,  root=False, max_depth=200, reward=0, terminal=False, depth=0,
-                 sampler='uniform'):
+                 sampler='uniform', epsilon=0.):
 
         """ Initialize a new state """
         self.parent_action = parent_action
@@ -79,6 +80,7 @@ class State(object):
         self.root = root
         self.n = 0
         self.child_actions = []
+        self.epsilon = epsilon
 
         if na != np.inf:
             self.discrete_actions = True
@@ -90,7 +92,7 @@ class State(object):
         else:
             self.discrete_actions = False
             self.n_children = 0
-            self.action_sampler = make_action_sampler(sampler, env)
+            self.action_sampler = make_action_sampler(sampler, env, eps=self.epsilon)
             self.rollout_policy = make_action_sampler(sampler, env, eps=0)
 
         if self.terminal or root or terminal:
@@ -197,7 +199,7 @@ class State(object):
 class OL_MCTS(object):
     ''' MCTS object '''
     def __init__(self, root, root_index, na, gamma, model=None, variance=False, depth_based_bias=False,
-                 sampler='uniform', alpha=0.6):
+                 sampler='uniform', alpha=0.6, epsilon=0.):
         self.root = root
         self.root_index = root_index
         self.na = na
@@ -206,12 +208,14 @@ class OL_MCTS(object):
         self.variance = variance
         self.sampler = sampler
         self.alpha = alpha
+        self.epsilon = epsilon
 
     def create_root(self, env, budget):
         if self.root is None:
             signature = env.get_signature()
             self.root_signature = signature
-            self.root = State(parent_action=None, na=self.na, env=env, root=True, budget=budget, sampler=self.sampler)
+            self.root = State(parent_action=None, na=self.na, env=env, root=True, budget=budget, sampler=self.sampler,
+                              epsilon=self.epsilon)
         else:
             raise (NotImplementedError("Need to reset the tree"))
 
@@ -256,7 +260,7 @@ class OL_MCTS(object):
                     rollout_depth = max_depth if fixed_depth else max_depth - st
                     if rollout_depth >= 0:
                         state, budget = action.add_child_state(mcts_env,  budget, rollout_depth, depth=st,
-                                                               sampler=self.sampler)  # expand
+                                                               sampler=self.sampler, epsilon=self.epsilon)  # expand
                     break
             # if st == max_depth:
             #     break
