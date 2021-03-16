@@ -18,8 +18,21 @@ from agent import agent
 colors = ['r', 'b', 'g', 'orange', 'c', 'k', 'purple', 'y']
 markers = ['o', 's', 'v', 'D', 'x', '*', '|', '+', '^', '2', '1', '3', '4']
 # budgets = [ 1000, 1500, 2000, 3000] #100, 200, 500, 800,
+# budgets = [ 1000, 1500, 2000, 3000] #100, 200, 500, 800,
+#budgets = [2000, 4000, 8000, 10000, 12000]
+#budgets = [1200, 2000, 4000, 6000, 10000, 15000]
+#budgets = [500, 1000, 2000, 4000, 8000, 12000]
+#budgets = [1000, 2000, 4000, 8000, 12000, 15000]
+#budgets = [1000, 2000, 4000, 8000, 15000, 20000]
+#budgets = [30000, 50000]
 budgets = [100, 200, 400, 800, 1200, 1600, 2000, 3000]
 
+depth_to_budgets = {
+    2: [100, 200, 400, 800, 1200, 1600, 2000, 3000],
+    3: [500, 1000, 2000, 4000, 8000, 12000],
+    5: [1000, 2000, 4000, 8000, 12000, 15000],
+    10: [1000, 2000, 5000, 10000, 20000, 40000]
+}
 # budgets = [ 3000]
 
 if __name__ == '__main__':
@@ -66,6 +79,9 @@ if __name__ == '__main__':
         agent_name += "mcts_only"
     else:
         agent_name += "alphazero"
+
+    if args.game in ['TradingSim']:
+        budgets = depth_to_budgets[args.search_depth]
 
     for budget in budgets:
         # If required, prepare the budget scheduler parameters
