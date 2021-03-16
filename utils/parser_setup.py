@@ -212,14 +212,25 @@ def make_action_sampler(sampler, env, eps=0):
             delta = state[2]
             current_portfolio = state[3]
             assert 0 <= delta <= 1
-            low = max(0, delta - eps)
-            high = min(1, delta + eps)
+            # low = max(0, delta - eps)
+            # high = min(1, delta + eps)
+
             # bound = 1/3*(delta-current_portfolio)
             # low = min(delta, current_portfolio + bound)
             # high = max(delta, current_portfolio + bound)
+
+            high = max(delta+eps, current_portfolio)
+            high = min(1, high)
+            low = min(delta-eps, current_portfolio)
+            low = max(0, low)
+
             new_action = np.array([env.np_random.uniform(low=low, high=high)])
-            if n_children == 0 or eps==0:
-                new_action = [delta]
+            # so we do delta as first choice or during rollouts or if current portfolio = delta
+            if n_children==0 or eps==0 or current_portfolio==delta:
+                new_action = np.array([delta])
+            # else:
+            #     print('delta',delta, 'action', new_action)
+
             return new_action
     elif sampler == 'delta_hedging_g':
         if eps is None:
@@ -232,15 +243,15 @@ def make_action_sampler(sampler, env, eps=0):
             current_portfolio = state[3]
             assert 0 <= delta <= 1
 
-            # low = min(delta, current_portfolio)
-            # high = max(delta, current_portfolio)
-            # mean = 2/3*delta + 1/3*current_portfolio
-            # sigma = abs(delta-current_portfolio)/3
-            # new_action =  [np.clip(env.np_random.normal(loc=mean, scale=sigma), a_min=low, a_max=high)]
+            low = min(delta, current_portfolio)
+            high = max(delta, current_portfolio)
+            mean = 2/3*delta + 1/3*current_portfolio
+            sigma = abs(delta-current_portfolio)/3
+            new_action =  [np.clip(env.np_random.normal(loc=mean, scale=sigma), a_min=low, a_max=high)]
 
-            low = max(0, delta - 3 * eps)
-            high = min(1, delta + 3 * eps)
-            new_action =  [np.clip(env.np_random.normal(loc=delta, scale=eps), a_min=low, a_max=high)]
+            # low = max(0, delta - 3 * eps)
+            # high = min(1, delta + 3 * eps)
+            # new_action =  [np.clip(env.np_random.normal(loc=delta, scale=eps), a_min=low, a_max=high)]
             # print("Epsilon:" + str(eps))
             if n_children == 0 or eps==0:
                 new_action = [delta]
