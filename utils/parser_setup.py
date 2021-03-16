@@ -189,6 +189,8 @@ def setup_parser():
     parser.add_argument('--n_neighbors', type=int, default=100, help="Number of neighbors")
     parser.add_argument('--trajectory_sampler', type=str, default="uniform", help='Neighbor sampler',
                         choices=['uniform', 'distance'])
+    parser.add_argument('--rollout_policy', type=str, default='uniform', help='rollout policy used in trading',
+                        choices=['uniform', 'fixed_action', 'zero'])
     args = parser.parse_args()
     # global epsilon
     # epsilon = args.epsilon
@@ -245,4 +247,21 @@ def make_action_sampler(sampler, env, eps=0):
             return new_action
     else:
         raise ValueError("Action-sampler not implemented")
+    return sampler
+
+
+def make_rollout_policy(rollout, env, last_action):
+    # global epsilon
+    if rollout == 'uniform':
+        def sampler(state):
+            return env.action_space.sample()
+    elif rollout == 'fixed_action':
+        def sampler(state):
+            return last_action
+    elif rollout == 'zero':
+
+        def sampler(state):
+            return 1
+    else:
+        raise ValueError("Rollout policy not implemented")
     return sampler

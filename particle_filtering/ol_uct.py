@@ -4,7 +4,7 @@ from rl.make_game import is_atari_game
 import numpy as np
 from igraph import Graph
 import plotly.graph_objects as go
-from utils import make_action_sampler
+from utils import make_action_sampler, make_rollout_policy
 import json
 
 
@@ -29,7 +29,8 @@ class Action(object):
         self.rewards = []
         self.child_state = None
 
-    def add_child_state(self, env, budget,  max_depth=200, depth=0, sampler='uniform', epsilon=0.):
+    def add_child_state(self, env, budget,  max_depth=200, depth=0, sampler='uniform', epsilon=0.,
+                        rollout_policy='uniform'):
         reward, terminal, budget = sample(env, self.index,  budget)
         self.child_state = State(parent_action=self,
                                  na=self.parent_state.na,
@@ -41,7 +42,8 @@ class Action(object):
                                  terminal=terminal,
                                  depth=depth,
                                  sampler=sampler,
-                                 epsilon=epsilon)
+                                 epsilon=epsilon,
+                                 rollout_policy=rollout_policy)
 
         return self.child_state, self.child_state.remaining_budget
 
@@ -67,7 +69,7 @@ class State(object):
     """ State object """
 
     def __init__(self, parent_action, na, env, budget,  root=False, max_depth=200, reward=0, terminal=False, depth=0,
-                 sampler='uniform', epsilon=0.):
+                 sampler='uniform', epsilon=0., rollout_policy='uniform'):
 
         """ Initialize a new state """
         self.parent_action = parent_action
@@ -88,7 +90,8 @@ class State(object):
             self.n_children = na
             actions = np.arange(na, dtype=int)
             self.action_sampler = lambda _: np.random.choice(actions)
-            self.rollout_policy = self.action_sampler
+            last_action = self.parent_action.index if self.parent_action is not None else 0
+            self.rollout_policy = make_rollout_policy(rollout_policy, env, last_action=last_action)
         else:
             self.discrete_actions = False
             self.n_children = 0
@@ -199,7 +202,7 @@ class State(object):
 class OL_MCTS(object):
     ''' MCTS object '''
     def __init__(self, root, root_index, na, gamma, model=None, variance=False, depth_based_bias=False,
-                 sampler='uniform', alpha=0.6, epsilon=0.):
+                 sampler='uniform', alpha=0.6, epsilon=0., rollout_policy='uniform'):
         self.root = root
         self.root_index = root_index
         self.na = na
@@ -209,13 +212,14 @@ class OL_MCTS(object):
         self.sampler = sampler
         self.alpha = alpha
         self.epsilon = epsilon
+        self.rollout_policy = rollout_policy
 
     def create_root(self, env, budget):
         if self.root is None:
             signature = env.get_signature()
             self.root_signature = signature
             self.root = State(parent_action=None, na=self.na, env=env, root=True, budget=budget, sampler=self.sampler,
-                              epsilon=self.epsilon)
+                              epsilon=self.epsilon, rollout_policy=self.rollout_policy)
         else:
             raise (NotImplementedError("Need to reset the tree"))
 
@@ -260,7 +264,8 @@ class OL_MCTS(object):
                     rollout_depth = max_depth if fixed_depth else max_depth - st
                     if rollout_depth >= 0:
                         state, budget = action.add_child_state(mcts_env,  budget, rollout_depth, depth=st,
-                                                               sampler=self.sampler, epsilon=self.epsilon)  # expand
+                                                               sampler=self.sampler, epsilon=self.epsilon,
+                                                               rollout_policy=self.rollout_policy)  # expand
                     break
             # if st == max_depth:
             #     break

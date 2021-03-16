@@ -18,7 +18,7 @@ from agent import agent
 colors = ['r', 'b', 'g', 'orange', 'c', 'k', 'purple', 'y']
 markers = ['o', 's', 'v', 'D', 'x', '*', '|', '+', '^', '2', '1', '3', '4']
 # budgets = [ 1000, 1500, 2000, 3000] #100, 200, 500, 800,
-budgets = [100, 200, 400, 600, 800, 1000, 1200, 1500]
+budgets = [100, 200, 400, 800, 1200, 1600, 2000, 3000]
 
 # budgets = [ 3000]
 
@@ -85,7 +85,7 @@ if __name__ == '__main__':
         out_dir = "logs/" + args.game
         if args.game in ['RiverSwim-continuous', 'RiverSwim']:
             out_dir += "/" + "fail_" + str(args.fail_prob)
-        out_dir += "/" + alg + str(budget) + '/' + time_str + '/'
+        out_dir += "/" + alg + str(args.search_depth) + '/' + str(budget) + '/' + time_str + '/'
         if not os.path.exists(out_dir):
             os.makedirs(out_dir)
 
@@ -135,7 +135,8 @@ if __name__ == '__main__':
                                                   fixed_search_depth=args.fixed_search_depth,
                                                   search_depth=args.search_depth,
                                                   action_sampler=args.action_sampler,
-                                                  epsilon=args.epsilon
+                                                  epsilon=args.epsilon,
+                                                  rollout_policy=args.rollout_policy
                                                   )
 
         total_rewards = offline_scores[0][0]

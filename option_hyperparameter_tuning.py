@@ -102,7 +102,8 @@ if __name__ == '__main__':
             'search_depth': args.search_depth,
             'action_sampler': args.action_sampler,
             'on_visits': args.on_visits,
-            'epsilon': args.epsilon
+            'epsilon': args.epsilon,
+            "rollout_policy": args.rollout_policy
     }
 
     # common params

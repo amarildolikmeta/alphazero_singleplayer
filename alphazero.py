@@ -143,7 +143,8 @@ if __name__ == '__main__':
                                                       fixed_search_depth=args.fixed_search_depth,
                                                       search_depth=args.search_depth,
                                                       action_sampler=args.action_sampler,
-                                                      epsilon=args.epsilon)
+                                                      epsilon=args.epsilon,
+                                                      rollout_policy=args.rollout_policy)
 
             total_rewards = offline_scores[0][0]
             undiscounted_returns = offline_scores[0][1]
