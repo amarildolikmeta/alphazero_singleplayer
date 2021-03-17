@@ -102,7 +102,10 @@ if __name__ == '__main__':
             'search_depth': args.search_depth,
             'action_sampler': args.action_sampler,
             'epsilon': args.epsilon,
-            "rollout_policy": args.rollout_policy
+            "rollout_policy": args.rollout_policy,
+            "ql": args.ql,
+            "alpha_lr": args.alpha_lr,
+            "beta_lr": args.beta_lr
     }
 
     # If a DB is available allocate accordingly the Trials object

@@ -144,7 +144,10 @@ if __name__ == '__main__':
                                                       search_depth=args.search_depth,
                                                       action_sampler=args.action_sampler,
                                                       epsilon=args.epsilon,
-                                                      rollout_policy=args.rollout_policy)
+                                                      rollout_policy=args.rollout_policy,
+                                                      ql=args.ql,
+                                                      alpha_lr=args.alpha_lr,
+                                                      beta_lr=args.beta_lr)
 
             total_rewards = offline_scores[0][0]
             undiscounted_returns = offline_scores[0][1]

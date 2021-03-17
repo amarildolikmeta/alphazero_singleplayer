@@ -24,7 +24,7 @@ class Action(object):
         self.W = 0.0
         self.M2 = 0.0
         self.n = 0
-        self.Q = 0
+        self.Q = -np.inf
         self.sigma = np.inf
         self.rewards = []
         self.child_state = None
@@ -47,9 +47,25 @@ class Action(object):
 
         return self.child_state, self.child_state.remaining_budget
 
-    def update(self, R):
-        self.update_aggregate(R)
-        self.finalize_aggregate()
+    def update(self, R, ql=False, alpha=0.1, gamma=1., beta=2):
+
+        if ql:
+            lr = 1 / (beta + (self.n + 1) ** alpha)
+            if self.n == 0:
+                self.Q = gamma * self.child_state.V + R
+            else:
+                no_children = True
+                for a in self.child_state.child_actions:
+                    no_children = no_children and (a.child_state is None)
+                if no_children:
+                    opt_future = self.child_state.V
+                else:
+                    opt_future = np.max([a.Q for a in self.child_state.child_actions])
+                self.Q = self.Q + lr * (R + gamma * opt_future - self.Q)
+            self.n += 1
+        else:
+            self.update_aggregate(R)
+            self.finalize_aggregate()
 
     def update_aggregate(self, new_sample):
         self.n += 1
@@ -202,7 +218,8 @@ class State(object):
 class OL_MCTS(object):
     ''' MCTS object '''
     def __init__(self, root, root_index, na, gamma, model=None, variance=False, depth_based_bias=False,
-                 sampler='uniform', alpha=0.6, epsilon=0., rollout_policy='uniform'):
+                 sampler='uniform', alpha=0.6, epsilon=0., rollout_policy='uniform', ql=False, alpha_lr=0.2,
+                 beta_lr=1.):
         self.root = root
         self.root_index = root_index
         self.na = na
@@ -213,6 +230,9 @@ class OL_MCTS(object):
         self.alpha = alpha
         self.epsilon = epsilon
         self.rollout_policy = rollout_policy
+        self.ql = ql
+        self.alpha_lr = alpha_lr
+        self.beta_lr = beta_lr
 
     def create_root(self, env, budget):
         if self.root is None:
@@ -274,13 +294,13 @@ class OL_MCTS(object):
             R = state.V
             state.update()
             while state.parent_action is not None:  # loop back-up until root is reached
-                if not terminal:
+                if not terminal and not self.ql:
                     R = state.reward + self.gamma * R
                 else:
                     R = state.reward
                     terminal = False
                 action = state.parent_action
-                action.update(R)
+                action.update(R, ql=self.ql, alpha=self.alpha_lr, beta=self.beta_lr, gamma=self.gamma)
                 state = action.parent_state
                 state.update()
 

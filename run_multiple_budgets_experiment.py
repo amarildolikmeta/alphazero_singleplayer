@@ -101,7 +101,13 @@ if __name__ == '__main__':
         out_dir = "logs/" + args.game
         if args.game in ['RiverSwim-continuous', 'RiverSwim']:
             out_dir += "/" + "fail_" + str(args.fail_prob)
-        out_dir += "/" + alg + str(args.search_depth) + '/' + str(budget) + '/' + time_str + '/'
+        out_dir += "/" + alg
+        if args.ql:
+            out_dir += "/ql"
+        if args.game in ['TradingSim']:
+            out_dir += "/" + args.rollout_policy
+        out_dir += "/" + str(args.search_depth) + '/' + str(budget) + '/' + time_str + '/'
+
         if not os.path.exists(out_dir):
             os.makedirs(out_dir)
 
@@ -152,7 +158,10 @@ if __name__ == '__main__':
                                                   search_depth=args.search_depth,
                                                   action_sampler=args.action_sampler,
                                                   epsilon=args.epsilon,
-                                                  rollout_policy=args.rollout_policy
+                                                  rollout_policy=args.rollout_policy,
+                                                  ql=args.ql,
+                                                  alpha_lr=args.alpha_lr,
+                                                  beta_lr=args.beta_lr
                                                   )
 
         total_rewards = offline_scores[0][0]

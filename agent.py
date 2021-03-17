@@ -26,7 +26,8 @@ def agent(game, n_ep, n_mcts, max_ep_len, lr, c, gamma, data_size, batch_size, t
           particles=0, show_plots=False, n_workers=1, use_sampler=False, budget=np.inf, unbiased=False, biased=False,
           max_workers=100, variance=False, depth_based_bias=False, scheduler_params=None, out_dir=None,
           render=False, second_version=False, third_version=False, model_based=False, on_visits=False,
-          fixed_search_depth=False, search_depth=30, action_sampler='uniform', epsilon=0.2, rollout_policy='uniform'):
+          fixed_search_depth=False, search_depth=30, action_sampler='uniform', epsilon=0.2, rollout_policy='uniform',
+          ql=False, alpha_lr=0.2, beta_lr=1.):
     visualizer = None
 
     # if particles:
@@ -66,7 +67,7 @@ def agent(game, n_ep, n_mcts, max_ep_len, lr, c, gamma, data_size, batch_size, t
                       "second_version": second_version, 'third_version': third_version,
                       "model_based": model_based, 'on_visits': on_visits, 'fixed_search_depth': fixed_search_depth,
                       'search_depth': search_depth, 'action_sampler': action_sampler, "epsilon": epsilon,
-                      "rollout_policy": rollout_policy
+                      "rollout_policy": rollout_policy, "ql": ql, "alpha_lr": alpha_lr, "beta_lr": beta_lr
                       }
     if out_dir is not None:
         if not os.path.exists(out_dir):
@@ -154,6 +155,9 @@ def agent(game, n_ep, n_mcts, max_ep_len, lr, c, gamma, data_size, batch_size, t
                 mcts_params['sampler'] = action_sampler
                 mcts_params['epsilon'] = epsilon
                 mcts_params['rollout_policy'] = rollout_policy
+                mcts_params['ql'] = ql
+                mcts_params['alpha_lr'] = alpha_lr
+                mcts_params['beta_lr'] = beta_lr
                 mcts_maker = OL_MCTS
 
         elif stochastic:
@@ -162,6 +166,9 @@ def agent(game, n_ep, n_mcts, max_ep_len, lr, c, gamma, data_size, batch_size, t
             mcts_params['sampler'] = action_sampler
             mcts_params['epsilon'] = epsilon
             mcts_params['rollout_policy'] = rollout_policy
+            # mcts_params['ql'] = ql
+            # mcts_params['alpha_lr'] = alpha_lr
+            # mcts_params['beta_lr'] = beta_lr
             mcts_maker = MCTSStochastic
         else:
             mcts_maker = MCTS

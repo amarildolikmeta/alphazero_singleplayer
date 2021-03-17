@@ -191,6 +191,11 @@ def setup_parser():
                         choices=['uniform', 'distance'])
     parser.add_argument('--rollout_policy', type=str, default='uniform', help='rollout policy used in trading',
                         choices=['uniform', 'fixed_action', 'zero'])
+
+    # QL parameters
+    parser.add_argument('--ql', action='store_true', help='use QL update')
+    parser.add_argument('--alpha_lr', type=float, default=0.2, help='lr parameter for QL update')
+    parser.add_argument('--beta_lr', type=float, default=1, help='lr parameter for QL update')
     args = parser.parse_args()
     # global epsilon
     # epsilon = args.epsilon
