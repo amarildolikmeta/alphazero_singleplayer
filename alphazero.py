@@ -96,7 +96,14 @@ if __name__ == '__main__':
             out_dir = "logs/" + args.game
             if args.game == 'RiverSwim-continuous':
                 out_dir += "/" + "fail_" + str(args.fail_prob)
-            out_dir += "/" + alg + time_str + '/'
+            out_dir += "/" + alg
+            if args.ql:
+                out_dir += "/ql"
+            if args.game in ['TradingSim']:
+                out_dir += "/" + args.rollout_policy
+                out_dir += "/" + str(args.max_ep_len)
+                out_dir += "/" + str(args.search_depth)
+            out_dir += '/' + time_str + '/'
             if not os.path.exists(out_dir):
                 os.makedirs(out_dir)
             # Run the algorithm

@@ -106,6 +106,7 @@ if __name__ == '__main__':
             out_dir += "/ql"
         if args.game in ['TradingSim']:
             out_dir += "/" + args.rollout_policy
+            out_dir += "/" + str(args.max_ep_len)
         out_dir += "/" + str(args.search_depth) + '/' + str(budget) + '/' + time_str + '/'
 
         if not os.path.exists(out_dir):
