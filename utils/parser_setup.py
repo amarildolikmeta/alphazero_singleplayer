@@ -170,6 +170,7 @@ def setup_parser():
     parser.add_argument('--data_name', type=str, default='SP.csv', help='Name of the data file')
     parser.add_argument('--fixed_search_depth', action='store_true', help='Use a fixed depth for planning')
     parser.add_argument('--search_depth', type=int, default='30', help='Search depth (used if fixed search depth)')
+    parser.add_argument('--rollout_depth', type=int, default='-1', help='Rollout depth (used if fixed search depth)')
     parser.add_argument('--action_sampler', type=str, default='uniform', help='Action sampler for DPW',
                         choices=['uniform', 'delta_hedging', 'delta_hedging_g'])
     parser.add_argument('--epsilon', type=float, default=0.1, help='Interval around delta_hedging action sampler')

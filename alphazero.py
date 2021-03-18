@@ -154,7 +154,8 @@ if __name__ == '__main__':
                                                       rollout_policy=args.rollout_policy,
                                                       ql=args.ql,
                                                       alpha_lr=args.alpha_lr,
-                                                      beta_lr=args.beta_lr)
+                                                      beta_lr=args.beta_lr,
+                                                      rollout_depth=args.rollout_depth)
 
             total_rewards = offline_scores[0][0]
             undiscounted_returns = offline_scores[0][1]

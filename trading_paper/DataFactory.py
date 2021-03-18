@@ -28,9 +28,10 @@ class DataFactory:
         # DataFactory.next_returns = next_returns
         # DataFactory.prices = prices
         # DataFactory.price = price
+        test_size = args.rollout_depth if args.rollout_depth > args.search_depth else args.search_depth
         DataFactory.dataset = read_data_forex(
             dataset=args.dataset, start_date=args.start_date, end_date=args.end_date, date_column='referenceDate',
-            target_column='Price', window=args.time_lag, test_size=args.search_depth,
+            target_column='Price', window=args.time_lag, test_size=test_size,
             date_format=args.date_format)
 
     @staticmethod

@@ -63,7 +63,7 @@ class Wrapper(object):
         max_depth = float(width)
         return (1 - 5 / max_depth) ** (x)
 
-    def pi_wrapper(self, s, current_depth, max_depth):
+    def pi_wrapper(self, s, current_depth, max_depth, rollout_depth=-1):
         # Compute the reduced budget as function of the search root depth
         if self.scheduler_params:
             l = self.schedule(current_depth,
@@ -75,7 +75,7 @@ class Wrapper(object):
             # print("\nDepth: {}\nBudget: {}".format(current_depth, self.scheduler_budget))
 
         if self.mcts_only:
-            self.search(self.n_mcts, self.c_dpw, self.mcts_env, max_depth)
+            self.search(self.n_mcts, self.c_dpw, self.mcts_env, max_depth, rollout_depth=rollout_depth)
             state, pi, V = self.return_results(self.temp, on_visits=self.on_visits)  # TODO put 0 if the network is enabled
             self.curr_probs.append(pi)
             if self.na != np.inf:
@@ -162,13 +162,14 @@ class Wrapper(object):
     def step(self, a):
         return self.get_env().step(a)
 
-    def search(self, n_mcts, c_dpw, mcts_env, max_depth=200):
+    def search(self, n_mcts, c_dpw, mcts_env, max_depth=200, rollout_depth=-1):
         self.get_mcts().search(n_mcts=n_mcts,
                                c=c_dpw,
                                Env=self.get_env(),
                                mcts_env=mcts_env,
                                max_depth=max_depth,
-                               budget=min(self.budget, self.scheduler_budget))
+                               budget=min(self.budget, self.scheduler_budget),
+                               rollout_depth=rollout_depth)
         # self.get_mcts().visualize()
 
     def return_results(self, temp, on_visits=False):

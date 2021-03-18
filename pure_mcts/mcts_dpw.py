@@ -136,7 +136,7 @@ class MCTSStochastic(MCTS):
         self.epsilon = epsilon
         self.rollout_policy = rollout_policy
 
-    def search(self, n_mcts, c, Env, mcts_env, budget, max_depth=200):
+    def search(self, n_mcts, c, Env, mcts_env, budget, max_depth=200, rollout_depth=-1):
         ''' Perform the MCTS search from the root '''
         is_atari = is_atari_game(Env)
         if is_atari:

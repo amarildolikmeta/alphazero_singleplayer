@@ -18,19 +18,20 @@ def sample(env, action, budget):
 class Action(object):
     """ Action object """
 
-    def __init__(self, index, parent_state):
+    def __init__(self, index, parent_state, ql=False):
         self.index = index
         self.parent_state = parent_state
         self.W = 0.0
         self.M2 = 0.0
         self.n = 0
-        self.Q = -np.inf
+        self.ql = ql
+        self.Q = -np.inf if self.ql else 0
         self.sigma = np.inf
         self.rewards = []
         self.child_state = None
 
     def add_child_state(self, env, budget,  max_depth=200, depth=0, sampler='uniform', epsilon=0.,
-                        rollout_policy='uniform'):
+                        rollout_policy='uniform', ql=False):
         reward, terminal, budget = sample(env, self.index,  budget)
         self.child_state = State(parent_action=self,
                                  na=self.parent_state.na,
@@ -43,14 +44,15 @@ class Action(object):
                                  depth=depth,
                                  sampler=sampler,
                                  epsilon=epsilon,
-                                 rollout_policy=rollout_policy)
+                                 rollout_policy=rollout_policy,
+                                 ql=ql)
 
         return self.child_state, self.child_state.remaining_budget
 
     def update(self, R, ql=False, alpha=0.1, gamma=1., beta=2):
 
         if ql:
-            lr = 1 / (beta + (self.n + 1) ** alpha)
+            lr = 1 / (beta + (self.n) ** alpha)
             if self.n == 0:
                 self.Q = gamma * self.child_state.V + R
             else:
@@ -85,7 +87,7 @@ class State(object):
     """ State object """
 
     def __init__(self, parent_action, na, env, budget,  root=False, max_depth=200, reward=0, terminal=False, depth=0,
-                 sampler='uniform', epsilon=0., rollout_policy='uniform'):
+                 sampler='uniform', epsilon=0., rollout_policy='uniform', ql=False):
 
         """ Initialize a new state """
         self.parent_action = parent_action
@@ -99,10 +101,10 @@ class State(object):
         self.n = 0
         self.child_actions = []
         self.epsilon = epsilon
-
+        self.ql = ql
         if na != np.inf:
             self.discrete_actions = True
-            self.child_actions = [Action(a, parent_state=self) for a in range(na)]
+            self.child_actions = [Action(a, parent_state=self, ql=ql) for a in range(na)]
             self.n_children = na
             actions = np.arange(na, dtype=int)
             self.action_sampler = lambda _: np.random.choice(actions)
@@ -144,7 +146,7 @@ class State(object):
             if a == action.index:
                 return action
 
-        child_action = Action(a, parent_state=self)
+        child_action = Action(a, parent_state=self, ql=self.ql)
         self.child_actions.append(child_action)
         self.n_children += 1
         return child_action
@@ -195,7 +197,7 @@ class State(object):
     @staticmethod
     def random_rollout(sampler, env, budget, max_depth=200, terminal=False):
         """Rollout from the current state following a random policy up to hitting a terminal state"""
-        if terminal :
+        if terminal:
             return 0, budget
 
         done = False
@@ -239,14 +241,14 @@ class OL_MCTS(object):
             signature = env.get_signature()
             self.root_signature = signature
             self.root = State(parent_action=None, na=self.na, env=env, root=True, budget=budget, sampler=self.sampler,
-                              epsilon=self.epsilon, rollout_policy=self.rollout_policy)
+                              epsilon=self.epsilon, rollout_policy=self.rollout_policy, ql=self.ql)
         else:
             raise (NotImplementedError("Need to reset the tree"))
 
     def get_actions(self):
         return [a.index for a in self.root.child_actions]
 
-    def search(self, n_mcts, c, Env, mcts_env, budget, max_depth=200, fixed_depth=False):
+    def search(self, n_mcts, c, Env, mcts_env, budget, max_depth=200, fixed_depth=False, rollout_depth=-1):
         """ Perform the MCTS search from the root """
         mcts_env = copy.deepcopy(Env)
         if hasattr(mcts_env,  'set_search'):
@@ -281,11 +283,16 @@ class OL_MCTS(object):
                     if terminal:
                         break
                 else:
-                    rollout_depth = max_depth if fixed_depth else max_depth - st
-                    if rollout_depth >= 0:
-                        state, budget = action.add_child_state(mcts_env,  budget, rollout_depth, depth=st,
+                    r_depth = max_depth if fixed_depth else max_depth - st
+                    if r_depth >= 0:
+                        r_depth = max(rollout_depth - st, r_depth)
+                        state, budget = action.add_child_state(mcts_env,  budget, r_depth, depth=st,
                                                                sampler=self.sampler, epsilon=self.epsilon,
-                                                               rollout_policy=self.rollout_policy)  # expand
+                                                               rollout_policy=self.rollout_policy,
+                                                               ql=self.ql)  # expand
+                    else:
+
+                        state.V, budget = state.evaluate(mcts_env, budget, max_depth, terminal)
                     break
             # if st == max_depth:
             #     break

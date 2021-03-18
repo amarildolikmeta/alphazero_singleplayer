@@ -50,7 +50,7 @@ class RaceWrapper(Wrapper):
 
         self._current_agent = self.get_env().get_next_agent()
 
-    def pi_wrapper(self, s, current_depth, max_depth):
+    def pi_wrapper(self, s, current_depth, max_depth, rollout_depth=-1):
         # Compute the reduced budget as function of the search root depth
         if self.scheduler_params:
             l = self.schedule(current_depth,
