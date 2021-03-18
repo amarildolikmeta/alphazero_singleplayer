@@ -110,7 +110,7 @@ class Trade(gym.Env):
 
         s = np.exp(m_hat + np.sqrt(v_hat) * bm)
         s_ret = s-1
-        self.ret_window = np.append(self.ret_window[1:],s_ret.tolist())
+        self.ret_window = np.append(self.ret_window[1:], s_ret.tolist())
         return s_ret
 
     def vasicek(self):

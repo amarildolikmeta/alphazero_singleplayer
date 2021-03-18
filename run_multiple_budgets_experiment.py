@@ -18,8 +18,21 @@ from agent import agent
 colors = ['r', 'b', 'g', 'orange', 'c', 'k', 'purple', 'y']
 markers = ['o', 's', 'v', 'D', 'x', '*', '|', '+', '^', '2', '1', '3', '4']
 # budgets = [ 1000, 1500, 2000, 3000] #100, 200, 500, 800,
-budgets = [100, 200, 400, 600, 800, 1000, 1200, 1500]
+# budgets = [ 1000, 1500, 2000, 3000] #100, 200, 500, 800,
+#budgets = [2000, 4000, 8000, 10000, 12000]
+#budgets = [1200, 2000, 4000, 6000, 10000, 15000]
+#budgets = [500, 1000, 2000, 4000, 8000, 12000]
+#budgets = [1000, 2000, 4000, 8000, 12000, 15000]
+#budgets = [1000, 2000, 4000, 8000, 15000, 20000]
+#budgets = [30000, 50000]
+budgets = [100, 200, 400, 800, 1200, 1600, 2000, 3000]
 
+depth_to_budgets = {
+    2: [100, 200, 400, 800, 1200, 1600, 2000, 3000],
+    3: [500, 1000, 2000, 4000, 8000, 12000],
+    5: [1000, 2000, 4000, 8000, 12000, 15000],
+    10: [1000, 2000, 5000, 10000, 20000, 40000]
+}
 # budgets = [ 3000]
 
 if __name__ == '__main__':
@@ -67,6 +80,9 @@ if __name__ == '__main__':
     else:
         agent_name += "alphazero"
 
+    if args.game in ['TradingSim']:
+        budgets = depth_to_budgets[args.search_depth]
+
     for budget in budgets:
         # If required, prepare the budget scheduler parameters
         scheduler_params = None
@@ -85,7 +101,14 @@ if __name__ == '__main__':
         out_dir = "logs/" + args.game
         if args.game in ['RiverSwim-continuous', 'RiverSwim']:
             out_dir += "/" + "fail_" + str(args.fail_prob)
-        out_dir += "/" + alg + str(budget) + '/' + time_str + '/'
+        out_dir += "/" + alg
+        if args.ql:
+            out_dir += "/ql"
+        if args.game in ['TradingSim']:
+            out_dir += "/" + args.rollout_policy
+            out_dir += "/" + str(args.max_ep_len)
+        out_dir += "/" + str(args.search_depth) + '/' + str(budget) + '/' + time_str + '/'
+
         if not os.path.exists(out_dir):
             os.makedirs(out_dir)
 
@@ -135,7 +158,11 @@ if __name__ == '__main__':
                                                   fixed_search_depth=args.fixed_search_depth,
                                                   search_depth=args.search_depth,
                                                   action_sampler=args.action_sampler,
-                                                  epsilon=args.epsilon
+                                                  epsilon=args.epsilon,
+                                                  rollout_policy=args.rollout_policy,
+                                                  ql=args.ql,
+                                                  alpha_lr=args.alpha_lr,
+                                                  beta_lr=args.beta_lr
                                                   )
 
         total_rewards = offline_scores[0][0]

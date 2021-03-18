@@ -96,7 +96,14 @@ if __name__ == '__main__':
             out_dir = "logs/" + args.game
             if args.game == 'RiverSwim-continuous':
                 out_dir += "/" + "fail_" + str(args.fail_prob)
-            out_dir += "/" + alg + time_str + '/'
+            out_dir += "/" + alg
+            if args.ql:
+                out_dir += "/ql"
+            if args.game in ['TradingSim']:
+                out_dir += "/" + args.rollout_policy
+                out_dir += "/" + str(args.max_ep_len)
+                out_dir += "/" + str(args.search_depth)
+            out_dir += '/' + time_str + '/'
             if not os.path.exists(out_dir):
                 os.makedirs(out_dir)
             # Run the algorithm
@@ -143,7 +150,11 @@ if __name__ == '__main__':
                                                       fixed_search_depth=args.fixed_search_depth,
                                                       search_depth=args.search_depth,
                                                       action_sampler=args.action_sampler,
-                                                      epsilon=args.epsilon)
+                                                      epsilon=args.epsilon,
+                                                      rollout_policy=args.rollout_policy,
+                                                      ql=args.ql,
+                                                      alpha_lr=args.alpha_lr,
+                                                      beta_lr=args.beta_lr)
 
             total_rewards = offline_scores[0][0]
             undiscounted_returns = offline_scores[0][1]
