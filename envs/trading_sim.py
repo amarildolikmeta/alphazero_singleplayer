@@ -266,11 +266,13 @@ class TradeSim(Trade):
 
 
     def step(self, action):
-        if self.model_name == 'knn' and self.planning_frequency > 1:
+        if self.during_search and self.model_name == 'knn' and self.planning_frequency > 1:
             reward = 0
             for i in range(self.planning_frequency):
                 state, r, terminal, info = super(TradeSim, self).step(action)
                 reward += r
+                if terminal:
+                    break
         else:
             state, reward, terminal, info = super(TradeSim, self).step(action)
 

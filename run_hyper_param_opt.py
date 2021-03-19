@@ -126,10 +126,14 @@ if __name__ == '__main__':
             parameter_space["alpha"] = hp.hp.quniform('alpha', args.min_alpha_hp, 0.99, 0.01)
     old = [{'alpha': 0.49, 'c': 1.6, 'temp': 0.05}, {'alpha': 0.99, 'c': 0.5, 'temp': 0.15}]
 
-    if args.game=='Optionsim':
+    if args.game == 'Optionsim':
         parameter_space = {
             "c": hp.hp.quniform('c', 2.2, 3, 0.1),
             "alpha": hp.hp.quniform('alpha', 0.7, 0.9, 0.1)}
+    if args.game == 'TradingSim':
+        parameter_space = {
+            "c": hp.hp.quniform('c', 1e-5, 1e-3, 1e-5),
+            "alpha_lr": hp.hp.quniform('alpha', 0.05, 1., 0.05)}
 
     best = hp.fmin(fn=partial(objective, keywords=keys), algo=hp.tpe.suggest, max_evals=args.opt_iters, space=parameter_space,
                    trials=trials) #, points_to_evaluate=old

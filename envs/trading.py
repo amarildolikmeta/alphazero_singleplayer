@@ -158,7 +158,9 @@ class Trade(gym.Env):
         else:
             terminal = False
         if self.log_actions:
-            return self.get_state(), reward, terminal, {'save_path': self.file_name, 'initial_price': self.initial_price, 'date': self.current_datetime}
+            return self.get_state(), reward, terminal, {'save_path': self.file_name,
+                                                        'initial_price': self.initial_price,
+                                                        'date': self.current_datetime}
         else:
             return self.get_state(), reward, terminal, {}
 
