@@ -29,8 +29,8 @@ budgets = [100, 200, 400, 800, 1200, 1600, 2000, 3000]
 
 depth_to_budgets = {
     2: [100, 200, 400, 800, 1200, 1600, 2000, 3000],
-    3: [1000, 2000, 4000, 8000, 12000, 15000],
-    5: [2000, 4000, 8000, 12000, 15000, 20000],
+    3: [20000, 30000], #[1000, 2000, 4000, 8000, 12000, 15000],
+    5: [30000, 50000], #[2000, 4000, 8000, 12000, 15000, 20000],
     10: [2000, 5000, 10000, 20000, 40000]
 }
 # budgets = [ 3000]
@@ -108,7 +108,10 @@ if __name__ == '__main__':
             out_dir += "/" + args.rollout_policy
             out_dir += "/" + str(args.max_ep_len)
             out_dir += "/" + str(args.search_depth)
-            out_dir += "/" + str(args.planning_frequency)
+            if args.planning_frequency > 1:
+                out_dir += "/" + str(args.planning_frequency)
+            elif args.rollout_depth > - 1:
+                out_dir += "/" + str(args.rollout_depth)
         out_dir += '/' + str(budget) + '/' + time_str + '/'
 
         if not os.path.exists(out_dir):
