@@ -8,8 +8,10 @@ import time
 results = []
 base_dir = ''
 
+
 def my_product(inp):
     return (dict(zip(inp.keys(), values)) for values in product(*inp.values()))
+
 
 def objective(keywords, params):
 
