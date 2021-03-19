@@ -103,6 +103,7 @@ if __name__ == '__main__':
                 out_dir += "/" + args.rollout_policy
                 out_dir += "/" + str(args.max_ep_len)
                 out_dir += "/" + str(args.search_depth)
+                out_dir += "/" + str(args.planning_frequency)
             out_dir += '/' + time_str + '/'
             if not os.path.exists(out_dir):
                 os.makedirs(out_dir)

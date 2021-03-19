@@ -23,7 +23,7 @@ class TradeSim(Trade):
                  model_path='models/', model_name='vasicek', start_date='01/03/2017', end_date='10/07/2018',
                  data_name='SP.csv', cal_freq=1, date_format='%d/%m/%Y %H:%M', distance='minkowski', n_neighbors=100,
                  starting_opt_date='2019-01-01 00:01', ending_opt_date='2019-12-31 23:59', subsampling=5,
-                 sampler='uniform', rollout_depth=3):
+                 sampler='uniform', rollout_depth=3, planning_frequency=1):
         super(TradeSim, self).__init__(fees, time_lag, horizon, log_actions, save_dir, process=model_name)
 
         self.cal_freq = cal_freq
@@ -44,6 +44,7 @@ class TradeSim(Trade):
         self.subsampling = subsampling
         self.sampler = sampler
         self.rollout_depth = rollout_depth
+        self.planning_frequency = planning_frequency
 
     def date_parser(self, x):
             return pd.to_datetime(x, format=self.date_format)
@@ -265,7 +266,12 @@ class TradeSim(Trade):
 
 
     def step(self, action):
-        state, reward, terminal, info = super(TradeSim, self).step(action)
+        if self.model_name == 'knn' and self.planning_frequency > 1:
+            reward = 0
+            state, r, terminal, info = super(TradeSim, self).step(action)
+            reward += r
+        else:
+            state, reward, terminal, info = super(TradeSim, self).step(action)
 
         if not self.during_search and self._t % self.cal_freq == 0 and not self.model_name == 'knn':
             self.update()

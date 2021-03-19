@@ -17,6 +17,10 @@ def parse_game_params(args):
             game_params["n_neighbors"] = args.n_neighbors
             game_params["sampler"] = args.trajectory_sampler
             game_params["rollout_depth"] = max(args.search_depth, args.rollout_depth)
+            game_params["planning_frequency"] = args.planning_frequency
+            if args.planning_frequency > 1:
+                args.rollout_depth = -1
+                game_params["rollout_depth"] = args.search_depth * args.planning_frequency
             DataFactory.getDataset(args)
         game_params['fees'] = args.fees
         game_params["log_actions"] = args.log_actions
@@ -192,6 +196,7 @@ def setup_parser():
                         choices=['uniform', 'distance'])
     parser.add_argument('--rollout_policy', type=str, default='uniform', help='rollout policy used in trading',
                         choices=['uniform', 'fixed_action', 'zero'])
+    parser.add_argument('--planning_frequency', type=int, default=1, help="Frequency of planning decisions")
 
     # QL parameters
     parser.add_argument('--ql', action='store_true', help='use QL update')
