@@ -38,11 +38,11 @@ def get_vol(sigma, params):
     to_minimize = (call_price - ct)**2
     return to_minimize
 
-expiry = date_parser('05/03/2021 20:30')
-K = 3900
-
-underlying = pd.read_csv('ESH1.csv' , parse_dates=['Dates'], date_parser=date_parser)
-option_price = pd.read_csv('SPXC'+str(K)+'.csv', parse_dates=['Dates'], date_parser=date_parser)
+expiry = date_parser('18/03/2021 16:00')
+K = 87
+instrument = 'SX7E'
+underlying = pd.read_csv(instrument + '.csv' , parse_dates=['Dates'], date_parser=date_parser)
+option_price = pd.read_csv(instrument+ '_' +str(K)+'.csv', parse_dates=['Dates'], date_parser=date_parser)
 
 r = 0.
 vol = [0.07]
@@ -56,7 +56,7 @@ for t in range(0, len(underlying_mod)):
     uprice = underlying_mod['Open'][t]
 
     params={'call_price': call_price, 'ttm': ttm[t], 'uprice':uprice, 'K':K, 'r':r}
-    res2 = optimize.minimize_scalar(get_vol, args=params, bounds=(0.009,0.7), method='bounded')
+    res2 = optimize.minimize_scalar(get_vol, args=params, bounds=(0.009,3), method='bounded')
     vol += [res2.x]
     delta += [get_BS(res2.x, params)]
 
@@ -64,4 +64,5 @@ option_price['IMV'] = vol[1:]
 option_price['TTM'] = ttm
 option_price['delta'] = delta
 option_price['uprice'] = underlying_mod['Open']
-option_price.to_csv('SPXC'+str(K)+'vol.csv')
+option_price['K'] = np.ones(option_price.shape[0])*K
+option_price.to_csv(instrument+str(K)+'vol.csv')

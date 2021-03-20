@@ -16,7 +16,9 @@ def generate_hedging_sim(**game_params):
 class Optionsim(OptionHedging):
 
     def __init__(self, data_name='SPXC3800vol.csv', reward_type='abs', risk_aversion=5, horizon=210, fees=0., state_type='accounting', ppd=7, save_dir='',
-                 log_actions=True, time_lag=0, date_format="%d/%m/%Y %H:%M"):
+                 log_actions=True, time_lag=0, date_format = "%Y-%m-%d %H:%M"):
+        # date_format = "%d/%m/%Y %H:%M"
+        # date_format = "%Y-%m-%d %H:%M"
         super(Optionsim, self).__init__( reward_type, risk_aversion, horizon, fees, state_type, ppd, save_dir, log_actions)
 
         self.date_format = date_format
