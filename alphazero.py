@@ -96,6 +96,9 @@ if __name__ == '__main__':
             out_dir = "logs/" + args.game
             if args.game == 'RiverSwim-continuous':
                 out_dir += "/" + "fail_" + str(args.fail_prob)
+
+            if args.game in ['TradingSim']:
+                out_dir += "/" + "fees_" + str(args.fees)
             out_dir += "/" + alg
             if args.ql:
                 out_dir += "/ql"
