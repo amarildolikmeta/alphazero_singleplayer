@@ -212,6 +212,7 @@ class TradeSim(Trade):
                                               self.ending_opt_date - pd.Timedelta(minutes=self.horizon),
                                               n=1).to_pydatetime()[0]
             self.start_opt = pd.to_datetime(pd.to_datetime(self.start_opt).date())
+            self.start_opt = self.start_opt + pd.Timedelta(hours=10)
             self.ret_window, self.start_opt = DataFactory.get_returns(self.start_opt)
             self.rates, self.start_opt = DataFactory.get_prices(self.start_opt)
             self.initial_price = self.rates
