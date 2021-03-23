@@ -292,7 +292,7 @@ class OL_MCTS(object):
                                                                ql=self.ql)  # expand
                     else:
                         if rollout_depth > max_depth:
-                            state.V, budget = state.evaluate(mcts_env, budget, max_depth, terminal)
+                            state.V, budget = state.evaluate(mcts_env, budget, rollout_depth-max_depth, terminal)
                     break
             # if st == max_depth:
             #     break

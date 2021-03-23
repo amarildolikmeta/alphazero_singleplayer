@@ -106,7 +106,10 @@ if __name__ == '__main__':
                 out_dir += "/" + args.rollout_policy
                 out_dir += "/" + str(args.max_ep_len)
                 out_dir += "/" + str(args.search_depth)
-                out_dir += "/" + str(args.planning_frequency)
+                if args.planning_frequency > 1:
+                    out_dir += "/freq_" + str(args.planning_frequency)
+                elif args.rollout_depth > - 1:
+                    out_dir += "/r_depth_" + str(args.rollout_depth)
             out_dir += '/' + time_str + '/'
             if not os.path.exists(out_dir):
                 os.makedirs(out_dir)
