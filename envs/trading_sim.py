@@ -23,7 +23,7 @@ class TradeSim(Trade):
                  model_path='models/', model_name='vasicek', start_date='01/03/2017', end_date='10/07/2018',
                  data_name='SP.csv', cal_freq=1, date_format='%d/%m/%Y %H:%M', distance='minkowski', n_neighbors=100,
                  starting_opt_date='2019-01-01 00:01', ending_opt_date='2019-12-31 23:59', subsampling=5,
-                 sampler='uniform', rollout_depth=3, planning_frequency=1):
+                 sampler='uniform', rollout_depth=3, planning_frequency=1, hourly=False):
         super(TradeSim, self).__init__(fees, time_lag, horizon, log_actions, save_dir, process=model_name)
 
         self.cal_freq = cal_freq
@@ -45,6 +45,7 @@ class TradeSim(Trade):
         self.sampler = sampler
         self.rollout_depth = rollout_depth
         self.planning_frequency = planning_frequency
+        self.hourly = hourly
 
     def date_parser(self, x):
             return pd.to_datetime(x, format=self.date_format)
@@ -117,7 +118,7 @@ class TradeSim(Trade):
         self.during_search = True
         if self.model_name == 'knn' and (self.current_sample is None or self.samples is None):
             knn = KNeighborsClassifier(metric=self.metric)
-            X_train, next_returns = DataFactory.get_windows(self.current_datetime, subsampling=self.subsampling)
+            X_train, next_returns = DataFactory.get_windows(self.current_datetime, subsampling=self.subsampling, hourly=self.hourly)
 
             if self._t >= self.rollout_depth:
                 X_train = np.concatenate([X_train,

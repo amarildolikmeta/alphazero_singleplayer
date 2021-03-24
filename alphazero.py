@@ -110,6 +110,9 @@ if __name__ == '__main__':
                     out_dir += "/freq_" + str(args.planning_frequency)
                 elif args.rollout_depth > - 1:
                     out_dir += "/r_depth_" + str(args.rollout_depth)
+                out_dir += "/" + args.trajectory_sampler
+                if args.hourly:
+                    out_dir += "/hourly"
             out_dir += '/' + time_str + '/'
             if not os.path.exists(out_dir):
                 os.makedirs(out_dir)

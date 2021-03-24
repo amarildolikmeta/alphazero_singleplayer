@@ -75,17 +75,18 @@ class DataFactory:
         return np.array(prices), start_date
 
     @staticmethod
-    def get_windows(until, subsampling=1):
+    def get_windows(until, subsampling=1, hourly=False):
         data = DataFactory.getDataset()
         data = data[['Return', 'nextReturns']].loc[(data.index <= until)]
-        hour = data.index.hour
-        curr_hour = until.hour
-        if curr_hour == 0:
-            data = data.iloc[(hour == 23) | (hour <= 1)]
-        elif curr_hour == 23:
-            data = data.iloc[(hour >= 22) | (hour == 0)]
-        else:
-            data = data.iloc[(hour >= curr_hour - 1) & (hour <= curr_hour + 1)]
+        if hourly:
+            hour = data.index.hour
+            curr_hour = until.hour
+            if curr_hour == 0:
+                data = data.iloc[(hour == 23) | (hour <= 1)]
+            elif curr_hour == 23:
+                data = data.iloc[(hour >= 22) | (hour == 0)]
+            else:
+                data = data.iloc[(hour >= curr_hour - 1) & (hour <= curr_hour + 1)]
         next_neturns = np.stack(data['nextReturns'].values)
         returns = np.stack(data['Return'].values)
         #dates = data.index

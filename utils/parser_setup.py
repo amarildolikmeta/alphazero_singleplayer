@@ -12,6 +12,9 @@ def parse_game_params(args):
     if args.game in ['Trading-v0', 'TradingSim', 'OptionHedging', 'Optionsim']:
         if args.model_name == 'knn':
             # prepare_data
+            game_params["hourly"] = args.hourly
+            if args.hourly:
+                args.subsampling = 1
             game_params["subsampling"] = args.subsampling
             game_params["distance"] = args.distance
             game_params["n_neighbors"] = args.n_neighbors
@@ -194,6 +197,7 @@ def setup_parser():
     parser.add_argument('--n_neighbors', type=int, default=100, help="Number of neighbors")
     parser.add_argument('--trajectory_sampler', type=str, default="uniform", help='Neighbor sampler',
                         choices=['uniform', 'distance'])
+    parser.add_argument('--hourly', action='store_true', help='sample neighbours based on hour')
     parser.add_argument('--rollout_policy', type=str, default='uniform', help='rollout policy used in trading',
                         choices=['uniform', 'fixed_action', 'zero'])
     parser.add_argument('--planning_frequency', type=int, default=1, help="Frequency of planning decisions")
