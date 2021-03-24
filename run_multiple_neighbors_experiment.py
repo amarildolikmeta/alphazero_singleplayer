@@ -25,7 +25,7 @@ markers = ['o', 's', 'v', 'D', 'x', '*', '|', '+', '^', '2', '1', '3', '4']
 #budgets = [1000, 2000, 4000, 8000, 12000, 15000]
 #budgets = [1000, 2000, 4000, 8000, 15000, 20000]
 #budgets = [30000, 50000]
-neighbors = [10, 200, 500, 800, 1000]
+neighbors = [100, 200, 500, 800, 1000]
 
 # depth_to_budgets = {
 #     2: [100, 200, 400, 800, 1200, 1600, 2000, 3000],
@@ -212,7 +212,7 @@ if __name__ == '__main__':
                 "total_reward": returns,
                 "discounted_reward": rews,
                 "length": lens,
-                "budget": [budget] * len(indices)}
+                "n_neighbors": [neighbors] * len(indices)}
 
         # Store the count of pit stops only if analyzing Race Strategy problem
         if "RaceStrategy" in args.game:
