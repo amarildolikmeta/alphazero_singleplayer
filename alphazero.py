@@ -96,6 +96,9 @@ if __name__ == '__main__':
             out_dir = "logs/" + args.game
             if args.game == 'RiverSwim-continuous':
                 out_dir += "/" + "fail_" + str(args.fail_prob)
+
+            if args.game in ['TradingSim']:
+                out_dir += "/" + "fees_" + str(args.fees)
             out_dir += "/" + alg
             if args.ql:
                 out_dir += "/ql"
@@ -103,7 +106,13 @@ if __name__ == '__main__':
                 out_dir += "/" + args.rollout_policy
                 out_dir += "/" + str(args.max_ep_len)
                 out_dir += "/" + str(args.search_depth)
-                out_dir += "/" + str(args.planning_frequency)
+                if args.planning_frequency > 1:
+                    out_dir += "/freq_" + str(args.planning_frequency)
+                elif args.rollout_depth > - 1:
+                    out_dir += "/r_depth_" + str(args.rollout_depth)
+                out_dir += "/" + args.trajectory_sampler
+                if args.hourly:
+                    out_dir += "/hourly"
             out_dir += '/' + time_str + '/'
             if not os.path.exists(out_dir):
                 os.makedirs(out_dir)

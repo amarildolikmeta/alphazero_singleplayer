@@ -8,13 +8,14 @@ class DataFactory:
     dataset = None
 
     def __init__(self):
-        self.dataset = False
+        self.dataset = None
 
     @staticmethod
     def getDataset(args=None):
         if DataFactory.dataset is None:
             DataFactory.read_dataset(args)
 
+        # return DataFactory.dataset.df
         return DataFactory.dataset
 
     @staticmethod
@@ -32,10 +33,15 @@ class DataFactory:
         test_size = args.rollout_depth if args.rollout_depth > args.search_depth else args.search_depth
         if args.planning_frequency > 1:
             test_size = args.planning_frequency * args.search_depth
-        DataFactory.dataset = read_data_forex(
+        df = read_data_forex(
             dataset=args.dataset, start_date=args.start_date, end_date=args.end_date, date_column='referenceDate',
             target_column='Price', window=args.time_lag, test_size=test_size,
             date_format=args.date_format)
+        # mgr = Manager()
+        # ns = mgr.Namespace()
+        # ns.df = df
+        # DataFactory.dataset = ns
+        DataFactory.dataset = df
 
     @staticmethod
     def get_returns(start_date):
@@ -69,9 +75,18 @@ class DataFactory:
         return np.array(prices), start_date
 
     @staticmethod
-    def get_windows(until, subsampling=1):
+    def get_windows(until, subsampling=1, hourly=False):
         data = DataFactory.getDataset()
         data = data[['Return', 'nextReturns']].loc[(data.index <= until)]
+        if hourly:
+            hour = data.index.hour
+            curr_hour = until.hour
+            if curr_hour == 0:
+                data = data.iloc[(hour == 23) | (hour <= 1)]
+            elif curr_hour == 23:
+                data = data.iloc[(hour >= 22) | (hour == 0)]
+            else:
+                data = data.iloc[(hour >= curr_hour - 1) & (hour <= curr_hour + 1)]
         next_neturns = np.stack(data['nextReturns'].values)
         returns = np.stack(data['Return'].values)
         #dates = data.index
