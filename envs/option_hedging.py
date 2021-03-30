@@ -55,10 +55,10 @@ class OptionHedging(gym.Env):
         ################################################################
         self.ppd = ppd
         self._t = 0
-        self.K = 3800
+        self.K = 100
         self.r = 0
-        self.sigma = 0.2
-        self.sigma_gbm = 0.2
+        self.sigma = 0.45
+        self.sigma_gbm = 0.45
 
         start_date = '2020-01-19'
         start = dt.datetime.strptime(start_date, '%Y-%m-%d')
@@ -293,7 +293,7 @@ if __name__ == '__main__':
     mdp = OptionHedging()
     s = mdp.reset()
     ret = 0
-    uprice = [3700]
+    uprice = [100]
     oprice = [s[1]]
     delta = [50]
     rewards = [0]
