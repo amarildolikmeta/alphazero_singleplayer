@@ -2,7 +2,9 @@ import os
 import pandas as pd
 import numpy as np
 import argparse
+import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
+
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--file_name', type=str)
@@ -35,15 +37,15 @@ for root, dirs, files in os.walk(mypath):
         var_rew_nocosts = []
         var_rew_nocosts_d =[]
 
-        if args.plot:
+        if args.plot ==True:
             fig1 = plt.figure(1)
             ax1 = fig1.add_subplot()
             fig2 = plt.figure(2)
             ax2 = fig2.add_subplot()
-            fig3 = plt.figure(3)
-            ax3 = fig3.add_subplot()
-        # fig5 = plt.figure(5)
-        # ax5 = fig5.add_subplot()
+            # fig3 = plt.figure(3)
+            # ax3 = fig3.add_subplot()
+            # fig5 = plt.figure(5)
+            # ax5 = fig5.add_subplot()
         for name in files:
 
             if name.endswith((".csv")):
@@ -93,30 +95,58 @@ for root, dirs, files in os.walk(mypath):
                     sum_orig_rew += [np.sum(results['r'].values)]
                     sum_orig_rew_d += [np.sum(results['r_d'].values)]
 
-                    if args.plot:
-                        ax1.plot(np.cumsum(results['r'][plt_l:plt_u]), 'r')
+                    if args.plot ==True:
+                        # ax1.plot(np.cumsum(results['r'][plt_l:plt_u]), 'r')
+                        ax1.plot(np.cumsum(rew_costs ), 'r')
                         ax2.plot(results['a'][plt_l:plt_u], 'r')
-                        ax3.plot(results['r'][plt_l:plt_u], 'r')
+                        # ax3.plot(results['r'][plt_l:plt_u], 'r')
                         # ax5.plot(rew_nocosts[plt_l:plt_u], 'r')
-            if args.plot:
-                ax1.plot(np.cumsum(results['r_d'][plt_l:plt_u]), 'b')
+            if args.plot == True:
+                # ax1.plot(np.cumsum(results['r_d'][plt_l:plt_u]), 'b')
+                ax1.plot(np.cumsum(rew_costs_d), 'b')
                 ax2.plot(results['d'][plt_l:plt_u], 'b')
-                ax3.plot(results['r_d'][plt_l:plt_u], 'b')
+                # ax3.plot(results['r_d'][plt_l:plt_u], 'b')
                 # plt.figure(4)
                 # plt.plot(results['u_p'][plt_l:plt_u], 'b')
                 # ax5.plot(rew_nocosts_d[plt_l:plt_u], 'b')
 
         plt.show()
-        print('ret no costs        ', np.average(sum_rew_nocosts), ' delta ', np.average(sum_rew_nocosts_d))
-        print('ret-var no costs    ', np.var(sum_rew_nocosts), ' delta', np.var(sum_rew_nocosts_d))
-        print('ret-vola no costs   ', np.average(var_rew_nocosts), ' delta', np.average(var_rew_nocosts_d))
+        print('ret no costs        ,', np.average(sum_rew_nocosts), ', delta ,', np.average(sum_rew_nocosts_d))
+        print('ret-var no costs    ,', np.var(sum_rew_nocosts), ', delta ,', np.var(sum_rew_nocosts_d))
+        print('ret-vola no costs   ,', np.average(var_rew_nocosts), ', delta ,', np.average(var_rew_nocosts_d))
 
-        print('sum costs           ', np.average(sum_costs), ' delta ', np.average(sum_costs_d), bool(np.average(sum_costs) < np.average(sum_costs_d)))
-        print('ret original reward ', np.average(sum_orig_rew), ' delta ', np.average(sum_orig_rew_d), bool(np.average(sum_orig_rew) > np.average(sum_orig_rew_d)))
-        print('ret-vola costs      ', np.average(var_rew), ' delta ', np.average(var_rew_d),  bool(np.average(var_rew_d) > np.average(var_rew)))
-        print('return with costs   ', np.average(sum_rew), ' delta ', np.average(sum_rew_d), bool(np.average(sum_rew) > np.average(sum_rew_d)))
-        print('ret-var costs       ', np.var(sum_rew), ' delta ', np.var(sum_rew_d), bool(np.var(sum_rew) < np.var(sum_rew_d)))
-        if np.average(sum_rew) > np.average(sum_rew_d) and np.var(sum_rew) < np.var(sum_rew_d):
+        print('sum costs           ,', np.average(sum_costs), ', delta ,', np.average(sum_costs_d),",", bool(np.average(sum_costs) < np.average(sum_costs_d)))
+        print('ret original reward ,', np.average(sum_orig_rew), ', delta ,', np.average(sum_orig_rew_d),",", bool(np.average(sum_orig_rew) > np.average(sum_orig_rew_d)))
+        print('ret-vola costs      ,', np.average(var_rew), ', delta ,', np.average(var_rew_d),",",  bool(np.average(var_rew_d) > np.average(var_rew)))
+        print('return with costs   ,', np.average(sum_rew), ', delta ,', np.average(sum_rew_d),",", bool(np.average(sum_rew) > np.average(sum_rew_d)))
+        print('ret-var costs       ,', np.var(sum_rew), ', delta ,', np.var(sum_rew_d),",", bool(np.var(sum_rew) < np.var(sum_rew_d)))
+
+        bin_list = [ -1, -0.875, -0.75, -0.625, -0.5, -0.375, -0.25, -0.125,0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1]
+        N, bins, patches = plt.hist(np.array(sum_rew)-np.array(sum_rew_d), density=True, facecolor='blue', alpha=0.5,bins=bin_list, edgecolor='black', rwidth=0.9)
+        for i in range(0, 8):
+            patches[i].set_facecolor('red')
+        grz = mpatches.Patch(color='blue', alpha=0.5, label="Return MCTS -  Delta>0")
+        lsz = mpatches.Patch(color='red', alpha=0.5, label="Return MCTS - Delta<0")
+        # plt.hist(sum_rew, density=True, facecolor='blue', alpha=0.5, bins=bin_list, edgecolor='black', rwidth=0.5, label="Return MCTS")
+        # plt.hist(sum_rew_d, density=True, facecolor='orange', alpha=0.5, bins=bin_list, edgecolor='black', rwidth=0.5, label="Return Delta")
+        plt.legend(handles=[grz,lsz], loc='upper left', frameon="False")
+        plt.show()
+
+        bin_list = [-1.5, -1.25, -1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1, 1.25, 1.5]
+        plt.hist([sum_rew, sum_rew_d], density=True, color=['blue','orange'], alpha=0.5, bins=bin_list, edgecolor='black', rwidth=0.9,
+                 label=["Return MCTS","Return Delta"])
+        plt.legend(loc='upper left', frameon="False")
+        plt.show()
+
+        bin_list2 = [0.05, 0.075, 0.1, 0.125, 0.15, 0.175, 0.2, 0.225, 0.25, 0.275, 0.3]
+        # plt.hist(sum_costs, density=True, facecolor='blue', bins=bin_list2, alpha=0.5, edgecolor='black', rwidth=0.5, label="MCTS Hedge")
+        # plt.hist(sum_costs_d, density=True, facecolor='orange', bins=bin_list2, alpha=0.5, edgecolor='black', rwidth=0.5, label="Delta Hedge")
+        plt.hist([sum_costs, sum_costs_d], density=True, color=['blue','orange'], alpha=0.5, bins=bin_list2, edgecolor='black', rwidth=0.9,
+                 label=["Costs MCTS","Costs Delta"])
+        plt.legend(loc='upper right', frameon="False")
+        plt.show()
+
+        if np.average(sum_rew) > np.average(sum_rew_d):
             print('%%%%%%%% good parameter combination %%%%%%%%%')
             paths += [root]
         if np.average(sum_orig_rew) > np.average(sum_orig_rew_d):
