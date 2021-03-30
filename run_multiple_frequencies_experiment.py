@@ -25,7 +25,7 @@ markers = ['o', 's', 'v', 'D', 'x', '*', '|', '+', '^', '2', '1', '3', '4']
 #budgets = [1000, 2000, 4000, 8000, 12000, 15000]
 #budgets = [1000, 2000, 4000, 8000, 15000, 20000]
 #budgets = [30000, 50000]
-frequencies = [5, 10, 15, 20]
+frequencies = [1, 3 , 8, 10, 15]
 
 # depth_to_budgets = {
 #     2: [100, 200, 400, 800, 1200, 1600, 2000, 3000],
@@ -44,7 +44,7 @@ if __name__ == '__main__':
     time_str = str(start_time)
     out_dir = 'logs/' + args.game + '/' + time_str + '/'
 
-    args.planning_frequncy = max(frequencies)
+    args.planning_frequency = max(frequencies)
     def pre_process():
         from gym.envs.registration import register
         try:
@@ -83,7 +83,7 @@ if __name__ == '__main__':
 
     for frequency in frequencies:
         # If required, prepare the budget scheduler parameters
-        args.planning_frequncy = fr
+        args.planning_frequncy = frequency
         game_params = parse_game_params(args)
         scheduler_params = None
         print("Performing experiment with frequency " + str(frequency) + "!")
@@ -115,6 +115,11 @@ if __name__ == '__main__':
                 out_dir += "/freq_" + str(frequency)
             elif args.rollout_depth > - 1:
                 out_dir += "/r_depth_" + str(args.rollout_depth)
+            out_dir += "/" + args.trajectory_sampler
+            if args.hourly:
+                out_dir += "/hourly"
+
+            out_dir += "/n_" + str(args.n_neighbors)
         out_dir += '/' + str(args.budget) + '/' + time_str + '/'
 
         if not os.path.exists(out_dir):
@@ -208,7 +213,7 @@ if __name__ == '__main__':
                 "total_reward": returns,
                 "discounted_reward": rews,
                 "length": lens,
-                "budget": [budget] * len(indices)}
+                "frequency": [frequency] * len(indices)}
 
         # Store the count of pit stops only if analyzing Race Strategy problem
         if "RaceStrategy" in args.game:
