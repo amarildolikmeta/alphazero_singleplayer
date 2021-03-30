@@ -22,10 +22,15 @@ def objective(keywords, params):
     keywords['max_ep_len'] = params['max_ep_length']
     keywords['game_params']['horizon'] = params['max_ep_length']
     keywords['game_params']['fees'] = params['fees']
-    keywords['game_params']['data_name'] = params['data_name']
+    if not keywords['game'] == 'OptionHedging':
+        keywords['game_params']['data_name'] = params['data_name']
 
-    keywords['out_dir'] = base_dir + str(params['data_name']) + '/' + str(params['reward_type']) + '/ra_' +str(
-        params['risk_aversion'][0]) + '/v_' + str(params['on_visits'])  + '/f_' + str(params['fees']) + '/'
+        keywords['out_dir'] = base_dir + str(params['data_name']) + '/' + str(params['reward_type']) + '/ra_' +str(
+            params['risk_aversion'][0]) + '/v_' + str(params['on_visits'])  + '/f_' + str(params['fees']) + '/'
+    else:
+        keywords['out_dir'] = base_dir + str(params['reward_type']) + '/ra_' +str(
+            params['risk_aversion'][0]) + '/v_' + str(params['on_visits'])  + '/f_' + str(params['fees']) + '/'
+
     print("Saving results in:" + keywords['out_dir'])
     if not os.path.exists(keywords['out_dir']):
         os.makedirs(keywords['out_dir'])
@@ -111,75 +116,127 @@ if __name__ == '__main__':
             'epsilon': args.epsilon,
             "rollout_policy": args.rollout_policy,
     }
+    simulated = True
 
-    # common params
-    on_visits = [True]
+    if simulated:
+        # common params
+        on_visits = [True]
+        reward_type = ['mv']
 
-    # this depends on the size of the underlying, with ES1 @3700 should be 0.125
-    fees = [0.2]
-    max_ep_length = [70]
-    data_name = ["TAN88vol.csv", "TAN89vol.csv", "TAN90vol.csv", "TAN91vol.csv", "TAN92vol.csv"]
-    risk_aversion = [[0.001,0.03], [0.01,0.05], [0.1,0.06], [0.5,0.07]]
+        # this depends on the size of the underlying, with ES1 @3700 should be 0.125
+        fees = [0.05]
+        max_ep_length = [70]
+        risk_aversion = [[0.0009, 0.01], [0.01, 0.05], [0.1, 0.09], [0.5, 0.1], [1, 0.2]]
+        # risk_aversion = [[0.5, 0.1], [1, 0.2]]
+        param_list = []
 
-    # ["ICLN22vol.csv", "ICLN23vol.csv", "ICLN24vol.csv", "ICLN25vol.csv"]
-    param_list = []
-    reward_type = ['mv']
-    options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees, "data_name" : data_name, "max_ep_length": max_ep_length}
-    param_list1 = list(my_product(options))
-    param_list += param_list1
+        options = {"on_visits": on_visits, "reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees,
+                   "max_ep_length": max_ep_length}
+        param_list1 = list(my_product(options))
+        param_list += param_list1
 
-    for i,p in enumerate(param_list):
-        objective(keywords=keys, params=p)
-        if i%10 == 0:
-            print('done', i, '/', len(param_list))
+        for i, p in enumerate(param_list):
+            objective(keywords=keys, params=p)
+            if i % 10 == 0:
+                print('done', i, '/', len(param_list))
 
-    fees = [0.01]
-    max_ep_length = [70]
-    data_name = ["ICLN22vol.csv", "ICLN23vol.csv", "ICLN24vol.csv", "ICLN25vol.csv"]
-    risk_aversion = [[0.001, 0.02], [0.01, 0.03], [0.1, 0.04], [0.5, 0.05]]
+        reward_type = ['var']
 
-    param_list = []
-    reward_type = ['mv']
-    options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees, "data_name" : data_name, "max_ep_length": max_ep_length}
+        # this depends on the size of the underlying, with ES1 @3700 should be 0.125
+        fees = [0.05]
+        max_ep_length = [70]
+        risk_aversion = [[0, 0.0001]]
+        # risk_aversion = [[0.5, 0.1], [1, 0.2]]
+        param_list = []
 
-    param_list1 = list(my_product(options))
-    param_list += param_list1
+        options = {"on_visits": on_visits, "reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees,
+                   "max_ep_length": max_ep_length}
+        param_list1 = list(my_product(options))
+        param_list += param_list1
 
-    for i,p in enumerate(param_list):
-        objective(keywords=keys, params=p)
-        if i%10 == 0:
-            print('done', i, '/', len(param_list))
+        for i, p in enumerate(param_list):
+            objective(keywords=keys, params=p)
+            if i % 10 == 0:
+                print('done', i, '/', len(param_list))
 
-    fees = [0.05]
-    max_ep_length = [63]
-    data_name = ["SX7E87vol.csv", "SX7E88vol.csv", "SX7E89vol.csv", "SX7E90vol.csv", "SX7E91vol.csv"]
-    risk_aversion = [[0.001, 0.01], [0.01, 0.02], [0.1, 0.03], [0.5, 0.04]]
 
-    param_list = []
-    reward_type = ['mv']
-    options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees, "data_name" : data_name, "max_ep_length": max_ep_length}
+    else:
+        # common params
+        on_visits = [True]
+        reward_type = ['delta_diff']
 
-    param_list1 = list(my_product(options))
-    param_list += param_list1
+        # this depends on the size of the underlying, with ES1 @3700 should be 0.125
+        fees = [0.2]
+        max_ep_length = [70]
+        data_name = ["TAN88vol.csv", "TAN89vol.csv", "TAN90vol.csv", "TAN91vol.csv", "TAN92vol.csv"]
+        # reward_type = ['mv']
+        # risk_aversion = [[0.001,0.03], [0.01,0.05], [0.1,0.06], [0.5,0.07]]
 
-    for i, p in enumerate(param_list):
-        objective(keywords=keys, params=p)
-        if i % 10 == 0:
-            print('done', i, '/', len(param_list))
+        risk_aversion = [[0.0, 0.02]]
+        # ["ICLN22vol.csv", "ICLN23vol.csv", "ICLN24vol.csv", "ICLN25vol.csv"]
+        param_list = []
 
-    fees = [0.25]
-    max_ep_length = [231]
-    data_name = ["SPXC3700vol.csv", "SPXC3800vol.csv", "SPXC3900vol.csv"]
-    risk_aversion = [[0.001, 0.1], [0.01, 0.2], [0.1, 0.3], [0.5, 0.4]]
+        options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees, "data_name" : data_name, "max_ep_length": max_ep_length}
+        param_list1 = list(my_product(options))
+        param_list += param_list1
 
-    param_list = []
-    reward_type = ['mv']
-    options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees, "data_name" : data_name, "max_ep_length": max_ep_length}
+        for i,p in enumerate(param_list):
+            objective(keywords=keys, params=p)
+            if i%10 == 0:
+                print('done', i, '/', len(param_list))
 
-    param_list1 = list(my_product(options))
-    param_list += param_list1
+        fees = [0.01]
+        max_ep_length = [70]
+        data_name = ["ICLN22vol.csv", "ICLN23vol.csv", "ICLN24vol.csv", "ICLN25vol.csv"]
+        # reward_type = ['mv']
+        # risk_aversion = [[0.001, 0.02], [0.01, 0.03], [0.1, 0.04], [0.5, 0.05]]
+        risk_aversion = [[0.00, 0.0004]]
 
-    for i, p in enumerate(param_list):
-        objective(keywords=keys, params=p)
-        if i % 10 == 0:
-            print('done', i, '/', len(param_list))
+        param_list = []
+
+        options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees, "data_name" : data_name, "max_ep_length": max_ep_length}
+
+        param_list1 = list(my_product(options))
+        param_list += param_list1
+
+        for i,p in enumerate(param_list):
+            objective(keywords=keys, params=p)
+            if i%10 == 0:
+                print('done', i, '/', len(param_list))
+
+        fees = [0.05]
+        max_ep_length = [63]
+        data_name = ["SX7E87vol.csv", "SX7E88vol.csv", "SX7E89vol.csv", "SX7E90vol.csv", "SX7E91vol.csv"]
+        # reward_type = ['mv']
+        # risk_aversion = [[0.001, 0.01], [0.01, 0.02], [0.1, 0.03], [0.5, 0.04]]
+        risk_aversion = [[0.0, 0.0002]]
+
+        param_list = []
+
+        options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees, "data_name" : data_name, "max_ep_length": max_ep_length}
+
+        param_list1 = list(my_product(options))
+        param_list += param_list1
+
+        for i, p in enumerate(param_list):
+            objective(keywords=keys, params=p)
+            if i % 10 == 0:
+                print('done', i, '/', len(param_list))
+
+        fees = [0.25]
+        max_ep_length = [231]
+        data_name = ["SPXC3700vol.csv", "SPXC3800vol.csv", "SPXC3900vol.csv"]
+        # reward_type = ['mv']
+        # risk_aversion = [[0.001, 0.1], [0.01, 0.2], [0.1, 0.3], [0.5, 0.4]]
+        risk_aversion = [[0.0, 0.4]]
+
+        param_list = []
+        options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees, "data_name" : data_name, "max_ep_length": max_ep_length}
+
+        param_list1 = list(my_product(options))
+        param_list += param_list1
+
+        for i, p in enumerate(param_list):
+            objective(keywords=keys, params=p)
+            if i % 10 == 0:
+                print('done', i, '/', len(param_list))
