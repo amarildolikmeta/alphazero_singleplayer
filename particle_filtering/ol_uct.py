@@ -162,7 +162,7 @@ class State(object):
             assert 0 < alpha < 1, "Provide a valid PW exponent"
             k = np.ceil(beta * self.n ** alpha)
             if k >= self.n_children:
-                a = self.action_sampler(self.env.get_state())
+                a = self.action_sampler(self.env.get_state(), self.n_children)
                 action = self.add_child_action(a)
                 return action
 
