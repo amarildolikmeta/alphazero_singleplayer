@@ -110,6 +110,10 @@ if __name__ == '__main__':
             'on_visits': args.on_visits,
             'epsilon': args.epsilon,
             "rollout_policy": args.rollout_policy,
+            "ql": args.ql,
+            "alpha_lr": args.alpha_lr,
+             "beta_lr": args.beta_lr,
+             "rollout_depth": args.rollout_depth
     }
 
     # common params

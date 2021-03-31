@@ -9,7 +9,7 @@ import json
 
 
 def sample(env, action, budget):
-        env.seed(np.random.randint(1e7))
+        env.seed()
         _, r, done, _ = env.step(action)
         budget -= 1
         return r, done, budget
