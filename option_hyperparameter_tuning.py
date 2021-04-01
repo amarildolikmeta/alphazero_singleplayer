@@ -130,7 +130,8 @@ if __name__ == '__main__':
         # this depends on the size of the underlying, with ES1 @3700 should be 0.125
         fees = [0.06]
         max_ep_length = [140]
-        risk_aversion = [[0.001, 0.009], [0.01, 0.05], [0.1, 0.09], [0.5, 0.1], [1, 0.2]]
+        risk_aversion = [[0.01, 0.05], [0.1, 0.09], [0.5, 0.1], [1, 0.2]]
+        # [0.001, 0.009], già fatto con 231
         # risk_aversion = [[0.5, 0.1], [1, 0.2]]
         param_list = []
 
