@@ -163,7 +163,7 @@ if __name__ == '__main__':
 
     else:
         # common params
-        on_visits = [True]
+        on_visits = [False]
         reward_type = ['mv']
 
         ######################################### TAN #######################################
