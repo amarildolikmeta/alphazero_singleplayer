@@ -164,13 +164,13 @@ if __name__ == '__main__':
     else:
         # common params
         on_visits = [True]
-        reward_type = ['pl']
+        reward_type = ['mv']
 
         ######################################### TAN #######################################
         fees = [0.2]
         max_ep_length = [70]
         data_name = ["TAN88vol.csv", "TAN89vol.csv", "TAN91vol.csv", "TAN92vol.csv"]
-        risk_aversion = [[0.001,0.01], [0.01,0.01], [0.1,0.01], [0.5,0.01], [1,0.01] ]
+        risk_aversion = [[0.000001, 0.01], [0.001,0.01], [0.01,0.01], [0.1,0.01], [0.5,0.01], [1,0.01] ]
         # risk_aversion = [[0.000001, 0.05]]
         param_list = []
 
@@ -187,7 +187,7 @@ if __name__ == '__main__':
         fees = [0.01]
         max_ep_length = [70]
         data_name = ["ICLN22vol.csv", "ICLN23vol.csv", "ICLN24vol.csv", "ICLN25vol.csv"]
-        risk_aversion = [[0.001, 0.01], [0.01, 0.01], [0.1, 0.01], [0.5, 0.01], [1,0.01]]
+        risk_aversion = [[0.0001, 0.01], [0.001, 0.01], [0.01, 0.01], [0.1, 0.01], [0.5, 0.01], [1,0.01]]
         # risk_aversion = [[0.0001, 0.01]]
 
         param_list = []
@@ -206,7 +206,7 @@ if __name__ == '__main__':
         fees = [0.05]
         max_ep_length = [63]
         data_name = ["SX7E87vol.csv", "SX7E88vol.csv", "SX7E89vol.csv", "SX7E90vol.csv", "SX7E91vol.csv"]
-        risk_aversion = [[0.001, 0.01], [0.01, 0.01], [0.1, 0.01], [0.5, 0.01], [1, 0.01]]
+        risk_aversion = [[0.000001, 0.01],[0.001, 0.01], [0.01, 0.01], [0.1, 0.01], [0.5, 0.01], [1, 0.01]]
         # risk_aversion = [[0.000001, 0.01]]
 
         param_list = []
@@ -225,7 +225,7 @@ if __name__ == '__main__':
         fees = [0.25]
         max_ep_length = [231]
         data_name = ["SPXC3700vol.csv", "SPXC3800vol.csv", "SPXC3900vol.csv"]
-        risk_aversion = [[0.001, 0.1], [0.01, 0.1], [0.1, 0.1], [0.5, 0.1], [1, 0.1]]
+        risk_aversion = [[0.000001, 0.1], [0.001, 0.1], [0.01, 0.1], [0.1, 0.1], [0.5, 0.1], [1, 0.1]]
         # risk_aversion = [[0.000001, 0.1]]
 
         param_list = []
