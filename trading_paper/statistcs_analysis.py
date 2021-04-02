@@ -4,11 +4,13 @@ import numpy as np
 import argparse
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
-
+from pathlib import Path
+import time
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--file_name', type=str)
 parser.add_argument('--plot', type=bool, default=False)
+parser.add_argument('--plot_hist', type=bool, default=False)
 args = parser.parse_args()
 print(args.file_name)
 
@@ -37,7 +39,7 @@ for root, dirs, files in os.walk(mypath):
         var_rew_nocosts = []
         var_rew_nocosts_d =[]
 
-        if args.plot ==True:
+        if args.plot == True:
             fig1 = plt.figure(1)
             ax1 = fig1.add_subplot()
             fig2 = plt.figure(2)
@@ -46,6 +48,7 @@ for root, dirs, files in os.walk(mypath):
             # ax3 = fig3.add_subplot()
             # fig5 = plt.figure(5)
             # ax5 = fig5.add_subplot()
+
         for name in files:
 
             if name.endswith((".csv")):
@@ -97,22 +100,37 @@ for root, dirs, files in os.walk(mypath):
 
                     if args.plot ==True:
                         # ax1.plot(np.cumsum(results['r'][plt_l:plt_u]), 'r')
-                        ax1.plot(np.cumsum(rew_costs ), 'r')
-                        ax2.plot(results['a'][plt_l:plt_u], 'r')
+                        ax1.plot(np.cumsum(rew_costs ), 'r', label='MCTS')
+                        ax2.plot(results['a'][plt_l:plt_u], 'r', label='MCTS')
                         # ax3.plot(results['r'][plt_l:plt_u], 'r')
                         # ax5.plot(rew_nocosts[plt_l:plt_u], 'r')
             if args.plot == True:
                 # ax1.plot(np.cumsum(results['r_d'][plt_l:plt_u]), 'b')
-                ax1.plot(np.cumsum(rew_costs_d), 'b')
-                ax2.plot(results['d'][plt_l:plt_u], 'b')
+                ax1.plot(np.cumsum(rew_costs_d), 'b', label='Delta')
+                ax2.plot(results['d'][plt_l:plt_u], 'b', label = 'Delta')
                 # ax3.plot(results['r_d'][plt_l:plt_u], 'b')
                 # plt.figure(4)
                 # plt.plot(results['u_p'][plt_l:plt_u], 'b')
                 # ax5.plot(rew_nocosts_d[plt_l:plt_u], 'b')
-                fig1.savefig("fig1.pdf")
-                fig2.savefig("fig2.pdf")
+        start = root.find('ra_')+3
+        end=root.find('v_')-1
+        ra = str(float(root[start:end])*100)
 
-        plt.show()
+        start = len(mypath)+1
+        end = root.find('vol.csv')
+
+        name=str(root[start:end])
+        to_open = os.path.join(root, name)
+
+        Path("images").mkdir(parents=True, exist_ok=True)
+        filename1 = os.path.join('images', name + "_cum_rew_" +ra +".pdf")
+        filename2 = os.path.join('images', name + "_action_" + ra + ".pdf")
+        fig1.savefig(filename1)
+        fig2.savefig(filename2)
+        fig1.clf()
+        fig2.clf()
+
+        # plt.show()
         print('ret no costs        ,', np.average(sum_rew_nocosts), ', delta ,', np.average(sum_rew_nocosts_d))
         print('ret-var no costs    ,', np.var(sum_rew_nocosts), ', delta ,', np.var(sum_rew_nocosts_d))
         print('ret-vola no costs   ,', np.average(var_rew_nocosts), ', delta ,', np.average(var_rew_nocosts_d))
@@ -123,32 +141,33 @@ for root, dirs, files in os.walk(mypath):
         print('return with costs   ,', np.average(sum_rew), ', delta ,', np.average(sum_rew_d),",", bool(np.average(sum_rew) > np.average(sum_rew_d)))
         print('ret-var costs       ,', np.var(sum_rew), ', delta ,', np.var(sum_rew_d),",", bool(np.var(sum_rew) < np.var(sum_rew_d)))
 
-        bin_list = [-0.35, -0.3, -0.25, -0.2, -0.15, -0.1, -0.05, 0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35]
-        N, bins, patches = plt.hist(np.array(sum_rew)-np.array(sum_rew_d), density=True, facecolor='blue', alpha=0.5,bins=bin_list, rwidth=0.9)
-        for i in range(0, 7):
-            patches[i].set_facecolor('red')
-        grz = mpatches.Patch(color='blue', alpha=0.5, label="Return MCTS -  Delta>0")
-        lsz = mpatches.Patch(color='red', alpha=0.5, label="Return MCTS - Delta<0")
-        # plt.hist(sum_rew, density=True, facecolor='blue', alpha=0.5, bins=bin_list, edgecolor='black', rwidth=0.5, label="Return MCTS")
-        # plt.hist(sum_rew_d, density=True, facecolor='orange', alpha=0.5, bins=bin_list, edgecolor='black', rwidth=0.5, label="Return Delta")
-        plt.legend(handles=[grz,lsz], loc='upper left', frameon="False")
-        plt.savefig("hist_ret.pdf")
-        plt.show()
+        if args.plot_hist:
+            bin_list = [-0.35, -0.3, -0.25, -0.2, -0.15, -0.1, -0.05, 0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35]
+            N, bins, patches = plt.hist(np.array(sum_rew)-np.array(sum_rew_d), density=True, facecolor='blue', alpha=0.5,bins=bin_list, rwidth=0.9)
+            for i in range(0, 7):
+                patches[i].set_facecolor('red')
+            grz = mpatches.Patch(color='blue', alpha=0.5, label="Return MCTS -  Delta>0")
+            lsz = mpatches.Patch(color='red', alpha=0.5, label="Return MCTS - Delta<0")
+            # plt.hist(sum_rew, density=True, facecolor='blue', alpha=0.5, bins=bin_list, edgecolor='black', rwidth=0.5, label="Return MCTS")
+            # plt.hist(sum_rew_d, density=True, facecolor='orange', alpha=0.5, bins=bin_list, edgecolor='black', rwidth=0.5, label="Return Delta")
+            plt.legend(handles=[grz,lsz], loc='upper left', frameon="False")
+            plt.savefig("hist_ret.pdf")
+            # plt.show()
 
-        # bin_list = [-1.5, -1.25, -1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1, 1.25, 1.5]
-        # plt.hist([sum_rew, sum_rew_d], density=True, color=['blue','orange'], alpha=0.5, bins=bin_list, edgecolor='black', rwidth=0.9,
-        #          label=["Return MCTS","Return Delta"])
-        # plt.legend(loc='upper left', frameon="False")
-        # plt.show()
+            # bin_list = [-1.5, -1.25, -1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1, 1.25, 1.5]
+            # plt.hist([sum_rew, sum_rew_d], density=True, color=['blue','orange'], alpha=0.5, bins=bin_list, edgecolor='black', rwidth=0.9,
+            #          label=["Return MCTS","Return Delta"])
+            # plt.legend(loc='upper left', frameon="False")
+            # plt.show()
 
-        bin_list2 = [0.05, 0.075, 0.1, 0.125, 0.15, 0.175, 0.2, 0.225, 0.25, 0.275, 0.3, 0.325, 0.35, 0.375]
-        # plt.hist(sum_costs, density=True, facecolor='blue', bins=bin_list2, alpha=0.5, edgecolor='black', rwidth=0.5, label="MCTS Hedge")
-        # plt.hist(sum_costs_d, density=True, facecolor='orange', bins=bin_list2, alpha=0.5, edgecolor='black', rwidth=0.5, label="Delta Hedge")
-        plt.hist([sum_costs, sum_costs_d], density=True, color=['blue','orange'], alpha=0.5, bins=bin_list2,  rwidth=0.9,
-                 label=["Costs MCTS","Costs Delta"])
-        plt.legend(loc='upper right', frameon="False")
-        plt.savefig("hist_costs.pdf")
-        plt.show()
+            bin_list2 = [0.05, 0.075, 0.1, 0.125, 0.15, 0.175, 0.2, 0.225, 0.25, 0.275, 0.3, 0.325, 0.35, 0.375]
+            # plt.hist(sum_costs, density=True, facecolor='blue', bins=bin_list2, alpha=0.5, edgecolor='black', rwidth=0.5, label="MCTS Hedge")
+            # plt.hist(sum_costs_d, density=True, facecolor='orange', bins=bin_list2, alpha=0.5, edgecolor='black', rwidth=0.5, label="Delta Hedge")
+            plt.hist([sum_costs, sum_costs_d], density=True, color=['blue','orange'], alpha=0.5, bins=bin_list2,  rwidth=0.9,
+                     label=["Costs MCTS","Costs Delta"])
+            plt.legend(loc='upper right', frameon="False")
+            plt.savefig("hist_costs.pdf")
+            # plt.show()
 
         if np.average(sum_rew) > np.average(sum_rew_d):
             print('%%%%%%%% good parameter combination %%%%%%%%%')
