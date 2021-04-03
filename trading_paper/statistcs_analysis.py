@@ -117,14 +117,14 @@ for root, dirs, files in os.walk(mypath):
         ra = str(float(root[start:end])*100)
 
         start = len(mypath)+1
-        end = root.find('vol.csv')
+        end = root.find('vol')
 
         name=str(root[start:end])
         to_open = os.path.join(root, name)
 
         Path("images").mkdir(parents=True, exist_ok=True)
-        filename1 = os.path.join('images', name + "_cum_rew_" +ra +".pdf")
-        filename2 = os.path.join('images', name + "_action_" + ra + ".pdf")
+        filename1 = os.path.join('images', name + "_cum_rew_" +ra +".png")
+        filename2 = os.path.join('images', name + "_action_" + ra + ".png")
         fig1.savefig(filename1)
         fig2.savefig(filename2)
         fig1.clf()
