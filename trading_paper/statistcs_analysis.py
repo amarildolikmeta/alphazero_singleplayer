@@ -4,6 +4,8 @@ import numpy as np
 import argparse
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
+plt.rcParams.update({'font.size': 13})
+
 from pathlib import Path
 import time
 import statistics
@@ -120,7 +122,7 @@ for root, dirs, files in os.walk(mypath):
                         # ax5.plot(rew_nocosts[plt_l:plt_u], 'r')
         if args.plot == True and args.plot_hist==False:
             # ax1.plot(np.cumsum(results['r_d'][plt_l:plt_u]), 'b')
-            conf = 1.96* np.array(stdev(cum_list(all_rew))) / np.sqrt(len(all_rew))
+            conf = 2* np.array(stdev(cum_list(all_rew))) / np.sqrt(len(all_rew))
             ys = np.cumsum(avg(all_rew))
             ax1.plot(ys, 'r', label='MCTS')
             ax1.fill_between(list(range(0,len(all_rew[0]))),ys -conf,ys +conf, alpha=0.3, color='r', linewidth=0)
@@ -128,7 +130,7 @@ for root, dirs, files in os.walk(mypath):
             ax1.set_xlabel('time-step')
             ax1.set_ylabel('cumulated reward')
 
-            conf_a = 1.96*np.array(stdev(all_actions)) / np.sqrt(len(all_actions))
+            conf_a = 2*np.array(stdev(all_actions)) / np.sqrt(len(all_actions))
             ys_a = np.array(avg(all_actions))
             ax2.plot(ys_a, 'r', label='MCTS')
             ax2.fill_between(list(range(0,len(all_actions[0]))),ys_a-conf_a,ys_a +conf_a, alpha=0.5, color='r', linewidth=0)
@@ -141,29 +143,29 @@ for root, dirs, files in os.walk(mypath):
             # plt.figure(4)
             # plt.plot(results['u_p'][plt_l:plt_u], 'b')
             # ax5.plot(rew_nocosts_d[plt_l:plt_u], 'b')
-        start = root.find('ra_')+3
-        end=root.find('v_')-1
-        ra = str(float(root[start:end])*100)
+            start = root.find('ra_')+3
+            end=root.find('v_')-1
+            ra = str(float(root[start:end])*1000)
 
-        start = len(mypath)+1
-        end = root.find('vol')
+            start = len(mypath)+1
+            end = root.find('vol')
 
-        name=str(root[start:end])
-        to_open = os.path.join(root, name)
+            name=str(root[start:end])
+            to_open = os.path.join(root, name)
 
-        Path("images").mkdir(parents=True, exist_ok=True)
+            Path("images").mkdir(parents=True, exist_ok=True)
 
-        filename1 = os.path.join('images', name + "_cum_rew_" +ra +".pdf")
-        filename2 = os.path.join('images', name + "_action_" + ra + ".pdf")
+            filename1 = os.path.join('images', name + "_cum_rew_" +ra +".pdf")
+            filename2 = os.path.join('images', name + "_action_" + ra + ".pdf")
 
-        fig1.legend(bbox_to_anchor=(0.9, 0.85))
-        fig2.legend(bbox_to_anchor=(0.9, 0.85))
+            fig1.legend(bbox_to_anchor=(0.9, 0.85))
+            fig2.legend(bbox_to_anchor=(0.9, 0.85))
 
-        fig1.savefig(filename1)
-        fig2.savefig(filename2)
-        # plt.show()
-        fig1.clf()
-        fig2.clf()
+            fig1.savefig(filename1)
+            fig2.savefig(filename2)
+            # plt.show()
+            fig1.clf()
+            fig2.clf()
 
 
         print('ret no costs        ,', np.average(sum_rew_nocosts), ', delta ,', np.average(sum_rew_nocosts_d))
