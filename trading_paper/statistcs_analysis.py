@@ -6,6 +6,7 @@ import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 from pathlib import Path
 import time
+import statistics
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--file_name', type=str)
@@ -19,6 +20,16 @@ mypath = os.path.join("..","logs", str(args.file_name))
 mult = 0.062
 paths = []
 paths_orig = []
+
+def avg(all_groups):
+    return [statistics.mean(i) for i in zip(*all_groups)]
+
+def stdev(all_groups):
+    return [statistics.stdev(i) for i in zip(*all_groups)]
+
+def cum_list(data):
+    return [np.cumsum(ar) for ar in data]
+
 for root, dirs, files in os.walk(mypath):
     if root.endswith('state_action'):
         plt_l = 0
@@ -38,6 +49,9 @@ for root, dirs, files in os.walk(mypath):
         rew_nocosts_d=0
         var_rew_nocosts = []
         var_rew_nocosts_d =[]
+        all_rew = []
+        all_actions = []
+        rew_costs_d = []
 
         if args.plot == True:
             fig1 = plt.figure(1)
@@ -82,8 +96,6 @@ for root, dirs, files in os.walk(mypath):
                     rew_costs_d = rew_nocosts_d - costs_d
                     ra_reward_d = rew_costs_d - risk_aversion * np.square(rew_costs_d)
 
-
-
                     sum_rew_nocosts += [np.sum(rew_nocosts)]
                     sum_rew_nocosts_d += [np.sum(rew_nocosts_d)]
                     var_rew_nocosts += [np.var(rew_nocosts)]
@@ -98,20 +110,37 @@ for root, dirs, files in os.walk(mypath):
                     sum_orig_rew += [np.sum(results['r'].values)]
                     sum_orig_rew_d += [np.sum(results['r_d'].values)]
 
-                    if args.plot ==True:
+                    all_rew +=[rew_costs]
+                    all_actions += [results['a'][plt_l:plt_u]]
+                    # if args.plot ==True:
                         # ax1.plot(np.cumsum(results['r'][plt_l:plt_u]), 'r')
-                        ax1.plot(np.cumsum(rew_costs ), 'r', label='MCTS')
-                        ax2.plot(results['a'][plt_l:plt_u], 'r', label='MCTS')
+                        # ax1.plot(np.cumsum(rew_costs), 'r', label='MCTS')
+                        # ax2.plot(results['a'][plt_l:plt_u], 'r', label='MCTS')
                         # ax3.plot(results['r'][plt_l:plt_u], 'r')
                         # ax5.plot(rew_nocosts[plt_l:plt_u], 'r')
-            if args.plot == True:
-                # ax1.plot(np.cumsum(results['r_d'][plt_l:plt_u]), 'b')
-                ax1.plot(np.cumsum(rew_costs_d), 'b', label='Delta')
-                ax2.plot(results['d'][plt_l:plt_u], 'b', label = 'Delta')
-                # ax3.plot(results['r_d'][plt_l:plt_u], 'b')
-                # plt.figure(4)
-                # plt.plot(results['u_p'][plt_l:plt_u], 'b')
-                # ax5.plot(rew_nocosts_d[plt_l:plt_u], 'b')
+        if args.plot == True and args.plot_hist==False:
+            # ax1.plot(np.cumsum(results['r_d'][plt_l:plt_u]), 'b')
+            conf = 1.96* np.array(stdev(cum_list(all_rew))) / np.sqrt(len(all_rew))
+            ys = np.cumsum(avg(all_rew))
+            ax1.plot(ys, 'r', label='MCTS')
+            ax1.fill_between(list(range(0,len(all_rew[0]))),ys -conf,ys +conf, alpha=0.3, color='r', linewidth=0)
+            ax1.plot(np.cumsum(rew_costs_d), color='b', alpha=0.7, label='Delta')
+            ax1.set_xlabel('time-step')
+            ax1.set_ylabel('cumulated reward')
+
+            conf_a = 1.96*np.array(stdev(all_actions)) / np.sqrt(len(all_actions))
+            ys_a = np.array(avg(all_actions))
+            ax2.plot(ys_a, 'r', label='MCTS')
+            ax2.fill_between(list(range(0,len(all_actions[0]))),ys_a-conf_a,ys_a +conf_a, alpha=0.5, color='r', linewidth=0)
+            ax2.plot(results['d'][plt_l:plt_u],  color='b', alpha=0.7,  label='Delta')
+            ax2.set_xlabel('time-step')
+            ax2.set_ylabel('underlying portfolio')
+
+
+            # ax3.plot(results['r_d'][plt_l:plt_u], 'b')
+            # plt.figure(4)
+            # plt.plot(results['u_p'][plt_l:plt_u], 'b')
+            # ax5.plot(rew_nocosts_d[plt_l:plt_u], 'b')
         start = root.find('ra_')+3
         end=root.find('v_')-1
         ra = str(float(root[start:end])*100)
@@ -125,12 +154,17 @@ for root, dirs, files in os.walk(mypath):
         Path("images").mkdir(parents=True, exist_ok=True)
         filename1 = os.path.join('images', name + "_cum_rew_" +ra +".pdf")
         filename2 = os.path.join('images', name + "_action_" + ra + ".pdf")
+
+        fig1.legend(bbox_to_anchor=(0.9, 0.85))
+        fig2.legend(bbox_to_anchor=(0.9, 0.85))
+
         fig1.savefig(filename1)
         fig2.savefig(filename2)
+        # plt.show()
         fig1.clf()
         fig2.clf()
 
-        # plt.show()
+
         print('ret no costs        ,', np.average(sum_rew_nocosts), ', delta ,', np.average(sum_rew_nocosts_d))
         print('ret-var no costs    ,', np.var(sum_rew_nocosts), ', delta ,', np.var(sum_rew_nocosts_d))
         print('ret-vola no costs   ,', np.average(var_rew_nocosts), ', delta ,', np.average(var_rew_nocosts_d))
