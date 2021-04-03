@@ -163,8 +163,8 @@ if __name__ == '__main__':
 
     else:
         # common params
-        on_visits = [False]
-        reward_type = ['abs']
+        on_visits = [True]
+        reward_type = ['delta_diff','abs']
 
         ######################################### TAN #######################################
         fees = [0.2]
