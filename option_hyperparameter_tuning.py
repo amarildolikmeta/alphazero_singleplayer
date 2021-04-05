@@ -120,7 +120,7 @@ if __name__ == '__main__':
             "beta_lr": args.beta_lr,
             "rollout_depth": args.rollout_depth
     }
-    simulated = False
+    simulated = True
 
     if simulated:
         # common params
