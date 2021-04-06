@@ -130,9 +130,14 @@ class TradeSim(Trade):
             knn._fit(X_train)
             distances, indices = knn.kneighbors(X=self.ret_window.reshape(1, -1), n_neighbors=self.n_neighbors,
                                                 return_distance=True)
-            weights = 1 / (distances[0] + 1e-10)
+            distances = distances[0]
+            indices = indices[0]
+            if distances[0] == 0:
+                distances = distances[1:]
+                indices = indices[1:]
+            weights = 1 / (distances + 1e-10)
             self.probabilities = weights / np.sum(weights)
-            self.indices = indices[0]
+            self.indices = indices
             self.generate_rollouts(self.indices, next_returns)
             self.current_sample = self.sample_trajectory()
             self.current_sample_t = 0

@@ -129,7 +129,8 @@ def evaluate(add_terminal, wrapper, i, interactive, max_len, fixed_search_depth,
             action_counter += 1
 
         ns, r, done, inf = wrapper.step(a)
-
+        if a == 1 and r > 1e-5:
+            print("What")
         # saving real steps for trading and option hedging envs
         if "save_path" in inf:
             save_path = inf['save_path']

@@ -39,6 +39,91 @@ def inverse_transform(o, last_val):
     return pred
 
 
+def sample_date(start, end, n):
+    start_u = start.value // 10 ** 9
+    end_u = end.value // 10 ** 9
+    return pd.DatetimeIndex((10 ** 9 * np.random.randint(start_u, end_u, n, dtype=np.int64)).view('M8[ns]'))
+
+
+def get_returns(data, start_date):
+    try:
+        returns = data[['Return', 'nextPrice']].loc[start_date]
+        prices = np.stack(returns['nextPrice'].values)
+        returns = data['Return'].values
+    except:
+        returns = data[['Return', 'nextPrice']].loc[(data.index >= start_date)]
+        start_date = returns.index[0]
+        returns = returns.iloc[0]
+        prices = np.stack(returns['nextPrice'].values)
+        returns = data['Return'].values
+    return np.array(returns), start_date, prices
+
+
+def get_prices(data, start_date):
+    try:
+        returns = data['Price'].loc[start_date]
+    except:
+        returns = data['Price'].loc[(data.index >= start_date)]
+        start_date = returns.index[0]
+        returns = returns.iloc[0]
+    return np.array(returns), start_date
+
+
+def get_windows(data, until, subsampling=1, hourly=False):
+    data = data[['Return', 'nextReturns', 'nextPrice']].loc[(data.index <= until)]
+    if hourly:
+        hour = data.index.hour
+        curr_hour = until.hour
+        if curr_hour == 0:
+            data = data.iloc[(hour == 23) | (hour <= 1)]
+        elif curr_hour == 23:
+            data = data.iloc[(hour >= 22) | (hour == 0)]
+        else:
+            data = data.iloc[(hour >= curr_hour - 1) & (hour <= curr_hour + 1)]
+    next_neturns = np.stack(data['nextReturns'].values)
+    returns = np.stack(data['Return'].values)
+    prices = np.stack(data['nextPrice'].values)
+    #dates = data.index
+    if subsampling > 1:
+        n = next_neturns.shape[0] // subsampling
+        indices = np.random.choice(next_neturns.shape[0], n, replace=False)
+        next_neturns = next_neturns[indices]
+        returns = returns[indices]
+        prices = prices[indices]
+    #    dates = dates[indices]
+    return returns, next_neturns, prices#, dates
+
+
+def generate_rollouts(indices, out, ret_window):
+    # samples are list of tuples (price, return)
+    samples = []
+    for i, index in enumerate(indices):
+        o = out[indices[i]]
+        pred = []
+        last_val = ret_window[-1]
+        for j in range(o.shape[0]):
+            p = last_val + o[j] * (last_val + 1)
+            pred.append((p, o[j]))
+            last_val = p
+        pred = np.array(pred)
+        samples.append(pred)
+    return samples
+
+
+def next_returns(data, start_date, horizon):
+    data = data['rets'].loc[(data.index >= start_date)]
+    next_returns = data.iloc[:horizon]
+    dates = data.iloc[:horizon].index
+    return next_returns.values, dates
+
+
+def next_prices(data, start_date, horizon):
+    data = data['Price'].loc[(data.index >= start_date)]
+    next_returns = data.iloc[:horizon]
+    dates = data.iloc[:horizon].index
+    return next_returns.values, dates
+
+
 if __name__ == '__main__':
     args = parse_args()
     base_dir = args.log_dir + 'knn'
@@ -47,121 +132,52 @@ if __name__ == '__main__':
         metric = DTW
     else:
         metric = 'minkowski'
-    if not args.read_data:
-        # def date_parser(x):
-        #     return pd.to_datetime(x, format=args.date_format)
-        #
-        #
-        # # Read Dataset
-        # df = pd.read_csv(args.dataset, parse_dates=[args.date_column], date_parser=date_parser)
-        # df = df[(df[args.date_column] >= args.start_date) & (df[args.date_column] <= args.end_date)]
-        #
-        # # Scale Data
-        # target_index = df.columns.get_loc(args.target_column)
-        # price = df.iloc[:, target_index].astype('float32').values.reshape(-1, 1)
-        # returns = price[1:] / price[:-1] - 1
-        # np.insert(returns, 0, [0], axis=0)
-        #
-        # df_log = pd.DataFrame(returns)
-        # X_train = df_log.iloc[: -args.test_size].values
-        # X_test = df_log.iloc[-args.test_size - args.window:].values
-        # Y_train = df_log.iloc[1: -args.test_size].values
-        #
-        # X_train = X_train
-        # X = []
-        # y = []
-        # next_returns = []
-        # prices = []
-        # p = 1 / args.subsampling
-        # for i in range(args.window, X_train.shape[0] - args.test_size):
-        #     if i % 50000 == 0:
-        #         print("Finished row %d" % (i))
-        #     if np.random.rand() >= p:
-        #         continue
-        #     d = X_train[i - args.window:i, 0]
-        #     X.append(d)
-        #     y.append([np.random.choice(3)])
-        #     o = X_train[i: i + args.test_size]
-        #     o = o.flatten()
-        #     next_returns.append(o)
-        #     prices.append(price[i - args.window:i + args.test_size, 0])
-        # X_train, Y_train = np.array(X), np.array(y)
-        # next_returns = np.array(next_returns)
-        # prices = np.array(prices)
-        # X = []
-        # y = []
-        # for i in range(args.window, X_test.shape[0]):
-        #     d = X_test[i - args.window:i, 0]
-        #     X.append(d)
-        #     y.append([np.random.choice(3)])
-        # X_test, Y_test = np.array(X), np.array(y)
-        # # build model
-        # # dist = 'Euclidean'
-        # # dist = 'DTW'
-        # last_value = price[-args.test_size - 1, 0]
-        # test_window = price[-args.test_size - args.window:-args.test_size].flatten().tolist()
-        # test_sequence = price[-args.test_size - args.window:].flatten()
-        X_train, Y_train, X_test, next_returns, prices, price, last_value, test_window, test_sequence = read_data_forex(
-            dataset=args.dataset, start_date=args.start_date, end_date=args.end_date, date_column=args.date_column,
-            target_column=args.target_column, window=args.window, test_size=args.test_size, subsampling=args.subsampling
-        )
-        data = {
-            "X_train": X_train,
-            "Y_train": Y_train,
-            "X_test": X_test,
-            "next_returns": next_returns,
-            "prices": prices,
-            "last_value": last_value,
-            "test_window": test_window,
-            "test_sequence": test_sequence,
-            "price": price
+    df = read_data_forex(
+        dataset=args.dataset, start_date=args.start_date, end_date=args.end_date, date_column='referenceDate',
+        target_column='Price', window=args.window, test_size=args.test_size,
+        date_format=args.date_format, next_prices=True)
+    starting_opt_date = '2019-01-01 00:01'
+    ending_opt_date = '2019-12-31 23:59'
+    starting_opt_date = pd.to_datetime(starting_opt_date, format=args.date_format)
+    ending_opt_date = pd.to_datetime(ending_opt_date, format=args.date_format)
 
-        }
+    start_opt = sample_date(starting_opt_date, ending_opt_date - pd.Timedelta(minutes=args.test_size),
+                            n=1).to_pydatetime()[0]
+    start_opt = pd.to_datetime(pd.to_datetime(start_opt).date())
+    start_opt = start_opt + pd.Timedelta(hours=10)
+    ret_window, _, prices = get_returns(df, start_opt)
+    price_window, start_opt = get_prices(df, start_opt)
+    returns, _ = next_returns(df, start_opt, args.test_size)
+    next_price, _ = next_prices(df, start_opt, args.test_size)
+    X_train, next_returns, prices = get_windows(df, start_opt, subsampling=args.subsampling, hourly=args.hourly)
+    neigh = KNeighborsClassifier(metric=metric)
+    neigh._fit(X_train)
 
-        print("Dataset size: " + str(X_train.shape[0]) + " rows")
-        joblib.dump(data, base_dir + '/data.gz')
+    fig, axs = plt.subplots(nrows=1, ncols=2)
 
-    else:
-        data = joblib.load(base_dir + '/data.gz')
-        X_train = data['X_train']
-        X_test = data['X_test']
-        Y_train = data['Y_train']
-        next_returns = data['next_returns']
-        test_sequence = data['test_sequence']
-        test_window = data['test_window']
-        last_value = data['last_value']
-        prices = data['prices']
+    distances, indices = neigh.kneighbors(X=ret_window.reshape(1, -1), n_neighbors=args.n_neighbors,
+                                         return_distance=True)
+    samples = generate_rollouts(indices[0], next_returns, ret_window)
 
-    if args.plot_clustering:
-        neigh = KNeighborsClassifier(metric=metric)
-        neigh.fit(X_train, Y_train)
+    for i, sample in enumerate(samples):
+        pred = []
+        for j in range(len(sample)):
+            pred.append(sample[j][0])
 
-        fig, axs = plt.subplots(nrows=1, ncols=2)
+        # plotting = ret_window.flatten().tolist() + pred
+        plotting = pred
+        plotting_2 = prices[indices[0, i]].tolist()
 
-        distances, indeces = neigh.kneighbors(X=X_test[0].reshape(1, -1), return_distance=True,
-                                              n_neighbors=args.n_neighbors)
-        for i in range(indeces.shape[1]):
-            o = next_returns[indeces[0, i]]
-
-            pred = []
-            last_val = last_value
-            for j in range(args.test_size):
-                p = last_val * (o[j] + 1)
-                pred.append(p)
-                last_val = p
-            pred = np.array(pred).flatten()
-            pred = pred.tolist()
-
-            plotting = test_window + pred
-            plotting_2 = prices[indeces[0, i]].tolist()
-
-            axs[0].plot(plotting, label='sim_' + str(i) + '_d=' + str(distances[0, i]))
-            axs[1].plot(plotting_2, label='original' + str(i))  # out[indeces[0, i]].flatten().tolist()
-        axs[0].set_title("Prediction")
-        axs[1].set_title("Original Data")
-        axs[0].plot(test_sequence, label='true')
-        axs[1].axvline(x=args.window)
-        plt.suptitle(dist)
-        axs[0].legend()
-        axs[1].legend()
-        plt.show()
+        axs[0].plot(plotting, label='sim_' + str(i) + '_d=' + str(distances[0, i]))
+        axs[1].plot(plotting_2, label='original' + str(i))  # out[indeces[0, i]].flatten().tolist()
+    axs[0].set_title("Prediction")
+    axs[1].set_title("Original Data")
+    # test_sequence = np.concatenate([ret_window, returns[:args.test_size]])
+    next_price = np.array(next_price.tolist()).flatten()
+    test_sequence = next_price[:args.test_size]
+    axs[0].plot(test_sequence, label='true', marker='x')
+    axs[1].axvline(x=args.window)
+    plt.suptitle(dist)
+    axs[0].legend()
+    axs[1].legend()
+    plt.show()

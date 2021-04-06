@@ -164,6 +164,7 @@ def parse_args():
     parser.add_argument('--n_neighbors', type=int, default=5, help="Number of neighbors")
     parser.add_argument('--read_data', action='store_true', help="Read pre-prepared dataset")
     parser.add_argument('--plot_clustering', action='store_true', help="")
+    parser.add_argument('--hourly', action='store_true', help="")
     return parser.parse_args()
 
 
@@ -231,7 +232,8 @@ def read_and_split(dataset, target_column, date_column, start_date, end_date, da
     return df_log, X_train, X_test, Y_train, minmax
 
 
-def read_data_forex(dataset, date_format, start_date, end_date, date_column, target_column, window, test_size=1):
+def read_data_forex(dataset, date_format, start_date, end_date, date_column, target_column, window, test_size=1,
+                    next_prices=False):
     def date_parser(x):
         return pd.to_datetime(x, format=date_format)
 
@@ -287,8 +289,9 @@ def read_data_forex(dataset, date_format, start_date, end_date, date_column, tar
     # dates['rets'] = pd.Series(returns)
     data['Return'] = X_train.tolist()
     data['nextReturns'] = next_returns.tolist()
-    data['Price'] = pd.Series(prices.flatten())
-    #data['nextPrice'] = price.tolist()
+    data['Price'] = pd.Series(price.tolist())
+    if next_prices:
+        data['nextPrice'] = prices.tolist()
     data = data.set_index([date_column])
     #return X_train, Y_train, next_returns, prices, price, last_value, test_window, test_sequence
     return data
