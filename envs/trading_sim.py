@@ -149,7 +149,8 @@ class TradeSim(Trade):
         if self.sampler == 'uniform':
             sample = self.samples[self.np_random.choice(self.n_neighbors)]
         elif self.sampler == 'distance':
-            sample = self.samples[self.np_random.choice(self.n_neighbors, p=self.probabilities)]
+            n = self.probabilities.shape[0]
+            sample = self.samples[self.np_random.choice(n, p=self.probabilities)]
         else:
             raise ValueError("Sampler not defined")
         return sample
