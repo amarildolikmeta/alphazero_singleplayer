@@ -118,6 +118,7 @@ if __name__ == '__main__':
             out_dir += "/" + args.trajectory_sampler
             if args.hourly:
                 out_dir += "/hourly"
+            out_dir += "/n_" + str(args.n_neighbors)
         out_dir += '/' + str(budget) + '/' + time_str + '/'
 
         if not os.path.exists(out_dir):
