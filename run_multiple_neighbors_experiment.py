@@ -103,6 +103,10 @@ if __name__ == '__main__':
 
         if args.game in ['TradingSim']:
             out_dir += "/" + "fees_" + str(args.fees)
+            env_sub_dir = "/euclidean"
+            if args.distance == 'DTW':
+                env_sub_dir = "/dtw"
+            out_dir += env_sub_dir
         out_dir += "/" + alg
         if args.ql:
             out_dir += "/ql"

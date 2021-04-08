@@ -271,7 +271,7 @@ def read_data_forex(dataset, date_format, start_date, end_date, date_column, tar
     X_train, Y_train = np.array(X), np.array(y)
     next_returns = np.array(next_returns)
     prices = np.array(prices)
-    price = price[window + 1:-test_size + 1]
+    price = price[window:-test_size]
     # price = np.insert(price, -1, price[-1], axis=0)
     # build model
     # dist = 'Euclidean'

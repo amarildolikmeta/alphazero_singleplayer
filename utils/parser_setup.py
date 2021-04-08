@@ -193,7 +193,7 @@ def setup_parser():
     parser.add_argument('--date_column', type=str, default='referenceDate', help='Date column in dataset')
     parser.add_argument('--subsampling', type=int, default=1, help="Frequency of subsampling original")
     parser.add_argument('--distance', type=str, default="euclidean", help='Clustering distance measure',
-                        choices=['euclidean', 'DTW', 'gru', 'bidir_gru', 'attention', 'cnn', 'lstm_keras'])
+                        choices=['euclidean', 'DTW'])
     parser.add_argument('--n_neighbors', type=int, default=100, help="Number of neighbors")
     parser.add_argument('--trajectory_sampler', type=str, default="uniform", help='Neighbor sampler',
                         choices=['uniform', 'distance'])
