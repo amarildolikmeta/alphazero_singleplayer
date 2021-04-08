@@ -51,7 +51,9 @@ class TradeSim(Trade):
 
         if distance == 'DTW':
             # metric = DTW
-            self.metric = lambda x, y: dtwco.dtw(x, y, constraint='itakura', dist_only=True)
+            def metric(x, y):
+                return dtwco.dtw(x, y, constraint='itakura', dist_only=True)
+            self.metric = metric
             self.metric_ = self.metric
             self.skip = True
         else:
