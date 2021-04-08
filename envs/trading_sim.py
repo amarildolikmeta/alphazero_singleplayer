@@ -48,18 +48,7 @@ class TradeSim(Trade):
         self.rollout_depth = rollout_depth
         self.planning_frequency = planning_frequency
         self.hourly = hourly
-
-        if distance == 'DTW':
-            # metric = DTW
-            def metric(x, y):
-                return dtwco.dtw(x, y, constraint='itakura', dist_only=True)
-            self.metric = metric
-            self.metric_ = self.metric
-            self.skip = True
-        else:
-            self.metric = 'minkowski'
-            self.metric_ = euclidean
-            self.skip = False
+        self.distance = distance
 
     def date_parser(self, x):
             return pd.to_datetime(x, format=self.date_format)
@@ -142,18 +131,31 @@ class TradeSim(Trade):
             #     next_returns = np.concatenate([next_returns,
             #                               np.array(self.observed_next_returns).reshape(
             #                                   (-1, self.rollout_depth))])
+            if self.distance == 'DTW':
+                # metric = DTW
+                def metric(x, y):
+                    return dtwco.dtw(x, y, constraint='itakura', dist_only=True)
+
+                metric = metric
+                metric_ = metric
+                self.skip = True
+            else:
+                metric = 'minkowski'
+                metric_ = euclidean
+                self.skip = False
             if self.skip:
                 X_train = X_train[::X_train.shape[1] // 2]
 
-            # knn = KNeighborsClassifier(metric=self.metric)
+            # knn = KNeighborsClassifier(metric=metric)
             # knn._fit(X_train)
             # distances, indices = knn.kneighbors(X=self.ret_window.reshape(1, -1), n_neighbors=self.n_neighbors,
             #                                     return_distance=True)
             # distances = distances[0]
             # indices = indices[0]
+
             d = np.zeros(X_train.shape[0])
             for i in range(d.shape[0]):
-                d[i] = self.metric_(self.ret_window, X_train[i])
+                d[i] = metric_(self.ret_window, X_train[i])
             top_k = heapq.nsmallest(self.n_neighbors, enumerate(d), key=lambda x: x[1])
             indices, distances = zip(*top_k)
             indices = np.array(list(indices))
