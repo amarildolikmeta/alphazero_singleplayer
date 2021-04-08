@@ -84,8 +84,8 @@ class Wrapper(object):
                 actions = self.get_mcts().get_actions()
                 a_w = actions[argmax(pi)]
 
-            # if a_w != 1:
-            #     print("Traded")
+            if a_w != 1:
+                print("Traded")
             # actions = ["Up", "Right", "Down", "Left"]
             # print("Action: " + actions[a_w])
             # max_p = np.max(pi)

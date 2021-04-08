@@ -147,7 +147,8 @@ class TradeSim(Trade):
 
     def sample_trajectory(self):
         if self.sampler == 'uniform':
-            sample = self.samples[self.np_random.choice(self.n_neighbors)]
+            n = len(self.samples)
+            sample = self.samples[self.np_random.choice(n)]
         elif self.sampler == 'distance':
             n = self.probabilities.shape[0]
             sample = self.samples[self.np_random.choice(n, p=self.probabilities)]
