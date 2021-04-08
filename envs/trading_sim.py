@@ -9,6 +9,9 @@ from trading_paper import SDE_calibrations
 from sklearn.neighbors import KNeighborsClassifier
 import datetime
 from trading_paper.DataFactory import DataFactory
+import dtwco
+from scipy.spatial.distance import euclidean
+import heapq
 
 
 def generate_trade_sim(**game_params):
@@ -36,7 +39,6 @@ class TradeSim(Trade):
         self.model_name = model_name
         self.load_model_and_data(model_path, data_name)
         self.during_search = False
-        self.metric = distance
         self.n_neighbors = n_neighbors
         self.current_sample = None
         self.starting_opt_date = pd.to_datetime(starting_opt_date, format=self.date_format)
@@ -46,6 +48,7 @@ class TradeSim(Trade):
         self.rollout_depth = rollout_depth
         self.planning_frequency = planning_frequency
         self.hourly = hourly
+        self.distance = distance
 
     def date_parser(self, x):
             return pd.to_datetime(x, format=self.date_format)
@@ -117,22 +120,52 @@ class TradeSim(Trade):
     def set_search(self):
         self.during_search = True
         if self.model_name == 'knn' and (self.current_sample is None or self.samples is None):
-            knn = KNeighborsClassifier(metric=self.metric)
-            X_train, next_returns = DataFactory.get_windows(self.current_datetime, subsampling=self.subsampling, hourly=self.hourly)
 
-            if self._t >= self.rollout_depth:
-                X_train = np.concatenate([X_train,
-                                          np.array(self.observed_windows[:-self.rollout_depth]).reshape(
-                                              (-1, self.time_lag))])
-                next_returns = np.concatenate([next_returns,
-                                          np.array(self.observed_next_returns).reshape(
-                                              (-1, self.rollout_depth))])
-            knn._fit(X_train)
-            distances, indices = knn.kneighbors(X=self.ret_window.reshape(1, -1), n_neighbors=self.n_neighbors,
-                                                return_distance=True)
-            weights = 1 / (distances[0] + 1e-10)
+            X_train, next_returns = DataFactory.get_windows(self.current_datetime, subsampling=self.subsampling,
+                                                            hourly=self.hourly)
+
+            # if self._t >= self.rollout_depth:
+            #     X_train = np.concatenate([X_train,
+            #                               np.array(self.observed_windows[:-self.rollout_depth]).reshape(
+            #                                   (-1, self.time_lag))])
+            #     next_returns = np.concatenate([next_returns,
+            #                               np.array(self.observed_next_returns).reshape(
+            #                                   (-1, self.rollout_depth))])
+            if self.distance == 'DTW':
+                # metric = DTW
+                def metric(x, y):
+                    return dtwco.dtw(x, y, constraint='itakura', dist_only=True)
+
+                metric = metric
+                metric_ = metric
+                self.skip = True
+            else:
+                metric = 'minkowski'
+                metric_ = euclidean
+                self.skip = False
+            if self.skip:
+                X_train = X_train[::X_train.shape[1] // 2]
+
+            # knn = KNeighborsClassifier(metric=metric)
+            # knn._fit(X_train)
+            # distances, indices = knn.kneighbors(X=self.ret_window.reshape(1, -1), n_neighbors=self.n_neighbors,
+            #                                     return_distance=True)
+            # distances = distances[0]
+            # indices = indices[0]
+
+            d = np.zeros(X_train.shape[0])
+            for i in range(d.shape[0]):
+                d[i] = metric_(self.ret_window, X_train[i])
+            top_k = heapq.nsmallest(self.n_neighbors, enumerate(d), key=lambda x: x[1])
+            indices, distances = zip(*top_k)
+            indices = np.array(list(indices))
+            distances = np.array(list(distances))
+            if distances[0] == 0:
+                distances = distances[1:]
+                indices = indices[1:]
+            weights = 1 / (distances + 1e-10)
             self.probabilities = weights / np.sum(weights)
-            self.indices = indices[0]
+            self.indices = indices
             self.generate_rollouts(self.indices, next_returns)
             self.current_sample = self.sample_trajectory()
             self.current_sample_t = 0
@@ -142,9 +175,11 @@ class TradeSim(Trade):
 
     def sample_trajectory(self):
         if self.sampler == 'uniform':
-            sample = self.samples[self.np_random.choice(self.n_neighbors)]
+            n = len(self.samples)
+            sample = self.samples[self.np_random.choice(n)]
         elif self.sampler == 'distance':
-            sample = self.samples[self.np_random.choice(self.n_neighbors, p=self.probabilities)]
+            n = self.probabilities.shape[0]
+            sample = self.samples[self.np_random.choice(n, p=self.probabilities)]
         else:
             raise ValueError("Sampler not defined")
         return sample
@@ -157,7 +192,7 @@ class TradeSim(Trade):
             pred = []
             last_val = self.ret_window[-1]
             for j in range(o.shape[0]):
-                p = last_val + o[j] * (last_val + 1)
+                p = (1 + o[j]) * last_val
                 pred.append((p, o[j]))
                 last_val = p
             pred = np.array(pred)

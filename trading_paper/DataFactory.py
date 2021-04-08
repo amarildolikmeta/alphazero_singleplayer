@@ -96,4 +96,7 @@ class DataFactory:
             next_neturns = next_neturns[indices]
             returns = returns[indices]
         #    dates = dates[indices]
+        returns = returns[:-returns.shape[1]]
+        next_neturns = next_neturns[:-returns.shape[1]]
+
         return returns, next_neturns#, dates
