@@ -51,7 +51,7 @@ class TradeSim(Trade):
         self.distance = distance
 
     def date_parser(self, x):
-            return pd.to_datetime(x, format=self.date_format)
+        return pd.to_datetime(x, format=self.date_format)
 
     def sample_date(self, start, end, n):
         start_u = start.value // 10 ** 9
@@ -88,7 +88,7 @@ class TradeSim(Trade):
             print('using ', self.train_data_num, ' datapoints to calibrate the model')
 
             # self.data used for the online planning excercise
-            self.data = df[self.current_index-self.time_lag:].reset_index(drop=True)
+            self.data = df[self.current_index - self.time_lag:].reset_index(drop=True)
 
             # Load model
             if self.model_name == 'lstm':
@@ -190,7 +190,7 @@ class TradeSim(Trade):
         for i, index in enumerate(indices):
             o = out[indices[i]]
             pred = []
-            last_val = self.ret_window[-1]
+            last_val = self.current_price
             for j in range(o.shape[0]):
                 p = (1 + o[j]) * last_val
                 pred.append((p, o[j]))
@@ -209,13 +209,15 @@ class TradeSim(Trade):
             if self.model_name == 'lstm':
                 new_ret = self.forecast()
                 self.ret_window = np.append(self.ret_window[1:], new_ret)
-                pl = self.current_portfolio * new_ret - abs(self.current_portfolio - self.previous_portfolio) * self.fees
+                pl = self.current_portfolio * new_ret - abs(
+                    self.current_portfolio - self.previous_portfolio) * self.fees
             elif self.model_name == 'knn':
                 new_ret = self.current_sample[self.current_sample_t][1]
                 self.current_sample_t += 1
                 self.ret_window = np.append(self.ret_window[1:], new_ret)
-                pl = self.current_portfolio * new_ret - abs(
+                pl = self.current_portfolio * new_ret * self.current_price - abs(
                     self.current_portfolio - self.previous_portfolio) * self.fees
+                self.current_price = self.current_price * (new_ret + 1)
             else:
                 pl = super(TradeSim, self).get_reward()
         else:
@@ -226,15 +228,16 @@ class TradeSim(Trade):
                 new_ret = self.data['Returns'][self.time_lag + self._t]
                 self.current_datetime = self.data['referenceDate'][self.time_lag + self._t]
             if self.model_name == 'knn':
-                #prima di appendere a ret_window
+                # prima di appendere a ret_window
                 self.observed_windows.append(np.array(self.ret_window))
                 self.next_return_queue.append(new_ret)
                 if self._t >= self.rollout_depth - 1:
                     self.observed_next_returns.append(np.array(self.next_return_queue))
                     self.next_return_queue = self.next_return_queue[1:]
             self.ret_window = np.append(self.ret_window[1:], new_ret)
-            pl = self.current_portfolio * new_ret - abs(self.current_portfolio - self.previous_portfolio) * self.fees
-
+            pl = self.current_portfolio * new_ret * self.current_price - \
+                 abs(self.current_portfolio - self.previous_portfolio) * self.fees
+            self.current_price = self.current_price * (new_ret + 1)
         return pl
 
     def reset(self):
@@ -250,13 +253,13 @@ class TradeSim(Trade):
             self.start_opt = pd.to_datetime(pd.to_datetime(self.start_opt).date())
             self.start_opt = self.start_opt + pd.Timedelta(hours=10)
             self.ret_window, self.start_opt = DataFactory.get_returns(self.start_opt)
-            self.rates, self.start_opt = DataFactory.get_prices(self.start_opt)
-            self.initial_price = self.rates
-            self.current_datetime = self.start_opt #+ pd.Timedelta(minutes=self.time_lag)
+            self.current_price, self.start_opt = DataFactory.get_price(self.start_opt)
+            self.current_datetime = self.start_opt  # + pd.Timedelta(minutes=self.time_lag)
             self.observed_windows = []
             self.observed_next_returns = []
             self.next_return_queue = []
             self.next_returns, self.date_times = DataFactory.next_returns(self.start_opt, self.horizon)
+            self.next_prices, self.date_times = DataFactory.next_prices(self.start_opt, self.horizon)
         else:
             self.ret_window = self.data['Returns'][:self.time_lag + self._t].values
             self.rates = self.data['Price'][self.time_lag + self._t]
@@ -276,6 +279,7 @@ class TradeSim(Trade):
             sig = {'state': np.copy(self.get_state()),
                    'current_sample': np.copy(self.current_sample),
                    'current_sample_t': self.current_sample_t,
+                   'current_price': self.current_price,
                    'next_return_queue': np.copy(self.next_return_queue),
                    't': self._t}
         else:
@@ -293,6 +297,7 @@ class TradeSim(Trade):
             self.current_portfolio = sig['state'][-1]
             self.ret_window = sig['state'][:-1]
             self._t = sig['t']
+            self.current_price = sig['current_price']
             self.current_sample = self.sample_trajectory()
             self.current_sample_t = sig['current_sample_t']
             self.next_return_queue = sig['next_return_queue'].tolist()
@@ -300,7 +305,6 @@ class TradeSim(Trade):
                 print("What")
         else:
             super(TradeSim, self).set_signature(sig)
-
 
     def step(self, action):
         if self.during_search and self.model_name == 'knn' and self.planning_frequency > 1:
@@ -345,6 +349,7 @@ class TradeSim(Trade):
 
 if __name__ == '__main__':
     import matplotlib.pyplot as plt
+
     t0 = time.time()
     mdp = TradeSim()
     s = mdp.reset()
@@ -384,5 +389,3 @@ if __name__ == '__main__':
         plt.plot(sim_data, label='sim_data_' + str(j))
     plt.legend()
     plt.show()
-
-

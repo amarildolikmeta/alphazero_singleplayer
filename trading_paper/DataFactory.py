@@ -59,9 +59,28 @@ class DataFactory:
         data = DataFactory.getDataset()
         data = data['rets'].loc[(data.index >= start_date)]
         next_returns = data.iloc[:horizon]
-        dates = data.iloc[:horizon].index
+        dates = data.iloc[1:horizon +1].index
         return next_returns.values, dates
 
+    @staticmethod
+    def next_prices(start_date, horizon):
+        data = DataFactory.getDataset()
+        data = data['Price'].loc[(data.index >= start_date)]
+        next_prices= data.iloc[:horizon]
+        dates = data.iloc[1:horizon+1].index
+        return next_prices.values, dates
+
+
+    @staticmethod
+    def get_price(start_date):
+        data = DataFactory.getDataset()
+        try:
+            prices = data['CurrentPrice'].loc[start_date]
+        except:
+            prices = data['CurrentPrice'].loc[(data.index >= start_date)]
+            start_date = prices.index[0]
+            prices = prices.iloc[0]
+        return np.array(prices), start_date
 
     @staticmethod
     def get_prices(start_date):
@@ -73,6 +92,7 @@ class DataFactory:
             start_date = prices.index[0]
             prices = prices.iloc[0]
         return np.array(prices), start_date
+
 
     @staticmethod
     def get_windows(until, subsampling=1, hourly=False):
