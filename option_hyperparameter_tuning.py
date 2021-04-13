@@ -26,10 +26,10 @@ def objective(keywords, params):
         keywords['game_params']['data_name'] = params['data_name']
 
         keywords['out_dir'] = base_dir + str(params['data_name']) + '/' + str(params['reward_type']) + '/ra_' +str(
-            params['risk_aversion'][0]) + '/v_' + str(params['on_visits'])  + '/f_' + str(params['fees']) + '/'
+            params['risk_aversion'][0]) + '/v_' + str(params['on_visits'])  + '/f_' + str(params['fees'][0]) + '/'
     else:
         keywords['out_dir'] = base_dir + str(params['reward_type']) + '/ra_' +str(
-            params['risk_aversion'][0]) + '/v_' + str(params['on_visits'])  + '/f_' + str(params['fees']) + '/'
+            params['risk_aversion'][0]) + '/v_' + str(params['on_visits'])  + '/f_' + str(params['fees'][0]) + '/'
 
     print("Saving results in:" + keywords['out_dir'])
     if not os.path.exists(keywords['out_dir']):
@@ -132,7 +132,7 @@ if __name__ == '__main__':
         max_ep_length = [140]
         # risk_aversion = [[0.01, 0.05], [0.1, 0.09], [0.5, 0.1], [1, 0.2]]
         # [0.001, 0.009], già fatto con 231
-        risk_aversion = [[0.5, 0.1]]
+        risk_aversion = [[0, 0]]
         param_list = []
 
         options = {"on_visits": on_visits, "reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees,
