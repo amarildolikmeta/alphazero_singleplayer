@@ -18,10 +18,10 @@ def objective(keywords, params):
     keywords['on_visits'] = params['on_visits']
     keywords['game_params']['reward_type'] = params['reward_type']
     keywords['game_params']['risk_aversion'] = params['risk_aversion'][0]
-    keywords['c']= params['risk_aversion'][1]
+    keywords['c']= params['fees'][1]
     keywords['max_ep_len'] = params['max_ep_length']
     keywords['game_params']['horizon'] = params['max_ep_length']
-    keywords['game_params']['fees'] = params['fees']
+    keywords['game_params']['fees'] = params['fees'][0]
     if not keywords['game'] == 'OptionHedging':
         keywords['game_params']['data_name'] = params['data_name']
 
@@ -120,19 +120,19 @@ if __name__ == '__main__':
             "beta_lr": args.beta_lr,
             "rollout_depth": args.rollout_depth
     }
-    simulated = False
+    simulated = True
 
     if simulated:
         # common params
         on_visits = [True]
-        reward_type = ['mv']
+        reward_type = ['pl']
 
         # this depends on the size of the underlying, with ES1 @3700 should be 0.125
-        fees = [0.06]
+        fees = [[0.01, 0.02], [0.05, 0.02], [0.1, 0.02], [0.5, 0.05], [1, 0.09], [5, 0.5]]
         max_ep_length = [140]
-        risk_aversion = [[0.01, 0.05], [0.1, 0.09], [0.5, 0.1], [1, 0.2]]
+        # risk_aversion = [[0.01, 0.05], [0.1, 0.09], [0.5, 0.1], [1, 0.2]]
         # [0.001, 0.009], già fatto con 231
-        # risk_aversion = [[0.5, 0.1], [1, 0.2]]
+        risk_aversion = [[0.5, 0.1]]
         param_list = []
 
         options = {"on_visits": on_visits, "reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees,
@@ -144,22 +144,6 @@ if __name__ == '__main__':
             objective(keywords=keys, params=p)
             if i % 10 == 0:
                 print('done', i, '/', len(param_list))
-
-        reward_type = ['var']
-        risk_aversion = [[0, 0.0001]]
-        # risk_aversion = [[0.5, 0.1], [1, 0.2]]
-        param_list = []
-
-        options = {"on_visits": on_visits, "reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees,
-                   "max_ep_length": max_ep_length}
-        param_list1 = list(my_product(options))
-        param_list += param_list1
-
-        for i, p in enumerate(param_list):
-            objective(keywords=keys, params=p)
-            if i % 10 == 0:
-                print('done', i, '/', len(param_list))
-
 
     else:
         # common params
