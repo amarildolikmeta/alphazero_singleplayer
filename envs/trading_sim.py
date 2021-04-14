@@ -254,6 +254,7 @@ class TradeSim(Trade):
             self.start_opt = self.start_opt + pd.Timedelta(hours=10)
             self.ret_window, self.start_opt = DataFactory.get_returns(self.start_opt)
             self.current_price, self.start_opt = DataFactory.get_price(self.start_opt)
+            self.initial_price = self.current_price
             self.current_datetime = self.start_opt  # + pd.Timedelta(minutes=self.time_lag)
             self.observed_windows = []
             self.observed_next_returns = []

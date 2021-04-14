@@ -89,6 +89,7 @@ class GridWorld(gym.Env):
         return np.linalg.norm(state - self.goal) < self.goal_radius
 
     def action_to_direction(self, a):
+        # modificare questa funzione se servono 8 azioni per poter andare anche in diagonale
         if a == 0:
             action = np.array([0, 1])  # up
         elif a == 1:
