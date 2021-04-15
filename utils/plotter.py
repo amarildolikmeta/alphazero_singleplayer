@@ -24,7 +24,7 @@ def data_p(path, initial_price):
         if bool(initial_price):
             plot_policy_actions(df, file_name)
             plot_reward(df, file_name, initial_price)
-            if df.shape[0]<=100:
+            if df.shape[0] <= 100:
                 plot_trading(df, file_name, initial_price)
         else:
             plot_hedging(df, file_name)
@@ -46,6 +46,7 @@ def plot_hedging(df, save_path):
 def plot_reward(df, save_path, initial_price):
     df = df.append(pd.Series(0, index=df.columns), ignore_index=True)
     per = np.append(initial_price, df[df.columns[-3]] + 1)
+
     df['price'] = per.cumprod()[:-1]
     df['Cum_rew'] = df['r'].cumsum()
 

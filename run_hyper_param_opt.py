@@ -59,7 +59,8 @@ if __name__ == '__main__':
     alg = parse_alg_name(args)
     start_time = time.time()
     time_str = str(start_time)
-    out_dir = "logs/hyperopt/" + args.game + '/' + alg + str(args.budget) + "/" + time_str + '/'
+    out_dir = "logs/hyperopt/" + args.game + ("/fees_" + str(args.fees) if args.game == 'TradingSim' else "") + '/' \
+              + alg + ("/ql" if args.ql else "") + str(args.budget) + "/" + time_str + '/'
     base_dir = out_dir
     keys = {"game": args.game,
             "n_ep": args.n_ep,
@@ -132,8 +133,9 @@ if __name__ == '__main__':
             "alpha": hp.hp.quniform('alpha', 0.7, 0.9, 0.1)}
     if args.game == 'TradingSim':
         parameter_space = {
-            "c": hp.hp.quniform('c', 1e-5, 1e-3, 1e-5),
-            "alpha_lr": hp.hp.quniform('alpha', 0.05, 1., 0.05)}
+            "c": hp.hp.quniform('c', 1e-5, 1e-4, 1e-5)}
+    if args.ql:
+        parameter_space['alpha_lr'] = hp.hp.quniform('alpha', 0.05, 0.8, 0.05)
 
     best = hp.fmin(fn=partial(objective, keywords=keys), algo=hp.tpe.suggest, max_evals=args.opt_iters, space=parameter_space,
                    trials=trials) #, points_to_evaluate=old

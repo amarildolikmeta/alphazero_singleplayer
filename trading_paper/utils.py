@@ -267,10 +267,11 @@ def read_data_forex(dataset, date_format, start_date, end_date, date_column, tar
         o = X_train[i: i + test_size]
         o = o.flatten()
         next_returns.append(o)
-        prices.append(price[i - window:i + test_size, 0])
+        if next_prices:
+            prices.append(price[i - window:i + test_size, 0])
     X_train, Y_train = np.array(X), np.array(y)
     next_returns = np.array(next_returns)
-    prices = np.array(prices)
+    curr_price = price[window - 1:-test_size - 1]
     price = price[window:-test_size]
     # price = np.insert(price, -1, price[-1], axis=0)
     # build model
@@ -289,8 +290,10 @@ def read_data_forex(dataset, date_format, start_date, end_date, date_column, tar
     # dates['rets'] = pd.Series(returns)
     data['Return'] = X_train.tolist()
     data['nextReturns'] = next_returns.tolist()
-    data['Price'] = pd.Series(price.tolist())
+    data['Price'] = price
+    data['CurrentPrice'] = curr_price
     if next_prices:
+        prices = np.array(prices)
         data['nextPrice'] = prices.tolist()
     data = data.set_index([date_column])
     #return X_train, Y_train, next_returns, prices, price, last_value, test_window, test_sequence
