@@ -26,7 +26,8 @@ class TradeSim(Trade):
                  model_path='models/', model_name='vasicek', start_date='01/03/2017', end_date='10/07/2018',
                  data_name='SP.csv', cal_freq=1, date_format='%d/%m/%Y %H:%M', distance='minkowski', n_neighbors=100,
                  starting_opt_date='2019-01-01 00:01', ending_opt_date='2019-12-31 23:59', subsampling=5,
-                 sampler='uniform', rollout_depth=3, planning_frequency=1, hourly=False, spread=False):
+                 sampler='uniform', rollout_depth=3, planning_frequency=1, hourly=False, spread=False,
+                 fixed_dates=False):
         super(TradeSim, self).__init__(fees, time_lag, horizon, log_actions, save_dir, process=model_name)
 
         self.cal_freq = cal_freq
@@ -50,6 +51,13 @@ class TradeSim(Trade):
         self.hourly = hourly
         self.distance = distance
         self.spread = spread
+        self.fixed_dates = fixed_dates
+        self.starting_dates = ["2019-01-05 10:00", "2019-01-15 10:00", "2019-02-05 10:00", "2019-02-15 10:00",
+                               "2019-03-05 10:00", "2019-03-15 10:00", "2019-04-05 10:00", "2019-04-15 10:00",
+                               "2019-05-05 10:00", "2019-05-15 10:00", "2019-06-05 10:00", "2019-06-15 10:00",
+                               "2019-07-05 10:00", "2019-07-15 10:00", "2019-08-05 10:00", "2019-08-15 10:00",
+                               "2019-09-05 10:00", "2019-09-15 10:00", "2019-10-05 10:00", "2019-10-15 10:00",
+                               "2019-11-05 10:00", "2019-11-15 10:00", "2019-12-05 10:00", "2019-12-15 10:00",]
 
     def date_parser(self, x):
         return pd.to_datetime(x, format=self.date_format)
@@ -192,12 +200,16 @@ class TradeSim(Trade):
         self.samples = []
         for i, index in enumerate(indices):
             o = out[indices[i]]
-            next_spread = next_spreads[indices[i]]
+            if self.spread:
+                next_spread = next_spreads[indices[i]]
             pred = []
             last_val = self.current_price
             for j in range(o.shape[0]):
                 p = (1 + o[j]) * last_val
-                pred.append((p, o[j], next_spread[j]))
+                if self.spread:
+                    pred.append((p, o[j], next_spread[j]))
+                else:
+                    pred.append((p, o[j]))
                 last_val = p
             pred = np.array(pred)
             self.samples.append(pred)
@@ -254,18 +266,21 @@ class TradeSim(Trade):
             self.current_price = self.current_price * (new_ret + 1)
         return pl
 
-    def reset(self):
+    def reset(self, i=None):
         super(TradeSim, self).reset()
         self._t = 0
         if self.model_name == 'knn':
             self.current_sample_t = 0
             self.samples = None
             self.current_sample = None
-            self.start_opt = self.sample_date(self.starting_opt_date,
-                                              self.ending_opt_date - pd.Timedelta(minutes=self.horizon),
-                                              n=1).to_pydatetime()[0]
-            self.start_opt = pd.to_datetime(pd.to_datetime(self.start_opt).date())
-            self.start_opt = self.start_opt + pd.Timedelta(hours=10)
+            if self.fixed_dates:
+                self.start_date = self.starting_dates[i % len(self.starting_dates)]
+            else:
+                self.start_opt = self.sample_date(self.starting_opt_date,
+                                                  self.ending_opt_date - pd.Timedelta(minutes=self.horizon),
+                                                  n=1).to_pydatetime()[0]
+                self.start_opt = pd.to_datetime(pd.to_datetime(self.start_opt).date())
+                self.start_opt = self.start_opt + pd.Timedelta(hours=10)
             self.ret_window, self.start_opt = DataFactory.get_returns(self.start_opt)
             self.current_price, self.start_opt = DataFactory.get_price(self.start_opt)
             self.initial_price = self.current_price

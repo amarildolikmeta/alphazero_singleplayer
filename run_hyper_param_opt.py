@@ -59,8 +59,14 @@ if __name__ == '__main__':
     alg = parse_alg_name(args)
     start_time = time.time()
     time_str = str(start_time)
-    out_dir = "logs/hyperopt/" + args.game + ("/fees_" + str(args.fees) if args.game == 'TradingSim' else "") + '/' \
-              + alg + ("ql/" if args.ql else "") + str(args.budget) + "/" + time_str + '/'
+    out_dir = "logs/hyperopt/" + args.game
+    if args.game == 'TradingSim':
+        if args.fixed_dates:
+            out_dir += "/fixed_dates"
+        if args.spread:
+            out_dir += "/spread"
+    out_dir += ("/fees_" + str(args.fees) if args.game == 'TradingSim' and not args.spread else "") + '/' + alg +\
+               ("ql/" if args.ql else "") + str(args.budget) + "/" + time_str + '/'
     base_dir = out_dir
     keys = {"game": args.game,
             "n_ep": args.n_ep,
@@ -133,7 +139,7 @@ if __name__ == '__main__':
             "alpha": hp.hp.quniform('alpha', 0.7, 0.9, 0.1)}
     if args.game == 'TradingSim':
         parameter_space = {
-            "c": hp.hp.quniform('c', 1e-5, 1e-4, 1e-5)}
+            "c": hp.hp.quniform('c', 1e-5, 5e-4, 1e-5)}
     if args.ql:
         parameter_space['alpha_lr'] = hp.hp.quniform('alpha', 0.05, 0.8, 0.05)
 

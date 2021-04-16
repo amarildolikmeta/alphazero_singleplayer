@@ -31,7 +31,9 @@ class Action(object):
         self.child_state = None
 
     def add_child_state(self, env, budget,  max_depth=200, depth=0, sampler='uniform', epsilon=0.,
-                        rollout_policy='uniform', ql=False):
+                        rollout_policy='uniform', ql=False, rollout_depth=None):
+        if rollout_depth is None:
+            rollout_depth = max_depth
         reward, terminal, budget = sample(env, self.index,  budget)
         self.child_state = State(parent_action=self,
                                  na=self.parent_state.na,
@@ -45,7 +47,8 @@ class Action(object):
                                  sampler=sampler,
                                  epsilon=epsilon,
                                  rollout_policy=rollout_policy,
-                                 ql=ql)
+                                 ql=ql,
+                                 rollout_depth=rollout_depth)
 
         return self.child_state, self.child_state.remaining_budget
 
@@ -87,7 +90,8 @@ class State(object):
     """ State object """
 
     def __init__(self, parent_action, na, env, budget,  root=False, max_depth=200, reward=0, terminal=False, depth=0,
-                 sampler='uniform', epsilon=0., rollout_policy='uniform', ql=False):
+                 sampler='uniform', epsilon=0., rollout_policy='uniform', ql=False,
+                 rollout_depth=None):
 
         """ Initialize a new state """
         self.parent_action = parent_action
@@ -102,6 +106,8 @@ class State(object):
         self.child_actions = []
         self.epsilon = epsilon
         self.ql = ql
+        if rollout_depth is None:
+            rollout_depth = max_depth
         if na != np.inf:
             self.discrete_actions = True
             self.child_actions = [Action(a, parent_state=self, ql=ql) for a in range(na)]
@@ -122,7 +128,7 @@ class State(object):
             print("Warning, no environment was provided, initializing to 0 the value of the state!")
             self.V = 0
         else:
-            self.V, self.remaining_budget = self.evaluate(env, budget, max_depth, terminal)
+            self.V, self.remaining_budget = self.evaluate(env, budget, rollout_depth, terminal)
         self.env = env
 
     def is_terminal(self, max_depth, env):
@@ -286,10 +292,10 @@ class OL_MCTS(object):
                     r_depth = max_depth if fixed_depth else max_depth - st
                     if r_depth >= 0:
                         r_depth = max(rollout_depth - st, r_depth)
-                        state, budget = action.add_child_state(mcts_env,  budget, r_depth, depth=st,
+                        state, budget = action.add_child_state(mcts_env,  budget, max_depth, depth=st,
                                                                sampler=self.sampler, epsilon=self.epsilon,
                                                                rollout_policy=self.rollout_policy,
-                                                               ql=self.ql)  # expand
+                                                               ql=self.ql, rollout_depth=r_depth)  # expand
                     else:
                         if rollout_depth > max_depth:
                             state.V, budget = state.evaluate(mcts_env, budget, rollout_depth-max_depth, terminal)

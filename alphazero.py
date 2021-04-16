@@ -98,7 +98,12 @@ if __name__ == '__main__':
                 out_dir += "/" + "fail_" + str(args.fail_prob)
 
             if args.game in ['TradingSim']:
-                out_dir += "/" + "fees_" + str(args.fees)
+                if args.fixed_dates:
+                    out_dir += "/fixed_dates"
+                if args.spread:
+                    out_dir += "/spread"
+                else:
+                    out_dir += "/" + "fees_" + str(args.fees)
                 env_sub_dir = "/euclidean"
                 if args.distance == 'DTW':
                     env_sub_dir = "/dtw"

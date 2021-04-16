@@ -29,9 +29,9 @@ def parallelize_eval_policy(wrapper, n_episodes=100, add_terminal=False, verbose
 
     for it in range(iterations):
         p = multiprocessing.Pool(n_workers)
-        results = p.starmap(evaluate, [(add_terminal, copy.deepcopy(wrapper), i, interactive, max_len,
+        results = p.starmap(evaluate, [(add_terminal, copy.deepcopy(wrapper), it * n_workers + i, interactive, max_len,
                                         fixed_search_depth, search_depth, rollout_depth, verbose) for i in
-                                   range(n_workers)])
+                                       range(n_workers)])
         print("Time to perform evaluation episodes:", time.time() - start, "s")
 
         # Unpack results
@@ -46,9 +46,9 @@ def parallelize_eval_policy(wrapper, n_episodes=100, add_terminal=False, verbose
         p.close()
     if remainder > 0:
         p = multiprocessing.Pool(remainder)
-        results = p.starmap(evaluate, [(add_terminal, copy.deepcopy(wrapper), i, interactive, max_len,
-                                        fixed_search_depth, search_depth, rollout_depth, verbose) for i in
-                                       range(remainder)])
+        results = p.starmap(evaluate, [(add_terminal, copy.deepcopy(wrapper), n_workers * iterations + i,
+                                        interactive, max_len, fixed_search_depth, search_depth, rollout_depth, verbose)
+                                       for i in range(remainder)])
         print("Time to perform evaluation episodes:", time.time() - start, "s")
 
         # Unpack results
@@ -109,7 +109,7 @@ def evaluate(add_terminal, wrapper, i, interactive, max_len, fixed_search_depth,
     action_counter = 0
     n_agents = wrapper.agents_count
     start = time.time()
-    s = wrapper.reset()
+    s = wrapper.reset(i)
     t = 0
     rew = []
     ninf={}

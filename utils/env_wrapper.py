@@ -148,8 +148,11 @@ class Wrapper(object):
         env.set_signature(self.get_env().get_signature())
         env._render()
 
-    def reset(self):
-        s = self.get_env().reset()
+    def reset(self, args=None):
+        if args is not None:
+            s = self.get_env().reset(args)
+        else:
+            s = self.get_env().reset()
         self.make_mcts()
         self.starting_states.append(s)
         if self.curr_probs is not None:
