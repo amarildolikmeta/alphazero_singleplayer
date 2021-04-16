@@ -26,7 +26,7 @@ class TradeSim(Trade):
                  model_path='models/', model_name='vasicek', start_date='01/03/2017', end_date='10/07/2018',
                  data_name='SP.csv', cal_freq=1, date_format='%d/%m/%Y %H:%M', distance='minkowski', n_neighbors=100,
                  starting_opt_date='2019-01-01 00:01', ending_opt_date='2019-12-31 23:59', subsampling=5,
-                 sampler='uniform', rollout_depth=3, planning_frequency=1, hourly=False):
+                 sampler='uniform', rollout_depth=3, planning_frequency=1, hourly=False, spread=False):
         super(TradeSim, self).__init__(fees, time_lag, horizon, log_actions, save_dir, process=model_name)
 
         self.cal_freq = cal_freq
@@ -49,6 +49,7 @@ class TradeSim(Trade):
         self.planning_frequency = planning_frequency
         self.hourly = hourly
         self.distance = distance
+        self.spread = spread
 
     def date_parser(self, x):
         return pd.to_datetime(x, format=self.date_format)
@@ -121,8 +122,10 @@ class TradeSim(Trade):
         self.during_search = True
         if self.model_name == 'knn' and (self.current_sample is None or self.samples is None):
 
-            X_train, next_returns = DataFactory.get_windows(self.current_datetime, subsampling=self.subsampling,
-                                                            hourly=self.hourly)
+            X_train, next_returns, next_spreads = DataFactory.get_windows(self.current_datetime,
+                                                                          subsampling=self.subsampling,
+                                                                          hourly=self.hourly,
+                                                                          spread=self.spread)
 
             # if self._t >= self.rollout_depth:
             #     X_train = np.concatenate([X_train,
@@ -166,7 +169,7 @@ class TradeSim(Trade):
             weights = 1 / (distances + 1e-10)
             self.probabilities = weights / np.sum(weights)
             self.indices = indices
-            self.generate_rollouts(self.indices, next_returns)
+            self.generate_rollouts(self.indices, next_returns, next_spreads)
             self.current_sample = self.sample_trajectory()
             self.current_sample_t = 0
         elif self.model_name == 'knn':
@@ -184,16 +187,17 @@ class TradeSim(Trade):
             raise ValueError("Sampler not defined")
         return sample
 
-    def generate_rollouts(self, indices, out):
+    def generate_rollouts(self, indices, out, next_spreads=None):
         # samples are list of tuples (price, return)
         self.samples = []
         for i, index in enumerate(indices):
             o = out[indices[i]]
+            next_spread = next_spreads[indices[i]]
             pred = []
             last_val = self.current_price
             for j in range(o.shape[0]):
                 p = (1 + o[j]) * last_val
-                pred.append((p, o[j]))
+                pred.append((p, o[j], next_spread[j]))
                 last_val = p
             pred = np.array(pred)
             self.samples.append(pred)
@@ -215,8 +219,13 @@ class TradeSim(Trade):
                 new_ret = self.current_sample[self.current_sample_t][1]
                 self.current_sample_t += 1
                 self.ret_window = np.append(self.ret_window[1:], new_ret)
-                pl = self.current_portfolio * new_ret * self.current_price - abs(
-                    self.current_portfolio - self.previous_portfolio) * self.fees
+                if self.spread:
+                    new_spread = self.current_sample[self.current_sample_t - 1][2]
+                    pl = self.current_portfolio * new_ret * self.current_price - abs(
+                        self.current_portfolio - self.previous_portfolio) * new_spread / 2
+                else:
+                    pl = self.current_portfolio * new_ret * self.current_price - abs(
+                        self.current_portfolio - self.previous_portfolio) * self.fees
                 self.current_price = self.current_price * (new_ret + 1)
             else:
                 pl = super(TradeSim, self).get_reward()
@@ -235,8 +244,13 @@ class TradeSim(Trade):
                     self.observed_next_returns.append(np.array(self.next_return_queue))
                     self.next_return_queue = self.next_return_queue[1:]
             self.ret_window = np.append(self.ret_window[1:], new_ret)
-            pl = self.current_portfolio * new_ret * self.current_price - \
-                 abs(self.current_portfolio - self.previous_portfolio) * self.fees
+            if self.spread and self.model_name == 'knn':
+                new_spread = self.next_spread[self._t]
+                pl = self.current_portfolio * new_ret * self.current_price - \
+                     abs(self.current_portfolio - self.previous_portfolio) * new_spread / 2
+            else:
+                pl = self.current_portfolio * new_ret * self.current_price - \
+                     abs(self.current_portfolio - self.previous_portfolio) * self.fees
             self.current_price = self.current_price * (new_ret + 1)
         return pl
 
@@ -261,6 +275,8 @@ class TradeSim(Trade):
             self.next_return_queue = []
             self.next_returns, self.date_times = DataFactory.next_returns(self.start_opt, self.horizon)
             self.next_prices, self.date_times = DataFactory.next_prices(self.start_opt, self.horizon)
+            if self.spread:
+                self.next_spread, self.date_times = DataFactory.next_spread(self.start_opt, self.horizon)
         else:
             self.ret_window = self.data['Returns'][:self.time_lag + self._t].values
             self.rates = self.data['Price'][self.time_lag + self._t]

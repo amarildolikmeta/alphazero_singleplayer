@@ -233,7 +233,7 @@ def read_and_split(dataset, target_column, date_column, start_date, end_date, da
 
 
 def read_data_forex(dataset, date_format, start_date, end_date, date_column, target_column, window, test_size=1,
-                    next_prices=False):
+                    next_prices=False, use_spread=False):
     def date_parser(x):
         return pd.to_datetime(x, format=date_format)
 
@@ -245,6 +245,9 @@ def read_data_forex(dataset, date_format, start_date, end_date, date_column, tar
     target_index = df.columns.get_loc(target_column)
     date_index = df.columns.get_loc(date_column)
     price = df.iloc[:, target_index].astype('float32').values.reshape(-1, 1)
+    if use_spread:
+        spread_index = df.columns.get_loc("Spread")
+        spread = df.iloc[:, spread_index].astype('float32').values.reshape(-1, 1)
     returns = price[1:] / price[:-1] - 1
     returns = np.insert(returns, 0, [0], axis=0)
     df['rets'] = returns
@@ -258,6 +261,8 @@ def read_data_forex(dataset, date_format, start_date, end_date, date_column, tar
     y = []
     next_returns = []
     prices = []
+    if use_spread:
+        next_spreads = []
     for i in range(window, X_train.shape[0] - test_size):
         if i % 50000 == 0:
             print("Finished row %d" % (i))
@@ -269,8 +274,14 @@ def read_data_forex(dataset, date_format, start_date, end_date, date_column, tar
         next_returns.append(o)
         if next_prices:
             prices.append(price[i - window:i + test_size, 0])
+        if use_spread:
+            o = spread[i: i + test_size]
+            o = o.flatten()
+            next_spreads.append(o)
     X_train, Y_train = np.array(X), np.array(y)
     next_returns = np.array(next_returns)
+    if use_spread:
+        next_spreads = np.array(next_spreads)
     curr_price = price[window - 1:-test_size - 1]
     price = price[window:-test_size]
     # price = np.insert(price, -1, price[-1], axis=0)
@@ -291,6 +302,10 @@ def read_data_forex(dataset, date_format, start_date, end_date, date_column, tar
     data['Return'] = X_train.tolist()
     data['nextReturns'] = next_returns.tolist()
     data['Price'] = price
+    if use_spread:
+        spread = spread[window:-test_size]
+        data['Spread'] = spread
+        data['nextSpreads'] = next_spreads.tolist()
     data['CurrentPrice'] = curr_price
     if next_prices:
         prices = np.array(prices)

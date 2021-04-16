@@ -30,6 +30,7 @@ def parse_game_params(args):
         game_params["time_lag"] = args.time_lag
         if args.game in ['TradingSim']:
             game_params["model_name"] = args.model_name
+            game_params["spread"] = args.spread
             game_params["start_date"] = args.start_date
             game_params["end_date"] = args.end_date
             game_params["cal_freq"] = args.cal_freq
@@ -186,6 +187,7 @@ def setup_parser():
     parser.add_argument('--reward_type', type=str, default='abs', help='decide the reward transformation',
                         choices=['abs', 'min', 'mv', 'exp', 'var', 'pl', 'delta_diff'])
     parser.add_argument('--risk_aversion', type=float, default=0.05, help='risk aversion constant for mv or exp')
+    parser.add_argument('--spread', action='store_true', help='Use spread as a measure of cost')
 
     # KNN parameters
     parser.add_argument('--dataset', type=str, default='trading_paper/dataset/forex.csv', help='Training dataset')

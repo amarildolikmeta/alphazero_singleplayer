@@ -60,7 +60,7 @@ if __name__ == '__main__':
     start_time = time.time()
     time_str = str(start_time)
     out_dir = "logs/hyperopt/" + args.game + ("/fees_" + str(args.fees) if args.game == 'TradingSim' else "") + '/' \
-              + alg + ("/ql" if args.ql else "") + str(args.budget) + "/" + time_str + '/'
+              + alg + ("ql/" if args.ql else "") + str(args.budget) + "/" + time_str + '/'
     base_dir = out_dir
     keys = {"game": args.game,
             "n_ep": args.n_ep,

@@ -36,7 +36,7 @@ class DataFactory:
         df = read_data_forex(
             dataset=args.dataset, start_date=args.start_date, end_date=args.end_date, date_column='referenceDate',
             target_column='Price', window=args.time_lag, test_size=test_size,
-            date_format=args.date_format)
+            date_format=args.date_format, use_spread=args.spread)
         # mgr = Manager()
         # ns = mgr.Namespace()
         # ns.df = df
@@ -70,6 +70,14 @@ class DataFactory:
         dates = data.iloc[1:horizon+1].index
         return next_prices.values, dates
 
+    @staticmethod
+    def next_spread(start_date, horizon):
+        data = DataFactory.getDataset()
+        data = data['Spread'].loc[(data.index >= start_date)]
+        next_prices = data.iloc[:horizon]
+        dates = data.iloc[1:horizon + 1].index
+        return next_prices.values, dates
+
 
     @staticmethod
     def get_price(start_date):
@@ -95,9 +103,13 @@ class DataFactory:
 
 
     @staticmethod
-    def get_windows(until, subsampling=1, hourly=False):
+    def get_windows(until, subsampling=1, hourly=False, spread=False):
         data = DataFactory.getDataset()
-        data = data[['Return', 'nextReturns']].loc[(data.index <= until)]
+        columns = ['Return', 'nextReturns']
+        next_spreads = None
+        if spread:
+            columns.append("nextSpreads")
+        data = data[columns].loc[(data.index <= until)]
         if hourly:
             hour = data.index.hour
             curr_hour = until.hour
@@ -109,14 +121,19 @@ class DataFactory:
                 data = data.iloc[(hour >= curr_hour - 1) & (hour <= curr_hour + 1)]
         next_neturns = np.stack(data['nextReturns'].values)
         returns = np.stack(data['Return'].values)
+        if spread:
+            next_spreads = np.stack(data['nextSpreads'].values)
         #dates = data.index
         if subsampling > 1:
             n = next_neturns.shape[0] // subsampling
             indices = np.random.choice(next_neturns.shape[0], n, replace=False)
             next_neturns = next_neturns[indices]
             returns = returns[indices]
+            if spread:
+                next_spreads = next_spreads[indices]
         #    dates = dates[indices]
         returns = returns[:-returns.shape[1]]
         next_neturns = next_neturns[:-returns.shape[1]]
-
-        return returns, next_neturns#, dates
+        if spread:
+            next_spreads = next_spreads[:-returns.shape[1]]
+        return returns, next_neturns, next_spreads#, dates
