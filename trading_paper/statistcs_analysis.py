@@ -4,7 +4,7 @@ import numpy as np
 import argparse
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
-plt.rcParams.update({'font.size': 15})
+plt.rcParams.update({'font.size': 14})
 
 from pathlib import Path
 import time
@@ -14,12 +14,12 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--file_name', type=str)
 parser.add_argument('--plot', type=bool, default=False)
 parser.add_argument('--plot_hist', type=bool, default=False)
+parser.add_argument('--mult_value', type=float, default=0)
 args = parser.parse_args()
 print(args.file_name)
 
 mypath = os.path.join("..","logs", str(args.file_name))
 # remember to set mult correctly!!
-mult = 0.062
 paths = []
 paths_orig = []
 
@@ -34,6 +34,14 @@ def cum_list(data):
 
 name = 'hey'
 name2 = 'hello'
+
+if args.mult_value == 0:
+    print("reading mult from path")
+    mult = 0
+else:
+    mult = args.mult_value
+    print("mult will be", mult)
+
 
 for root, dirs, files in os.walk(mypath):
 
@@ -70,7 +78,7 @@ for root, dirs, files in os.walk(mypath):
         rt = str(root[end2 + 8:start - 1])
 
         title = str(root[start2:end1])
-
+        mult_path=0
 
         if args.plot == True:
             fig1 = plt.figure(1)
@@ -87,12 +95,14 @@ for root, dirs, files in os.walk(mypath):
             if name_file.endswith((".csv")):
                 to_open = os.path.join(root, name_file)
                 results = pd.read_csv(to_open)
-                start = to_open.find('f_')+2
-                end = to_open.find('state_action')-1
-                if start==1:
-                    mult = 0.5
+                start = to_open.find('f_') + 2
+                end = to_open.find('state_action') - 1
+                mult_path = float(to_open[start: end])
+                if args.mult_value == 0:
+                    mult = mult_path
                 else:
-                    mult = float(to_open[start: end])
+                    mult = args.mult_value
+
 
                 if not results.empty:
                     # print('fees multiplier', mult)
@@ -194,10 +204,10 @@ for root, dirs, files in os.walk(mypath):
 
             if name2 == name:
                 f.write(ra  + ',')
-                print( '&', "{:.4f}".format(np.average(sum_rew)-np.average(sum_rew_d)),'&',"{:.4f}".format(np.var(sum_rew)), end = " ")
+                print( '&', "{:.4f}".format((np.average(sum_rew)-np.average(sum_rew_d))),'&',"{:.4f}".format((np.var(sum_rew))),'&',"{:.4f}".format((np.average(sum_costs) - np.average(sum_costs_d))), end=" ")
             else:
                 f.write('\n'+ra + ',')
-                print('\\\\ \n', name, '&', "{:.4f}".format(np.average(sum_rew)-np.average(sum_rew_d)), '&',"{:.4f}".format(np.var(sum_rew)), end=" ")
+                print('\\\\ \n', name, '&', "{:.4f}".format((np.average(sum_rew)-np.average(sum_rew_d))), '&',"{:.4f}".format((np.var(sum_rew))),'&',"{:.4f}".format((np.average(sum_costs) - np.average(sum_costs_d))), end=" ")
             name2 = name
             f.close()
         # print('ret no costs        ,', np.average(sum_rew_nocosts), ', delta ,', np.average(sum_rew_nocosts_d))
@@ -212,14 +222,18 @@ for root, dirs, files in os.walk(mypath):
 
         if args.plot_hist:
             bin_list = [-0.35, -0.3, -0.25, -0.2, -0.15, -0.1, -0.05, 0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35]
-            N, bins, patches = plt.hist(np.array(sum_rew)-np.array(sum_rew_d), density=True, facecolor='blue', alpha=0.5,bins=bin_list, rwidth=0.9)
-            for i in range(0, 7):
-                patches[i].set_facecolor('red')
+            x = np.array(sum_rew)-np.array(sum_rew_d)
+            limit = np.min([np.abs(np.min(x)), np.max(x)])
+            bins = list(np.arange(-limit, limit, 2 * limit / 15))
+            N, bins, patches = plt.hist(x, density=True, facecolor='red', alpha=0.5, bins=15, rwidth=0.9, align='left')
+            for i in range(0, len(bins) - 1):
+                if bins[i] > 0:
+                    patches[i].set_facecolor('blue')
             grz = mpatches.Patch(color='blue', alpha=0.5, label="Return MCTS -  Delta>0")
             lsz = mpatches.Patch(color='red', alpha=0.5, label="Return MCTS - Delta<0")
             # plt.legend(handles=[grz,lsz], loc='upper left', frameon="False")
             Path("images").mkdir(parents=True, exist_ok=True)
-            filename1 = os.path.join('images', "hist_rew_" + ra +".pdf")
+            filename1 = os.path.join('images', "hist_rew_" + str(ra) + "_mult_train_" + str(mult_path) +".pdf")
             plt.title(title)
             plt.savefig(filename1)
             plt.clf()
@@ -231,7 +245,7 @@ for root, dirs, files in os.walk(mypath):
             plt.hist([sum_costs, sum_costs_d], density=True, color=['blue','orange'], alpha=0.5, bins=bin_list2,  rwidth=0.9,
                      label=["Costs MCTS","Costs Delta"])
             plt.legend(loc='upper right', frameon="False")
-            filename2 = os.path.join('images',"hist_costs_" + ra +".pdf")
+            filename2 = os.path.join('images',"hist_costs_" + str(ra) + "_mult_train_" + str(mult_path) +".pdf")
             plt.title(title)
             plt.savefig(filename2)
             plt.clf()
