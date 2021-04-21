@@ -222,7 +222,10 @@ for root, dirs, files in os.walk(mypath):
 
         if args.plot_hist:
             bin_list = [-0.35, -0.3, -0.25, -0.2, -0.15, -0.1, -0.05, 0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35]
-            N, bins, patches = plt.hist(np.array(sum_rew)-np.array(sum_rew_d), density=True, facecolor='red', alpha=0.5, bins=15, rwidth=0.9, align='left')
+            x = np.array(sum_rew)-np.array(sum_rew_d)
+            limit = np.min([np.abs(np.min(x)), np.max(x)])
+            bins = list(np.arange(-limit, limit, 2 * limit / 15))
+            N, bins, patches = plt.hist(x, density=True, facecolor='red', alpha=0.5, bins=15, rwidth=0.9, align='left')
             for i in range(0, len(bins) - 1):
                 if bins[i] > 0:
                     patches[i].set_facecolor('blue')
