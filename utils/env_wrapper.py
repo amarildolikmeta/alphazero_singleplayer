@@ -2,6 +2,7 @@ import copy
 import random
 import numpy as np
 from helpers import argmax
+from envs.trading_sim import TradeSim
 
 
 class TimedOutExc(Exception):
@@ -150,7 +151,10 @@ class Wrapper(object):
 
     def reset(self, args=None):
         if args is not None:
-            s = self.get_env().reset(args)
+            if isinstance(self.get_env(), TradeSim):
+                s = self.get_env().reset(args)
+            else:
+                s = self.get_env().reset()
         else:
             s = self.get_env().reset()
         self.make_mcts()
