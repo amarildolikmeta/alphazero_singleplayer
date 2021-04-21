@@ -225,7 +225,7 @@ for root, dirs, files in os.walk(mypath):
             N, bins, patches = plt.hist(np.array(sum_rew)-np.array(sum_rew_d), density=True, facecolor='red', alpha=0.5, bins=15, rwidth=0.9, align='left')
             for i in range(0, len(bins) - 1):
                 if bins[i] > 0:
-                    patches[i].set_facecolor('red')
+                    patches[i].set_facecolor('blue')
             grz = mpatches.Patch(color='blue', alpha=0.5, label="Return MCTS -  Delta>0")
             lsz = mpatches.Patch(color='red', alpha=0.5, label="Return MCTS - Delta<0")
             # plt.legend(handles=[grz,lsz], loc='upper left', frameon="False")
