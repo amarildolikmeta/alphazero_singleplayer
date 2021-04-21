@@ -37,6 +37,7 @@ name2 = 'hello'
 
 if args.mult_value == 0:
     print("reading mult from path")
+    mult = 0
 else:
     mult = args.mult_value
     print("mult will be", mult)
@@ -77,7 +78,7 @@ for root, dirs, files in os.walk(mypath):
         rt = str(root[end2 + 8:start - 1])
 
         title = str(root[start2:end1])
-
+        mult_path=0
 
         if args.plot == True:
             fig1 = plt.figure(1)
@@ -96,8 +97,9 @@ for root, dirs, files in os.walk(mypath):
                 results = pd.read_csv(to_open)
                 start = to_open.find('f_') + 2
                 end = to_open.find('state_action') - 1
+                mult_path = float(to_open[start: end])
                 if args.mult_value == 0:
-                    mult = float(to_open[start: end])
+                    mult = mult_path
                 else:
                     mult = args.mult_value
 
@@ -227,7 +229,7 @@ for root, dirs, files in os.walk(mypath):
             lsz = mpatches.Patch(color='red', alpha=0.5, label="Return MCTS - Delta<0")
             # plt.legend(handles=[grz,lsz], loc='upper left', frameon="False")
             Path("images").mkdir(parents=True, exist_ok=True)
-            filename1 = os.path.join('images', "hist_rew_" + ra +".pdf")
+            filename1 = os.path.join('images', "hist_rew_" + str(ra) + "mult_train" + str(mult_path) +".pdf")
             plt.title(title)
             plt.savefig(filename1)
             plt.clf()
@@ -239,7 +241,7 @@ for root, dirs, files in os.walk(mypath):
             plt.hist([sum_costs, sum_costs_d], density=True, color=['blue','orange'], alpha=0.5, bins=bin_list2,  rwidth=0.9,
                      label=["Costs MCTS","Costs Delta"])
             plt.legend(loc='upper right', frameon="False")
-            filename2 = os.path.join('images',"hist_costs_" + ra +".pdf")
+            filename2 = os.path.join('images',"hist_costs_" + str(ra) + "mult_train" + str(mult_path) +".pdf")
             plt.title(title)
             plt.savefig(filename2)
             plt.clf()
