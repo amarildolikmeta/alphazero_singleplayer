@@ -222,7 +222,7 @@ for root, dirs, files in os.walk(mypath):
 
         if args.plot_hist:
             bin_list = [-0.35, -0.3, -0.25, -0.2, -0.15, -0.1, -0.05, 0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35]
-            N, bins, patches = plt.hist(np.array(sum_rew)-np.array(sum_rew_d), density=True, facecolor='blue', alpha=0.5,bins=15, rwidth=0.9)
+            N, bins, patches = plt.hist(np.array(sum_rew)-np.array(sum_rew_d), density=True, facecolor='blue', alpha=0.5, bins=16, rwidth=0.9)
             for i in range(0, 7):
                 patches[i].set_facecolor('red')
             grz = mpatches.Patch(color='blue', alpha=0.5, label="Return MCTS -  Delta>0")
