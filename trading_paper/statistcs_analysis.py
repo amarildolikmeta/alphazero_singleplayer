@@ -4,7 +4,7 @@ import numpy as np
 import argparse
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
-plt.rcParams.update({'font.size': 15})
+plt.rcParams.update({'font.size': 14})
 
 from pathlib import Path
 import time
@@ -14,12 +14,12 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--file_name', type=str)
 parser.add_argument('--plot', type=bool, default=False)
 parser.add_argument('--plot_hist', type=bool, default=False)
+parser.add_argument('--mult_value', type=float, default=0)
 args = parser.parse_args()
 print(args.file_name)
 
 mypath = os.path.join("..","logs", str(args.file_name))
 # remember to set mult correctly!!
-mult = 0.062
 paths = []
 paths_orig = []
 
@@ -89,11 +89,11 @@ for root, dirs, files in os.walk(mypath):
                 results = pd.read_csv(to_open)
                 start = to_open.find('f_')+2
                 end = to_open.find('state_action')-1
-                if start==1:
-                    mult = 0.5
-                else:
+                if args.mult_value==0:
                     mult = float(to_open[start: end])
-
+                else:
+                    mult = args.mult_value
+                print("using as multiplyer ", mult)
                 if not results.empty:
                     # print('fees multiplier', mult)
                     # u_p	o_p	d	c_p	ttm	r_d	a r
@@ -194,10 +194,10 @@ for root, dirs, files in os.walk(mypath):
 
             if name2 == name:
                 f.write(ra  + ',')
-                print( '&', "{:.4f}".format(np.average(sum_rew)-np.average(sum_rew_d)),'&',"{:.4f}".format(np.var(sum_rew)), end = " ")
+                print( '&', "{:.4f}".format((np.average(sum_rew)-np.average(sum_rew_d))),'&',"{:.4f}".format((np.var(sum_rew))),'&',"{:.4f}".format((np.average(sum_costs) - np.average(sum_costs_d))), end=" ")
             else:
                 f.write('\n'+ra + ',')
-                print('\\\\ \n', name, '&', "{:.4f}".format(np.average(sum_rew)-np.average(sum_rew_d)), '&',"{:.4f}".format(np.var(sum_rew)), end=" ")
+                print('\\\\ \n', name, '&', "{:.4f}".format((np.average(sum_rew)-np.average(sum_rew_d))), '&',"{:.4f}".format((np.var(sum_rew))),'&',"{:.4f}".format((np.average(sum_costs) - np.average(sum_costs_d))), end=" ")
             name2 = name
             f.close()
         # print('ret no costs        ,', np.average(sum_rew_nocosts), ', delta ,', np.average(sum_rew_nocosts_d))
