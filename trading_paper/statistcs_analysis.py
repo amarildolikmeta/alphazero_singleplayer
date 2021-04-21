@@ -35,6 +35,13 @@ def cum_list(data):
 name = 'hey'
 name2 = 'hello'
 
+if args.mult_value == 0:
+    print("reading mult from path")
+else:
+    mult = args.mult_value
+    print("mult will be", mult)
+
+
 for root, dirs, files in os.walk(mypath):
 
     if root.endswith('state_action'):
@@ -89,11 +96,8 @@ for root, dirs, files in os.walk(mypath):
                 results = pd.read_csv(to_open)
                 start = to_open.find('f_')+2
                 end = to_open.find('state_action')-1
-                if args.mult_value==0:
-                    mult = float(to_open[start: end])
-                else:
-                    mult = args.mult_value
-                print("using as multiplyer ", mult)
+
+
                 if not results.empty:
                     # print('fees multiplier', mult)
                     # u_p	o_p	d	c_p	ttm	r_d	a r
