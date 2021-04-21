@@ -225,7 +225,6 @@ for root, dirs, files in os.walk(mypath):
             x = np.array(sum_rew)-np.array(sum_rew_d)
             limit = np.min([np.abs(np.min(x)), np.max(x)])
             bins = list(np.arange(-limit, limit + limit / 15, 2 * limit / 15))
-            n, bins, patches = plt.hist(x, align='left', rwidth=0.8, bins=bins[1:])
             N, bins, patches = plt.hist(x, density=True, facecolor='red', alpha=0.5, bins=bins[1:], rwidth=0.9, align='left')
             for i in range(0, len(bins) - 1):
                 if bins[i] > 0:

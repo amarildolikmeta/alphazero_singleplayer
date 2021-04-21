@@ -120,7 +120,7 @@ if __name__ == '__main__':
             "beta_lr": args.beta_lr,
             "rollout_depth": args.rollout_depth
     }
-    simulated = True
+    simulated = False
 
     if simulated:
         # common params
@@ -150,14 +150,14 @@ if __name__ == '__main__':
     else:
         # common params
         on_visits = [True]
-        reward_type = ['var', 'delta_diff']
+        reward_type = ['pl']
 
         ######################################### TAN #######################################
-        fees = [0.2]
+        fees = [[0.01, 0.02], [0.05, 0.02], [0.1, 0.02], [0.5, 0.05], [1, 0.09], [5, 0.5]]
         max_ep_length = [70]
         data_name = ["TAN88vol.csv", "TAN89vol.csv", "TAN91vol.csv", "TAN92vol.csv"]
         # risk_aversion = [[0.000001, 0.01], [0.0001, 0.01], [0.001,0.01], [0.01,0.01], [0.1,0.01], [0.5,0.01], [1,0.01] ]
-        risk_aversion = [[0, 0.01]]
+        risk_aversion = [[0, 0.]]
         param_list = []
 
         options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees, "data_name" : data_name, "max_ep_length": max_ep_length}
@@ -170,11 +170,11 @@ if __name__ == '__main__':
                 print('done', i, '/', len(param_list))
 
         ######################################### ICLN #######################################
-        fees = [0.01]
+        fees = [[0.01, 0.02], [0.05, 0.02], [0.1, 0.02], [0.5, 0.05], [1, 0.09], [5, 0.5]]
         max_ep_length = [70]
         data_name = ["ICLN22vol.csv", "ICLN23vol.csv", "ICLN24vol.csv", "ICLN25vol.csv"]
         # risk_aversion = [[0.000001, 0.01], [0.0001, 0.01], [0.001, 0.01], [0.01, 0.01], [0.1, 0.01], [0.5, 0.01], [1,0.01]]
-        risk_aversion = [[0.0, 0.01]]
+        risk_aversion = [[0.0, 0.0]]
         param_list = []
 
         options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees, "data_name" : data_name, "max_ep_length": max_ep_length}
@@ -188,11 +188,11 @@ if __name__ == '__main__':
                 print('done', i, '/', len(param_list))
 
         ######################################### SX7E #######################################
-        fees = [0.05]
+        fees = [[0.01, 0.02], [0.05, 0.02], [0.1, 0.02], [0.5, 0.05], [1, 0.09], [5, 0.5]]
         max_ep_length = [63]
         data_name = ["SX7E87vol.csv", "SX7E88vol.csv", "SX7E89vol.csv", "SX7E90vol.csv", "SX7E91vol.csv"]
         # risk_aversion = [[0.000001, 0.01],[0.0001, 0.01],[0.001, 0.01], [0.01, 0.01], [0.1, 0.01], [0.5, 0.01], [1, 0.01]]
-        risk_aversion = [[0.0, 0.01]]
+        risk_aversion = [[0.0, 0.0]]
 
         param_list = []
 
@@ -207,11 +207,11 @@ if __name__ == '__main__':
                 print('done', i, '/', len(param_list))
 
         ######################################### SPXC #######################################
-        fees = [0.25]
+        fees = [[0.05, 0.1], [0.1, 0.1], [0.5, 0.1], [1, 0.5], [1.5, 0.9], [2,1]]
         max_ep_length = [231]
         data_name = ["SPXC3700vol.csv", "SPXC3800vol.csv", "SPXC3900vol.csv"]
         # risk_aversion = [[0.000001, 0.1],[0.0001, 0.1], [0.001, 0.1], [0.01, 0.1], [0.1, 0.1], [0.5, 0.1], [1, 0.1]]
-        risk_aversion = [[0, 0.1]]
+        risk_aversion = [[0, 0]]
 
         param_list = []
         options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees, "data_name" : data_name, "max_ep_length": max_ep_length}
