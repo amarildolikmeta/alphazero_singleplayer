@@ -94,8 +94,12 @@ for root, dirs, files in os.walk(mypath):
             if name_file.endswith((".csv")):
                 to_open = os.path.join(root, name_file)
                 results = pd.read_csv(to_open)
-                start = to_open.find('f_')+2
-                end = to_open.find('state_action')-1
+                start = to_open.find('f_') + 2
+                end = to_open.find('state_action') - 1
+                if args.mult_value == 0:
+                    mult = float(to_open[start: end])
+                else:
+                    mult = args.mult_value
 
 
                 if not results.empty:
