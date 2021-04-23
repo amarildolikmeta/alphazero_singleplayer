@@ -152,23 +152,6 @@ if __name__ == '__main__':
         on_visits = [True]
         reward_type = ['pl']
 
-        ######################################### TAN #######################################
-        fees = [[0.01, 0.02], [0.05, 0.02], [0.1, 0.02], [0.5, 0.05], [1, 0.09], [5, 0.5]]
-        max_ep_length = [70]
-        data_name = ["TAN88vol.csv", "TAN89vol.csv", "TAN91vol.csv", "TAN92vol.csv"]
-        # risk_aversion = [[0.000001, 0.01], [0.0001, 0.01], [0.001,0.01], [0.01,0.01], [0.1,0.01], [0.5,0.01], [1,0.01] ]
-        risk_aversion = [[0, 0.]]
-        param_list = []
-
-        options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees, "data_name" : data_name, "max_ep_length": max_ep_length}
-        param_list1 = list(my_product(options))
-        param_list += param_list1
-
-        for i,p in enumerate(param_list):
-            objective(keywords=keys, params=p)
-            if i%10 == 0:
-                print('done', i, '/', len(param_list))
-
         ######################################### ICLN #######################################
         fees = [[0.01, 0.02], [0.05, 0.02], [0.1, 0.02], [0.5, 0.05], [1, 0.09], [5, 0.5]]
         max_ep_length = [70]
@@ -222,4 +205,21 @@ if __name__ == '__main__':
         for i, p in enumerate(param_list):
             objective(keywords=keys, params=p)
             if i % 10 == 0:
+                print('done', i, '/', len(param_list))
+                
+        ######################################### TAN #######################################
+        fees = [[0.01, 0.02], [0.05, 0.02], [0.1, 0.02], [0.5, 0.05], [1, 0.09], [5, 0.5]]
+        max_ep_length = [70]
+        data_name = ["TAN88vol.csv", "TAN89vol.csv", "TAN91vol.csv", "TAN92vol.csv"]
+        # risk_aversion = [[0.000001, 0.01], [0.0001, 0.01], [0.001,0.01], [0.01,0.01], [0.1,0.01], [0.5,0.01], [1,0.01] ]
+        risk_aversion = [[0, 0.]]
+        param_list = []
+
+        options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees, "data_name" : data_name, "max_ep_length": max_ep_length}
+        param_list1 = list(my_product(options))
+        param_list += param_list1
+
+        for i,p in enumerate(param_list):
+            objective(keywords=keys, params=p)
+            if i%10 == 0:
                 print('done', i, '/', len(param_list))
