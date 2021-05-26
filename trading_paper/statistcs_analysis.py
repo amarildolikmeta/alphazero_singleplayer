@@ -4,10 +4,11 @@ import numpy as np
 import argparse
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
+from matplotlib.transforms import BlendedGenericTransform
+
 plt.rcParams.update({'font.size': 14})
 
 from pathlib import Path
-import time
 import statistics
 
 parser = argparse.ArgumentParser()
@@ -20,6 +21,7 @@ print(args.file_name)
 
 mypath = os.path.join("..","logs", str(args.file_name))
 # remember to set mult correctly!!
+# TAN 0.2, ICLN 0.01, SX7E 0.05, SPX 0.25
 paths = []
 paths_orig = []
 
@@ -31,6 +33,149 @@ def stdev(all_groups):
 
 def cum_list(data):
     return [np.cumsum(ar) for ar in data]
+
+def boot(col):
+    sample_avg = []
+    alpha = 0.99
+    num_samples = 100
+    for n in range(0, num_samples):
+        sample = np.random.choice(col, size=len(col), replace=True)
+        sample_avg += [np.average(np.array(sample))]
+    order = np.sort(sample_avg)
+    lower = np.percentile(order, 100 * (1 - alpha) / 2)
+    upper = np.percentile(order, 100 * (alpha + ((1 - alpha) / 2)))
+    return lower, upper
+
+def confidence_bootstrap(data):
+    conf_boot_lower = []
+    conf_boot_upper = []
+    if type(data) is list:
+        for i in range(0,len(data[0])):
+            col = [row[i] for row in data]
+            lower, upper = boot(col)
+            conf_boot_lower += [lower]
+            conf_boot_upper += [upper]
+    return conf_boot_lower, conf_boot_upper
+
+def hist_plot(sum_rew, sum_rew_d):
+    bin_list = [-0.35, -0.3, -0.25, -0.2, -0.15, -0.1, -0.05, 0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35]
+    x = np.array(sum_rew) - np.array(sum_rew_d)
+    limit = np.min([np.abs(np.min(x)), np.max(x)])
+    bins = list(np.arange(-limit, limit + limit / 15, 2 * limit / 15))
+    N, bins, patches = plt.hist(x, density=True, facecolor='red', alpha=0.5, bins=bins[1:], rwidth=0.9, align='left')
+    for i in range(0, len(bins) - 1):
+        if bins[i] > 0:
+            patches[i].set_facecolor('blue')
+    grz = mpatches.Patch(color='blue', alpha=0.5, label="Return MCTS -  Delta>0")
+    lsz = mpatches.Patch(color='red', alpha=0.5, label="Return MCTS - Delta<0")
+    # plt.legend(handles=[grz,lsz], loc='upper left', frameon="False")
+    Path("images").mkdir(parents=True, exist_ok=True)
+    filename1 = os.path.join('images', "hist_rew_" + str(ra) + "_mult_train_" + str(mult_path) + ".pdf")
+    plt.title(title)
+    plt.savefig(filename1)
+    plt.clf()
+    # plt.show()
+
+    bin_list2 = [0.05, 0.075, 0.1, 0.125, 0.15, 0.175, 0.2, 0.225, 0.25, 0.275, 0.3, 0.325, 0.35, 0.375]
+    # plt.hist(sum_costs, density=True, facecolor='blue', bins=bin_list2, alpha=0.5, edgecolor='black', rwidth=0.5, label="MCTS Hedge")
+    # plt.hist(sum_costs_d, density=True, facecolor='orange', bins=bin_list2, alpha=0.5, edgecolor='black', rwidth=0.5, label="Delta Hedge")
+    plt.hist([sum_costs, sum_costs_d], density=True, color=['blue', 'orange'], alpha=0.5, bins=bin_list2, rwidth=0.9,
+             label=["Costs MCTS", "Costs Delta"])
+    plt.legend(loc='upper right', frameon="False")
+    filename2 = os.path.join('images', "hist_costs_" + str(ra) + "_mult_train_" + str(mult_path) + ".pdf")
+    plt.title(title)
+    plt.savefig(filename2)
+    plt.clf()
+
+
+def plot_cum_rew(all_actions, all_rew, results, rew_costs_d):
+    # Create new figure and two subplots, sharing both axes
+    fig3, (ax3, ax4) = plt.subplots(1, 2, sharey=False, figsize=(10, 5))
+
+    conf_lower_actions, conf_upper_actions = confidence_bootstrap(all_actions)
+    ys_a = np.array(avg(all_actions))
+    ax3.plot(ys_a, 'r')
+    ax3.fill_between(list(range(0, len(all_actions[0]))), conf_lower_actions, conf_upper_actions, alpha=0.5, color='r',
+                     linewidth=0)
+    ax3.plot(results['d'][plt_l:plt_u], color='b', alpha=0.7)
+    AXIS_FONT_SIZE = 25
+
+    ax3.set_ylabel('Hedging portfolio', fontsize=AXIS_FONT_SIZE)
+
+    conf_rew_lower, conf_rew_upper = confidence_bootstrap(np.cumsum(all_rew, axis=1))
+    ys = np.cumsum(avg(all_rew))
+    ax4.plot(ys, 'r', label='MCTS')
+    ax4.fill_between(list(range(0, len(all_rew[0]))), conf_rew_lower, conf_rew_upper, alpha=0.3, color='r', linewidth=0)
+    ax4.plot(np.cumsum(rew_costs_d), color='b', alpha=0.7, label='Delta')
+    ax4.set_ylabel('Return', fontsize=AXIS_FONT_SIZE)
+    ax4.yaxis.tick_right()
+
+    ax3.grid(True)
+    ax4.grid(True)
+
+    TICKS_FONT_SIZE = 16
+    ax3.set_xlabel('Time-steps', fontsize=AXIS_FONT_SIZE)
+    ax4.set_xlabel('Time-steps', fontsize=AXIS_FONT_SIZE)
+    ax3.tick_params(labelsize=TICKS_FONT_SIZE)
+    ax4.tick_params(labelsize=TICKS_FONT_SIZE)
+    ax3.ticklabel_format(style='sci', scilimits=(0, 0), axis='y')
+    ax3.yaxis.offsetText.set_fontsize(TICKS_FONT_SIZE + 2)
+    fig3.legend(bbox_to_anchor=(0.835, 1), loc='upper center',
+                bbox_transform=BlendedGenericTransform(fig3.transFigure, ax3.transAxes))
+
+    # Add legend
+    # fig3.legend((line3, line4),
+    #             ('label 3', 'label 4'),
+    #             loc = 'upper center',
+    #             bbox_to_anchor = [0.5, -0.05],
+    #             bbox_transform = BlendedGenericTransform(fig3.transFigure, ax3.transAxes))
+    # # Make space for the legend beneath the subplots
+    plt.subplots_adjust(bottom=0.2)
+
+    Path("images").mkdir(parents=True, exist_ok=True)
+
+    filename1 = os.path.join('images', name + "_cum_rew_" + rt + ra + ".pdf")
+    # filename2 = os.path.join('images', name + "_action_" + rt + ra + ".pdf")
+
+    fig3.savefig(filename1)
+    fig3.clf()
+
+def print_data(sum_rew, sum_rew_d, name, name2):
+    f = open("guru99.txt", "a")
+    delta_rew = np.array(sum_rew) - np.array(sum_rew_d)
+    lower_rew, upper_rew = boot(delta_rew)
+
+    delta_costs = np.array(sum_costs) - np.array(sum_costs_d)
+    lower_costs, upper_costs = boot(delta_costs)
+
+    if name2 == name:
+        f.write(ra + ',')
+        # We are printing delta pl +- 99% conf interval and costs +- 99% confidence interval
+        print('&', "{:.4f}".format((np.average(delta_rew))), '&',
+              "{:.4f}".format(((upper_rew-lower_rew)/2)), '&',
+              "{:.4f}".format((np.average(delta_costs))), '&',
+              "{:.4f}".format(((upper_costs-lower_costs)/2)), end = " ")
+    else:
+        f.write('\n' + ra + ',')
+        print('\\\\ \n', name, '&', "{:.4f}".format((np.average(delta_rew))), '&',
+              "{:.4f}".format(((upper_rew - lower_rew) / 2)), '&',
+              "{:.4f}".format((np.average(delta_costs))), '&',
+              "{:.4f}".format(((upper_costs - lower_costs) / 2)), end=" ")
+    name2 = name
+    f.close()
+    return name2
+
+
+# print('ret no costs        ,', np.average(sum_rew_nocosts), ', delta ,', np.average(sum_rew_nocosts_d))
+# print('ret-var no costs    ,', np.var(sum_rew_nocosts), ', delta ,', np.var(sum_rew_nocosts_d))
+# print('ret-vola no costs   ,', np.average(var_rew_nocosts), ', delta ,', np.average(var_rew_nocosts_d))
+#
+# print('sum costs           ,', np.average(sum_costs), ', delta ,', np.average(sum_costs_d),",", bool(np.average(sum_costs) < np.average(sum_costs_d)))
+# print('ret original reward ,', np.average(sum_orig_rew), ', delta ,', np.average(sum_orig_rew_d),",", bool(np.average(sum_orig_rew) > np.average(sum_orig_rew_d)))
+# print('ret-vola costs      ,', np.average(var_rew), ', delta ,', np.average(var_rew_d),",",  bool(np.average(var_rew_d) > np.average(var_rew)))
+# print('return with costs   ,', np.average(sum_rew), ', delta ,', np.average(sum_rew_d),",", bool(np.average(sum_rew) > np.average(sum_rew_d)))
+# print('ret-var costs       ,', np.var(sum_rew), ', delta ,', np.var(sum_rew_d),",", bool(np.var(sum_rew) < np.var(sum_rew_d)))
+
 
 name = 'hey'
 name2 = 'hello'
@@ -75,20 +220,10 @@ for root, dirs, files in os.walk(mypath):
         start2 = len(mypath) + 1
         end2 = root.find('vol')
         name = str(root[start2:end2])
-        rt = str(root[end2 + 8:start - 1])
+        rt = str(root[end2 + 8 : start - 1])
 
         title = str(root[start2:end1])
         mult_path=0
-
-        if args.plot == True:
-            fig1 = plt.figure(1)
-            ax1 = fig1.add_subplot()
-            fig2 = plt.figure(2)
-            ax2 = fig2.add_subplot()
-            # fig3 = plt.figure(3)
-            # ax3 = fig3.add_subplot()
-            # fig5 = plt.figure(5)
-            # ax5 = fig5.add_subplot()
 
         for name_file in files:
 
@@ -140,124 +275,14 @@ for root, dirs, files in os.walk(mypath):
                     sum_orig_rew_d += [np.sum(results['r_d'].values)]
 
                     all_rew +=[rew_costs]
-                    all_actions += [results['a'][plt_l:plt_u]]
-                    # if args.plot ==True:
-                        # ax1.plot(np.cumsum(results['r'][plt_l:plt_u]), 'r')
-                        # ax1.plot(np.cumsum(rew_costs), 'r', label='MCTS')
-                        # ax2.plot(results['a'][plt_l:plt_u], 'r', label='MCTS')
-                        # ax3.plot(results['r'][plt_l:plt_u], 'r')
-                        # ax5.plot(rew_nocosts[plt_l:plt_u], 'r')
+                    all_actions += [results['a'][plt_l:plt_u].values]
+
         if args.plot == True and args.plot_hist==False:
-            # ax1.plot(np.cumsum(results['r_d'][plt_l:plt_u]), 'b')
-            conf = 2* np.array(stdev(cum_list(all_rew))) / np.sqrt(len(all_rew))
-            ys = np.cumsum(avg(all_rew))
-            ax1.plot(ys, 'r', label='MCTS')
-            ax1.fill_between(list(range(0,len(all_rew[0]))),ys -conf,ys +conf, alpha=0.3, color='r', linewidth=0)
-            ax1.plot(np.cumsum(rew_costs_d), color='b', alpha=0.7, label='Delta')
-            ax1.set_xlabel('time-step')
-            ax1.set_ylabel('cumulated reward')
-
-            conf_a = 2*np.array(stdev(all_actions)) / np.sqrt(len(all_actions))
-            ys_a = np.array(avg(all_actions))
-            ax2.plot(ys_a, 'r', label='MCTS')
-            ax2.fill_between(list(range(0,len(all_actions[0]))),ys_a-conf_a,ys_a +conf_a, alpha=0.5, color='r', linewidth=0)
-            ax2.plot(results['d'][plt_l:plt_u],  color='b', alpha=0.7,  label='Delta')
-            ax2.set_xlabel('time-step')
-            ax2.set_ylabel('underlying portfolio')
-
-
-            # ax3.plot(results['r_d'][plt_l:plt_u], 'b')
-            # plt.figure(4)
-            # plt.plot(results['u_p'][plt_l:plt_u], 'b')
-            # ax5.plot(rew_nocosts_d[plt_l:plt_u], 'b')
-            # start = root.find('ra_')
-            # start1 = start + 3
-            # end1=root.find('v_')-1
-            # ra = str(float(root[start1:end1]))
-            #
-            #
-            # start2 = len(mypath)+1
-            # end2 = root.find('vol')
-            # name=str(root[start2:end2])
-            # rt = str(root[end2+8:start - 1])
-            #
-            # title = str(root[start2:end1])
-
-            # to_open = os.path.join(root, name)
-            Path("images").mkdir(parents=True, exist_ok=True)
-
-            filename1 = os.path.join('images', name + "_cum_rew_" + rt + ra +".pdf")
-            filename2 = os.path.join('images', name + "_action_" + rt + ra + ".pdf")
-
-            # fig1.legend(bbox_to_anchor=(0.9, 0.85))
-            # fig2.legend(bbox_to_anchor=(0.9, 0.85))
-            ax1.set_title(title)
-            ax2.set_title(title)
-            fig1.savefig(filename1)
-            fig2.savefig(filename2)
-            # plt.show()
-            fig1.clf()
-            fig2.clf()
-            # name1 = name
-            f = open("guru99.txt", "a")
-
-
-            if name2 == name:
-                f.write(ra  + ',')
-                print( '&', "{:.4f}".format((np.average(sum_rew)-np.average(sum_rew_d))),'&',"{:.4f}".format((np.var(sum_rew))),'&',"{:.4f}".format((np.average(sum_costs) - np.average(sum_costs_d))), end=" ")
-            else:
-                f.write('\n'+ra + ',')
-                print('\\\\ \n', name, '&', "{:.4f}".format((np.average(sum_rew)-np.average(sum_rew_d))), '&',"{:.4f}".format((np.var(sum_rew))),'&',"{:.4f}".format((np.average(sum_costs) - np.average(sum_costs_d))), end=" ")
-            name2 = name
-            f.close()
-        # print('ret no costs        ,', np.average(sum_rew_nocosts), ', delta ,', np.average(sum_rew_nocosts_d))
-        # print('ret-var no costs    ,', np.var(sum_rew_nocosts), ', delta ,', np.var(sum_rew_nocosts_d))
-        # print('ret-vola no costs   ,', np.average(var_rew_nocosts), ', delta ,', np.average(var_rew_nocosts_d))
-        #
-        # print('sum costs           ,', np.average(sum_costs), ', delta ,', np.average(sum_costs_d),",", bool(np.average(sum_costs) < np.average(sum_costs_d)))
-        # print('ret original reward ,', np.average(sum_orig_rew), ', delta ,', np.average(sum_orig_rew_d),",", bool(np.average(sum_orig_rew) > np.average(sum_orig_rew_d)))
-        # print('ret-vola costs      ,', np.average(var_rew), ', delta ,', np.average(var_rew_d),",",  bool(np.average(var_rew_d) > np.average(var_rew)))
-        # print('return with costs   ,', np.average(sum_rew), ', delta ,', np.average(sum_rew_d),",", bool(np.average(sum_rew) > np.average(sum_rew_d)))
-        # print('ret-var costs       ,', np.var(sum_rew), ', delta ,', np.var(sum_rew_d),",", bool(np.var(sum_rew) < np.var(sum_rew_d)))
+            plot_cum_rew(all_actions, all_rew, results, rew_costs_d)
+            name2 = print_data(sum_rew, sum_rew_d, name, name2)
 
         if args.plot_hist:
-            bin_list = [-0.35, -0.3, -0.25, -0.2, -0.15, -0.1, -0.05, 0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35]
-            x = np.array(sum_rew)-np.array(sum_rew_d)
-            limit = np.min([np.abs(np.min(x)), np.max(x)])
-            bins = list(np.arange(-limit, limit + limit / 15, 2 * limit / 15))
-            N, bins, patches = plt.hist(x, density=True, facecolor='red', alpha=0.5, bins=bins[1:], rwidth=0.9, align='left')
-            for i in range(0, len(bins) - 1):
-                if bins[i] > 0:
-                    patches[i].set_facecolor('blue')
-            grz = mpatches.Patch(color='blue', alpha=0.5, label="Return MCTS -  Delta>0")
-            lsz = mpatches.Patch(color='red', alpha=0.5, label="Return MCTS - Delta<0")
-            # plt.legend(handles=[grz,lsz], loc='upper left', frameon="False")
-            Path("images").mkdir(parents=True, exist_ok=True)
-            filename1 = os.path.join('images', "hist_rew_" + str(ra) + "_mult_train_" + str(mult_path) +".pdf")
-            plt.title(title)
-            plt.savefig(filename1)
-            plt.clf()
-            # plt.show()
-
-            bin_list2 = [0.05, 0.075, 0.1, 0.125, 0.15, 0.175, 0.2, 0.225, 0.25, 0.275, 0.3, 0.325, 0.35, 0.375]
-            # plt.hist(sum_costs, density=True, facecolor='blue', bins=bin_list2, alpha=0.5, edgecolor='black', rwidth=0.5, label="MCTS Hedge")
-            # plt.hist(sum_costs_d, density=True, facecolor='orange', bins=bin_list2, alpha=0.5, edgecolor='black', rwidth=0.5, label="Delta Hedge")
-            plt.hist([sum_costs, sum_costs_d], density=True, color=['blue','orange'], alpha=0.5, bins=bin_list2,  rwidth=0.9,
-                     label=["Costs MCTS","Costs Delta"])
-            plt.legend(loc='upper right', frameon="False")
-            filename2 = os.path.join('images',"hist_costs_" + str(ra) + "_mult_train_" + str(mult_path) +".pdf")
-            plt.title(title)
-            plt.savefig(filename2)
-            plt.clf()
-            # plt.show()
-            # plt.show()
-
-        # if np.average(sum_rew) > np.average(sum_rew_d):
-        #     print('%%%%%%%% good parameter combination %%%%%%%%%')
-        #     paths += [root]
-        # if np.average(sum_orig_rew) > np.average(sum_orig_rew_d):
-        #     paths_orig += [root]
-
+            hist_plot(sum_rew, sum_rew_d)
 
 print('\n %%%%%%%% best parameter combinations %%%%%%%%%')
 for p in paths:
