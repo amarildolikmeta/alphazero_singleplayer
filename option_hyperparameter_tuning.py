@@ -120,9 +120,8 @@ if __name__ == '__main__':
             "beta_lr": args.beta_lr,
             "rollout_depth": args.rollout_depth
     }
-    simulated = False
 
-    if simulated:
+    if args.game=="OptionHedging":
         # common params
         on_visits = [True]
         reward_type = ['pl']
@@ -151,12 +150,13 @@ if __name__ == '__main__':
         # common params
         on_visits = [True]
         reward_type = ['pl']
-
-        ######################################### ICLN #######################################
-        fees = [[0.01, 0.02], [0.05, 0.02], [0.1, 0.02], [0.5, 0.05], [1, 0.09], [5, 0.5]]
-        max_ep_length = [70]
-        data_name = ["ICLN22vol.csv", "ICLN23vol.csv", "ICLN24vol.csv", "ICLN25vol.csv"]
-        # risk_aversion = [[0.000001, 0.01], [0.0001, 0.01], [0.001, 0.01], [0.01, 0.01], [0.1, 0.01], [0.5, 0.01], [1,0.01]]
+        #
+        # ######################################### ICLN #######################################
+        fees = [[0.01, 0.02], [0.05, 0.02], [0.10, 0.02], [0.50, 0.05], [1.00, 0.09], [5.00, 0.5]]
+        max_ep_length = [360]
+        # data_name = ["ICLN22vol.csv", "ICLN23vol.csv", "ICLN24vol.csv", "ICLN25vol.csv"]
+        data_name = ["ICLN23vol.csv"]
+        # risk_aversion = [[0.000001, 0.01], [0.000100, 0.01], [0.001000, 0.01], [0.010000, 0.01], [0.100000, 0.01], [0.500000, 0.01], [1.000000,0.01]]
         risk_aversion = [[0.0, 0.0]]
         param_list = []
 
@@ -171,10 +171,10 @@ if __name__ == '__main__':
                 print('done', i, '/', len(param_list))
 
         ######################################### SX7E #######################################
-        fees = [[0.01, 0.02], [0.05, 0.02], [0.1, 0.02], [0.5, 0.05], [1, 0.09], [5, 0.5]]
-        max_ep_length = [63]
-        data_name = ["SX7E87vol.csv", "SX7E88vol.csv", "SX7E89vol.csv", "SX7E90vol.csv", "SX7E91vol.csv"]
-        # risk_aversion = [[0.000001, 0.01],[0.0001, 0.01],[0.001, 0.01], [0.01, 0.01], [0.1, 0.01], [0.5, 0.01], [1, 0.01]]
+        fees = [[0.01, 0.02], [0.05, 0.02], [0.10, 0.02], [0.5, 0.05], [1.00, 0.09], [5.00, 0.5]]
+        max_ep_length = [552]
+        data_name = ["SX7E89vol.csv", "SX7E90vol.csv", "SX7E91vol.csv", "SX7E92vol.csv"]
+        # risk_aversion = [[0.000001, 0.01],[0.000100, 0.01],[0.001000, 0.01], [0.010000, 0.01], [0.100000, 0.01], [0.500000, 0.01], [1.000000, 0.01]]
         risk_aversion = [[0.0, 0.0]]
 
         param_list = []
@@ -190,36 +190,36 @@ if __name__ == '__main__':
                 print('done', i, '/', len(param_list))
 
         ######################################### SPXC #######################################
-        fees = [[0.05, 0.1], [0.1, 0.1], [0.5, 0.1], [1, 0.5], [1.5, 0.9], [2,1]]
-        max_ep_length = [231]
-        data_name = ["SPXC3700vol.csv", "SPXC3800vol.csv", "SPXC3900vol.csv"]
-        # risk_aversion = [[0.000001, 0.1],[0.0001, 0.1], [0.001, 0.1], [0.01, 0.1], [0.1, 0.1], [0.5, 0.1], [1, 0.1]]
-        risk_aversion = [[0, 0]]
-
-        param_list = []
-        options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees, "data_name" : data_name, "max_ep_length": max_ep_length}
-
-        param_list1 = list(my_product(options))
-        param_list += param_list1
-
-        for i, p in enumerate(param_list):
-            objective(keywords=keys, params=p)
-            if i % 10 == 0:
-                print('done', i, '/', len(param_list))
-                
+        # fees = [[0.05, 0.1], [0.1, 0.1], [0.5, 0.1], [1, 0.5], [1.5, 0.9], [2,1]]
+        # max_ep_length = [231]
+        # data_name = ["SPXC3700vol.csv", "SPXC3800vol.csv", "SPXC3900vol.csv"]
+        # # risk_aversion = [[0.000001, 0.1],[0.0001, 0.1], [0.001, 0.1], [0.01, 0.1], [0.1, 0.1], [0.5, 0.1], [1, 0.1]]
+        # risk_aversion = [[0, 0]]
+        #
+        # param_list = []
+        # options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees, "data_name" : data_name, "max_ep_length": max_ep_length}
+        #
+        # param_list1 = list(my_product(options))
+        # param_list += param_list1
+        #
+        # for i, p in enumerate(param_list):
+        #     objective(keywords=keys, params=p)
+        #     if i % 10 == 0:
+        #         print('done', i, '/', len(param_list))
+        #
         ######################################### TAN #######################################
-        fees = [[0.01, 0.02], [0.05, 0.02], [0.1, 0.02], [0.5, 0.05], [1, 0.09], [5, 0.5]]
-        max_ep_length = [70]
-        data_name = ["TAN88vol.csv", "TAN89vol.csv", "TAN91vol.csv", "TAN92vol.csv"]
-        # risk_aversion = [[0.000001, 0.01], [0.0001, 0.01], [0.001,0.01], [0.01,0.01], [0.1,0.01], [0.5,0.01], [1,0.01] ]
-        risk_aversion = [[0, 0.]]
-        param_list = []
-
-        options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees, "data_name" : data_name, "max_ep_length": max_ep_length}
-        param_list1 = list(my_product(options))
-        param_list += param_list1
-
-        for i,p in enumerate(param_list):
-            objective(keywords=keys, params=p)
-            if i%10 == 0:
-                print('done', i, '/', len(param_list))
+        # fees = [[0.01, 0.02], [0.05, 0.02], [0.1, 0.02], [0.5, 0.05], [1, 0.09], [5, 0.5]]
+        # max_ep_length = [70]
+        # data_name = ["TAN88vol.csv", "TAN89vol.csv", "TAN91vol.csv", "TAN92vol.csv"]
+        # # risk_aversion = [[0.000001, 0.01], [0.0001, 0.01], [0.001,0.01], [0.01,0.01], [0.1,0.01], [0.5,0.01], [1,0.01] ]
+        # risk_aversion = [[0, 0.]]
+        # param_list = []
+        #
+        # options = {"on_visits": on_visits,"reward_type": reward_type, "risk_aversion": risk_aversion, "fees": fees, "data_name" : data_name, "max_ep_length": max_ep_length}
+        # param_list1 = list(my_product(options))
+        # param_list += param_list1
+        #
+        # for i,p in enumerate(param_list):
+        #     objective(keywords=keys, params=p)
+        #     if i%10 == 0:
+        #         print('done', i, '/', len(param_list))

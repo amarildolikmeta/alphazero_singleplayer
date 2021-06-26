@@ -102,7 +102,7 @@ def plot_cum_rew(all_actions, all_rew, results, rew_costs_d):
 
     ax3.set_ylabel('Hedging portfolio', fontsize=AXIS_FONT_SIZE)
 
-    conf_rew_lower, conf_rew_upper = confidence_bootstrap(np.cumsum(all_rew, axis=1))
+    conf_rew_lower, conf_rew_upper = confidence_bootstrap(np.cumsum(all_rew, axis=1).tolist())
     ys = np.cumsum(avg(all_rew))
     ax4.plot(ys, 'r', label='MCTS')
     ax4.fill_between(list(range(0, len(all_rew[0]))), conf_rew_lower, conf_rew_upper, alpha=0.3, color='r', linewidth=0)
@@ -134,7 +134,7 @@ def plot_cum_rew(all_actions, all_rew, results, rew_costs_d):
 
     Path("images").mkdir(parents=True, exist_ok=True)
 
-    filename1 = os.path.join('images', name + "_cum_rew_" + rt + ra + ".pdf")
+    filename1 = os.path.join('images', name + "_cum_rew_" + rt + ra + "f_" +fee +".png")
     # filename2 = os.path.join('images', name + "_action_" + rt + ra + ".pdf")
 
     fig3.savefig(filename1)
@@ -221,6 +221,9 @@ for root, dirs, files in os.walk(mypath):
         end2 = root.find('vol')
         name = str(root[start2:end2])
         rt = str(root[end2 + 8 : start - 1])
+
+        fee = root.find('f_')
+        fee =str(root[fee+2:fee+6])
 
         title = str(root[start2:end1])
         mult_path=0
