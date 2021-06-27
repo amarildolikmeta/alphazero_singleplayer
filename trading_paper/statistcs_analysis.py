@@ -134,7 +134,7 @@ def plot_cum_rew(all_actions, all_rew, results, rew_costs_d):
 
     Path("images").mkdir(parents=True, exist_ok=True)
 
-    filename1 = os.path.join('images', name + "_cum_rew_" + rt + ra + "f_" +fee +".png")
+    filename1 = os.path.join('images', name + "_cum_rew_" + rt + ra + "f_" + str(mult_path) +".png")
     # filename2 = os.path.join('images', name + "_action_" + rt + ra + ".pdf")
 
     fig3.savefig(filename1)
@@ -223,8 +223,8 @@ for root, dirs, files in os.walk(mypath):
         name = str(root[start2:end2])
         rt = str(root[end2 + 8 : start - 1])
 
-        fee = root.find('f_')
-        fee =str(root[fee+2:fee+6])
+        # fee = root.find('f_')
+        # fee =str(root[fee+2:fee+6])
 
         title = str(root[start2:end1])
         mult_path=0
@@ -241,6 +241,7 @@ for root, dirs, files in os.walk(mypath):
                     mult = mult_path
                 else:
                     mult = args.mult_value
+                    # fees = mult_path
 
 
                 if not results.empty:
