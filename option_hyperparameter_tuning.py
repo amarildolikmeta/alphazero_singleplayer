@@ -19,8 +19,8 @@ def objective(keywords, params):
     keywords['game_params']['reward_type'] = params['reward_type']
     keywords['game_params']['risk_aversion'] = params['risk_aversion'][0]
     keywords['game_params']['fees'] = params['fees'][0]
-    keywords['c'] = params['risk_aversion'][1]
-    # keywords['c']= params['fees'][1]
+    # keywords['c'] = params['risk_aversion'][1]
+    keywords['c']= params['fees'][1]
     keywords['max_ep_len'] = params['max_ep_length']
     keywords['game_params']['horizon'] = params['max_ep_length']
 
@@ -154,14 +154,15 @@ if __name__ == '__main__':
     else:
         # common params
         on_visits = [True]
-        reward_type = ['mv']
+        reward_type = ['var']
+        # ['abs', 'min', 'mv', 'exp', 'var', 'pl', 'delta_diff']
         #
         # ######################################### ICLN #######################################
         # fees = [[0.01, 0.02], [0.05, 0.02], [0.10, 0.02], [0.50, 0.05], [1.00, 0.09], [5.00, 0.5]]
-        fees = [[0.05, 0.02]]
+        fees = [ [1.00, 0.09], [5.00, 0.5], [10.00, 0.6]]
 
-        risk_aversion = [[0.000001, 0.01], [0.000100, 0.01], [0.001000, 0.01], [0.010000, 0.01], [0.100000, 0.01], [0.500000, 0.01], [1.000000,0.01]]
-        # risk_aversion = [[0.0, 0.0]]
+        # risk_aversion = [[0.000001, 0.01], [0.000100, 0.01], [0.001000, 0.01], [0.010000, 0.01], [0.100000, 0.01], [0.500000, 0.01], [1.000000,0.01]]
+        risk_aversion = [[0.000000, 0]]
 
         max_ep_length = [360]
         # data_name = ["ICLN22vol.csv", "ICLN23vol.csv", "ICLN24vol.csv", "ICLN25vol.csv"]
@@ -181,10 +182,10 @@ if __name__ == '__main__':
 
         ######################################### SX7E #######################################
         # fees = [[0.01, 0.02], [0.05, 0.02], [0.10, 0.02], [0.5, 0.05], [1.00, 0.09], [5.00, 0.5]]
-        fees = [[0.10, 0.02]]
+        fees = [[1.00, 0.09], [5.00, 0.5], [10.00, 0.6]]
 
-        risk_aversion = [[0.000001, 0.01],[0.000100, 0.01],[0.001000, 0.01], [0.010000, 0.01], [0.100000, 0.01], [0.500000, 0.01], [1.000000, 0.01]]
-        # risk_aversion = [[0.0, 0.0]]
+        # risk_aversion = [[0.000001, 0.01],[0.000100, 0.01],[0.001000, 0.01], [0.010000, 0.01], [0.100000, 0.01], [0.500000, 0.01], [1.000000, 0.01]]
+        risk_aversion = [[0.00000, 0]]
 
         max_ep_length = [552]
         data_name = ["SX7E89vol.csv", "SX7E90vol.csv", "SX7E91vol.csv", "SX7E92vol.csv"]

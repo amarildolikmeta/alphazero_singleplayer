@@ -90,23 +90,23 @@ def hist_plot(sum_rew, sum_rew_d):
 
 def plot_cum_rew(all_actions, all_rew, results, rew_costs_d):
     # Create new figure and two subplots, sharing both axes
-    fig3, (ax3, ax4) = plt.subplots(1, 2, sharey=False, figsize=(10, 5))
+    fig3, (ax3, ax4) = plt.subplots(1, 2, sharey=False, figsize=(40, 20))
 
     conf_lower_actions, conf_upper_actions = confidence_bootstrap(all_actions)
     ys_a = np.array(avg(all_actions))
-    ax3.plot(ys_a, 'r')
+    ax3.plot(ys_a, 'r', linewidth=0.8)
     ax3.fill_between(list(range(0, len(all_actions[0]))), conf_lower_actions, conf_upper_actions, alpha=0.5, color='r',
                      linewidth=0)
-    ax3.plot(results['d'][plt_l:plt_u], color='b', alpha=0.7)
+    ax3.plot(results['d'][plt_l:plt_u], color='b', alpha=0.9, linewidth=0.9)
     AXIS_FONT_SIZE = 25
 
     ax3.set_ylabel('Hedging portfolio', fontsize=AXIS_FONT_SIZE)
 
     conf_rew_lower, conf_rew_upper = confidence_bootstrap(np.cumsum(all_rew, axis=1).tolist())
     ys = np.cumsum(avg(all_rew))
-    ax4.plot(ys, 'r', label='MCTS')
+    ax4.plot(ys, 'r', label='MCTS', linewidth=0.8)
     ax4.fill_between(list(range(0, len(all_rew[0]))), conf_rew_lower, conf_rew_upper, alpha=0.3, color='r', linewidth=0)
-    ax4.plot(np.cumsum(rew_costs_d), color='b', alpha=0.7, label='Delta')
+    ax4.plot(np.cumsum(rew_costs_d), color='b', alpha=0.9, label='Delta', linewidth=0.9)
     ax4.set_ylabel('Return', fontsize=AXIS_FONT_SIZE)
     ax4.yaxis.tick_right()
 
@@ -139,6 +139,7 @@ def plot_cum_rew(all_actions, all_rew, results, rew_costs_d):
 
     fig3.savefig(filename1)
     fig3.clf()
+    plt.close(fig3)
 
 def print_data(sum_rew, sum_rew_d, name, name2):
     f = open("guru99.txt", "a")
@@ -217,7 +218,7 @@ for root, dirs, files in os.walk(mypath):
         end1 = root.find('v_') - 1
         ra = str(float(root[start1:end1]))
 
-        start2 = len(mypath) + 1
+        start2 = len(mypath)
         end2 = root.find('vol')
         name = str(root[start2:end2])
         rt = str(root[end2 + 8 : start - 1])
