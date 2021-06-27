@@ -126,13 +126,13 @@ if __name__ == '__main__':
     if args.game=="OptionHedging":
         # common params
         on_visits = [True]
-        reward_type = ['pl']
+        reward_type = ['pl', 'var']
 
         # this depends on the size of the underlying, with ES1 @3700 should be 0.125
-        fees = [[1, 0.09], [5, 0.5]]
+        fees = [[1, 0.09], [5, 0.5], [10, 0.5]]
         # fees = [[0.01, 0.02], [0.05, 0.02], [0.1, 0.02], [0.5, 0.05], [1, 0.09], [5, 0.5]]
 
-        max_ep_length = [140]
+        max_ep_length = [240]
         # risk_aversion = [[0.01, 0.05], [0.1, 0.09], [0.5, 0.1], [1, 0.2]]
         # [0.001, 0.009], già fatto con 231
         risk_aversion = [[0, 0]]
