@@ -90,7 +90,7 @@ def hist_plot(sum_rew, sum_rew_d):
     plt.clf()
 
 def hist_plot_pareto(sum_rew, sum_rew_d, sum_costs, sum_costs_d, colors, counter, ra):
-    start = root.find('3000\\') + 5
+    start = root.find('000') + 4
     met = root[start:start + 2]
 
     agent_ret = np.average(sum_rew)
