@@ -262,7 +262,7 @@ for root, dirs, files in os.walk(mypath):
 
         start = root.find('ra_')
         start1 = start + 3
-        end1 = root.find('\\v_')
+        end1 = root.find('v_')
         ra = str(float(root[start1:end1]))
 
         start2 = len(mypath)
