@@ -5,6 +5,7 @@ import argparse
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 from matplotlib.transforms import BlendedGenericTransform
+import matplotlib.colors
 
 plt.rcParams.update({'font.size': 14})
 
@@ -15,6 +16,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--file_name', type=str)
 parser.add_argument('--plot', type=bool, default=False)
 parser.add_argument('--plot_hist', type=bool, default=False)
+parser.add_argument('--plot_pareto', type=bool, default=False)
 parser.add_argument('--mult_value', type=float, default=0)
 args = parser.parse_args()
 print(args.file_name)
@@ -86,6 +88,47 @@ def hist_plot(sum_rew, sum_rew_d):
     plt.title(title)
     plt.savefig(filename2)
     plt.clf()
+
+def hist_plot_pareto(sum_rew, sum_rew_d, sum_costs, sum_costs_d, colors, counter, ra):
+    start = root.find('3000\\') + 5
+    met = root[start:start + 2]
+
+    agent_ret = np.average(sum_rew)
+    delta_ret = np.average(sum_rew_d)
+    agent_ret_var = np.var(sum_rew)
+    delta_ret_var = np.var(sum_rew_d)
+    y = agent_ret - delta_ret
+    x = agent_ret_var - delta_ret_var
+    ax4.scatter( x, y, s=30**2, c=colors[counter])
+
+    ax4.annotate("cos"+ str(mult_path) + met+ra, ( x , y), alpha=0.6)
+    # ax4.scatter(delta_ret_var, delta_ret, s=30**2, c='blue')
+    # ax4.annotate( ra, ( z, delta_ret))
+    # limit = np.min([np.abs(np.min(x)), np.max(x)])
+
+    # plt.legend(handles=[grz,lsz], loc='upper left', frameon="False")
+    Path("images").mkdir(parents=True, exist_ok=True)
+    # filename1 = os.path.join('images', "hist_rew_" + str(ra) + "_mult_train_" + str(mult_path) + ".pdf")
+    # ax4.title(title)
+    # plt.savefig(filename1)
+    # plt.clf()
+    # plt.show()
+
+    agent_costs = np.average(sum_costs)
+    delta_costs = np.average(sum_costs_d)
+    agent_costs_var = np.var(sum_costs)
+    delta_costs_var = np.var(sum_costs_d)
+
+    y2 = agent_costs - delta_costs
+    x2 = agent_costs_var - delta_costs_var
+    ax5.scatter(x, y2, s=30 ** 2, c=colors[counter])
+    ax5.annotate("cos" + str(mult_path) + met + ra, (x, y2), alpha=0.6)
+
+    # ax5.legend(loc='upper right', frameon="False")
+    filename2 = os.path.join('images', "hist_costs_" + str(ra) + "_mult_train_" + str(mult_path) + ".pdf")
+    # ax5.title(title)
+    fig5.savefig(filename2)
+    # plt.clf()
 
 
 def plot_cum_rew(all_actions, all_rew, results, rew_costs_d):
@@ -188,6 +231,10 @@ else:
     mult = args.mult_value
     print("mult will be", mult)
 
+if args.plot_pareto:
+    fig5, (ax4, ax5) = plt.subplots(1, 2, sharey=False, figsize=(40, 20))
+    counter = 0
+    colors = ['red', 'green', 'purple', 'orange', 'cyan', 'maroon', 'peru', 'magenta' ,'olive', 'grey', 'yellow', 'black', 'red', 'green', 'purple', 'orange', 'cyan', 'maroon', 'peru', 'magenta' ]
 
 for root, dirs, files in os.walk(mypath):
 
@@ -204,7 +251,7 @@ for root, dirs, files in os.walk(mypath):
         var_rew = []
         var_rew_d = []
         sum_orig_rew = []
-        sum_orig_rew_d =[]
+        sum_orig_rew_d = []
         risk_aversion=0.
         rew_nocosts_d=0
         var_rew_nocosts = []
@@ -215,7 +262,7 @@ for root, dirs, files in os.walk(mypath):
 
         start = root.find('ra_')
         start1 = start + 3
-        end1 = root.find('v_') - 1
+        end1 = root.find('\\v_')
         ra = str(float(root[start1:end1]))
 
         start2 = len(mypath)
@@ -289,6 +336,9 @@ for root, dirs, files in os.walk(mypath):
         if args.plot_hist:
             hist_plot(sum_rew, sum_rew_d)
 
+        if args.plot_pareto:
+            hist_plot_pareto(sum_rew, sum_rew_d, sum_costs, sum_costs_d, colors, counter, ra)
+        counter = counter + 1
 print('\n %%%%%%%% best parameter combinations %%%%%%%%%')
 for p in paths:
     print(p)
