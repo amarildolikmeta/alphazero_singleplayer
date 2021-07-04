@@ -12,21 +12,6 @@ plt.rcParams.update({'font.size': 14})
 from pathlib import Path
 import statistics
 
-parser = argparse.ArgumentParser()
-parser.add_argument('--file_name', type=str)
-parser.add_argument('--plot', type=bool, default=False)
-parser.add_argument('--plot_hist', type=bool, default=False)
-parser.add_argument('--plot_pareto', type=bool, default=False)
-parser.add_argument('--mult_value', type=float, default=0)
-args = parser.parse_args()
-print(args.file_name)
-
-mypath = os.path.join("..","logs", str(args.file_name))
-# remember to set mult correctly!!
-# TAN 0.2, ICLN 0.01, SX7E 0.05, SPX 0.25
-paths = []
-paths_orig = []
-
 def avg(all_groups):
     return [statistics.mean(i) for i in zip(*all_groups)]
 
@@ -59,7 +44,7 @@ def confidence_bootstrap(data):
             conf_boot_upper += [upper]
     return conf_boot_lower, conf_boot_upper
 
-def hist_plot(sum_rew, sum_rew_d):
+def hist_plot(sum_rew, sum_rew_d, title, ra, mult_path, sum_costs, sum_costs_d):
     bin_list = [-0.35, -0.3, -0.25, -0.2, -0.15, -0.1, -0.05, 0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35]
     x = np.array(sum_rew) - np.array(sum_rew_d)
     limit = np.min([np.abs(np.min(x)), np.max(x)])
@@ -89,7 +74,7 @@ def hist_plot(sum_rew, sum_rew_d):
     plt.savefig(filename2)
     plt.clf()
 
-def hist_plot_pareto(sum_rew, sum_rew_d, sum_costs, sum_costs_d, colors, counter, ra):
+def hist_plot_pareto(sum_rew, sum_rew_d, sum_costs, sum_costs_d, colors, counter, ra, root, mult_path, ax4, ax5, fig5):
     start = root.find('000') + 4
     met = root[start:start + 2]
 
@@ -130,8 +115,25 @@ def hist_plot_pareto(sum_rew, sum_rew_d, sum_costs, sum_costs_d, colors, counter
     fig5.savefig(filename2)
     # plt.clf()
 
+def calculate_info(sum_rew, sum_rew_d, sum_costs, sum_costs_d, root, mult_path):
+    start = root.find('000') + 4
+    met = root[start:start + 2]
 
-def plot_cum_rew(all_actions, all_rew, results, rew_costs_d):
+    agent_ret = np.average(sum_rew)
+    delta_ret = np.average(sum_rew_d)
+    agent_ret_var = np.var(sum_rew)
+    delta_ret_var = np.var(sum_rew_d)
+    y = agent_ret - delta_ret
+    x = agent_ret_var - delta_ret_var
+
+    agent_costs = np.average(sum_costs)
+    delta_costs = np.average(sum_costs_d)
+
+    y2 = agent_costs - delta_costs
+
+    return [mult_path, x, y, y2]
+
+def plot_cum_rew(all_actions, all_rew, results, rew_costs_d, plt_l, plt_u, name, rt, ra, mult_path):
     # Create new figure and two subplots, sharing both axes
     fig3, (ax3, ax4) = plt.subplots(1, 2, sharey=False, figsize=(40, 20))
 
@@ -184,7 +186,7 @@ def plot_cum_rew(all_actions, all_rew, results, rew_costs_d):
     fig3.clf()
     plt.close(fig3)
 
-def print_data(sum_rew, sum_rew_d, name, name2):
+def print_data(sum_rew, sum_rew_d, sum_costs, sum_costs_d, name, name2, ra):
     f = open("guru99.txt", "a")
     delta_rew = np.array(sum_rew) - np.array(sum_rew_d)
     lower_rew, upper_rew = boot(delta_rew)
@@ -220,128 +222,160 @@ def print_data(sum_rew, sum_rew_d, name, name2):
 # print('return with costs   ,', np.average(sum_rew), ', delta ,', np.average(sum_rew_d),",", bool(np.average(sum_rew) > np.average(sum_rew_d)))
 # print('ret-var costs       ,', np.var(sum_rew), ', delta ,', np.var(sum_rew_d),",", bool(np.var(sum_rew) < np.var(sum_rew_d)))
 
+def run_script(paramdict):
+    results_script = []
+    sum_rew_tot = []
+    sum_costs_tot=[]
 
-name = 'hey'
-name2 = 'hello'
-
-if args.mult_value == 0:
-    print("reading mult from path")
-    mult = 0
-else:
-    mult = args.mult_value
-    print("mult will be", mult)
-
-if args.plot_pareto:
-    fig5, (ax4, ax5) = plt.subplots(1, 2, sharey=False, figsize=(40, 20))
-    counter = 0
-    colors = ['red', 'green', 'purple', 'orange', 'cyan', 'maroon', 'peru', 'magenta' ,'olive', 'grey', 'yellow', 'black', 'red', 'green', 'purple', 'orange', 'cyan', 'maroon', 'peru', 'magenta' ]
-
-for root, dirs, files in os.walk(mypath):
-
-    if root.endswith('state_action'):
-        plt_l = 0
-        plt_u = -1
-        # print(root)
-        sum_rew_nocosts = []
-        sum_rew_nocosts_d = []
-        sum_costs = []
-        sum_costs_d = []
-        sum_rew = []
-        sum_rew_d = []
-        var_rew = []
-        var_rew_d = []
-        sum_orig_rew = []
-        sum_orig_rew_d = []
-        risk_aversion=0.
-        rew_nocosts_d=0
-        var_rew_nocosts = []
-        var_rew_nocosts_d =[]
-        all_rew = []
-        all_actions = []
-        rew_costs_d = []
-
-        start = root.find('ra_')
-        start1 = start + 3
-        end1 = root.find('v_')
-        ra = str(float(root[start1:end1-1]))
-
-        start2 = len(mypath)
-        end2 = root.find('vol')
-        name = str(root[start2:end2])
-        rt = str(root[end2 + 8 : start - 1])
-
-        # fee = root.find('f_')
-        # fee =str(root[fee+2:fee+6])
-
-        title = str(root[start2:end1])
-        mult_path=0
-
-        for name_file in files:
-
-            if name_file.endswith((".csv")):
-                to_open = os.path.join(root, name_file)
-                results = pd.read_csv(to_open)
-                start = to_open.find('f_') + 2
-                end = to_open.find('state_action') - 1
-                mult_path = float(to_open[start: end])
-                if args.mult_value == 0:
-                    mult = mult_path
-                else:
-                    mult = args.mult_value
-                    # fees = mult_path
+    mypath = os.path.join("..", "logs", str(paramdict['file_name']))
+    # remember to set mult correctly!!
+    # TAN 0.2, ICLN 0.01, SX7E 0.05, SPX 0.25
+    paths = []
+    paths_orig = []
 
 
-                if not results.empty:
-                    # print('fees multiplier', mult)
-                    # u_p	o_p	d	c_p	ttm	r_d	a r
-                    o_diff = results['o_p'][1:].values-results['o_p'][:-1].values
-                    u_diff = results['u_p'][1:].values-results['u_p'][:-1].values
-                    # action
-                    rew_nocosts = o_diff - results['a'][:-1].values*u_diff
-                    ac_diff = results['a'][1:].values-results['a'][:-1].values
-                    costs = mult*(np.abs(ac_diff) + 0.01 * np.square(ac_diff))
-                    costs = np.append(0,costs[:-1])
-                    rew_costs = rew_nocosts - costs
-                    ra_reward = rew_costs - risk_aversion * np.square(rew_costs)
+    name = 'hey'
+    name2 = 'hello'
 
-                    # delta
-                    rew_nocosts_d = o_diff - results['d'][:-1].values*u_diff
-                    ac_diff_d = results['d'][1:].values-results['d'][:-1].values
-                    costs_d = mult*(np.abs(ac_diff_d) + 0.01 * np.square(ac_diff_d))
-                    costs_d = np.append(0, costs_d[:-1])
-                    rew_costs_d = rew_nocosts_d - costs_d
-                    ra_reward_d = rew_costs_d - risk_aversion * np.square(rew_costs_d)
+    if paramdict['mult_value'] == 0:
+        print("reading mult from path")
+        mult = 0
+    else:
+        mult = paramdict['mult_value']
+        print("mult will be", mult)
 
-                    sum_rew_nocosts += [np.sum(rew_nocosts)]
-                    sum_rew_nocosts_d += [np.sum(rew_nocosts_d)]
-                    var_rew_nocosts += [np.var(rew_nocosts)]
-                    var_rew_nocosts_d += [np.var(rew_nocosts_d)]
+    if paramdict['plot_pareto']:
+        fig5, (ax4, ax5) = plt.subplots(1, 2, sharey=False, figsize=(40, 20))
+        counter = 0
+        colors = ['red', 'green', 'purple', 'orange', 'cyan', 'maroon', 'peru', 'magenta' ,'olive', 'grey', 'yellow', 'black', 'red', 'green', 'purple', 'orange', 'cyan', 'maroon', 'peru', 'magenta' ]
 
-                    sum_costs += [np.sum(costs)]
-                    sum_costs_d += [np.sum(costs_d)]
-                    sum_rew += [np.sum(rew_costs)]
-                    sum_rew_d += [np.sum(rew_costs_d)]
-                    var_rew += [np.var(rew_costs)]
-                    var_rew_d += [np.var(rew_costs_d)]
-                    sum_orig_rew += [np.sum(results['r'].values)]
-                    sum_orig_rew_d += [np.sum(results['r_d'].values)]
+    print(mypath)
+    for root, dirs, files in os.walk(mypath):
+        print(mypath)
+        if root.endswith('state_action'):
+            plt_l = 0
+            plt_u = -1
+            # print(root)
+            sum_rew_nocosts = []
+            sum_rew_nocosts_d = []
+            sum_costs = []
+            sum_costs_d = []
+            sum_rew = []
+            sum_rew_d = []
+            var_rew = []
+            var_rew_d = []
+            sum_orig_rew = []
+            sum_orig_rew_d = []
+            risk_aversion=0.
+            rew_nocosts_d=0
+            var_rew_nocosts = []
+            var_rew_nocosts_d =[]
+            all_rew = []
+            all_actions = []
+            rew_costs_d = []
 
-                    all_rew +=[rew_costs]
-                    all_actions += [results['a'][plt_l:plt_u].values]
+            start = root.find('ra_')
+            start1 = start + 3
+            end1 = root.find('v_')
+            ra = str(float(root[start1:end1-1]))
 
-        if args.plot == True and args.plot_hist==False:
-            plot_cum_rew(all_actions, all_rew, results, rew_costs_d)
-            name2 = print_data(sum_rew, sum_rew_d, name, name2)
+            start2 = len(mypath)
+            end2 = root.find('vol')
+            name = str(root[start2:end2])
+            rt = str(root[end2 + 8 : start - 1])
 
-        if args.plot_hist:
-            hist_plot(sum_rew, sum_rew_d)
+            # fee = root.find('f_')
+            # fee =str(root[fee+2:fee+6])
 
-        if args.plot_pareto:
-            hist_plot_pareto(sum_rew, sum_rew_d, sum_costs, sum_costs_d, colors, counter, ra)
-        counter = counter + 1
-print('\n %%%%%%%% best parameter combinations %%%%%%%%%')
-for p in paths:
-    print(p)
-print('%%%%%%%% beat in terms of reward %%%%%%%%%')
-for p in paths_orig:
-    print(p)
+            title = str(root[start2:end1])
+            mult_path=0
+
+            for name_file in files:
+
+                if name_file.endswith((".csv")):
+                    to_open = os.path.join(root, name_file)
+                    # print(to_open)
+                    results = pd.read_csv(to_open)
+                    start = to_open.find('f_') + 2
+                    end = to_open.find('state_action') - 1
+                    mult_path = float(to_open[start: end])
+                    if paramdict['mult_value'] == 0:
+                        mult = mult_path
+                    else:
+                        mult = paramdict['mult_value']
+                        # fees = mult_path
+
+
+                    if not results.empty:
+                        # print('fees multiplier', mult)
+                        # u_p	o_p	d	c_p	ttm	r_d	a r
+                        o_diff = results['o_p'][1:].values-results['o_p'][:-1].values
+                        u_diff = results['u_p'][1:].values-results['u_p'][:-1].values
+                        # action
+                        rew_nocosts = o_diff - results['a'][:-1].values*u_diff
+                        ac_diff = results['a'][1:].values-results['a'][:-1].values
+                        costs = mult*(np.abs(ac_diff) + 0.01 * np.square(ac_diff))
+                        costs = np.append(0,costs[:-1])
+                        rew_costs = rew_nocosts - costs
+                        ra_reward = rew_costs - risk_aversion * np.square(rew_costs)
+
+                        # delta
+                        rew_nocosts_d = o_diff - results['d'][:-1].values*u_diff
+                        ac_diff_d = results['d'][1:].values-results['d'][:-1].values
+                        costs_d = mult*(np.abs(ac_diff_d) + 0.01 * np.square(ac_diff_d))
+                        costs_d = np.append(0, costs_d[:-1])
+                        rew_costs_d = rew_nocosts_d - costs_d
+                        ra_reward_d = rew_costs_d - risk_aversion * np.square(rew_costs_d)
+
+                        sum_rew_nocosts += [np.sum(rew_nocosts)]
+                        sum_rew_nocosts_d += [np.sum(rew_nocosts_d)]
+                        var_rew_nocosts += [np.var(rew_nocosts)]
+                        var_rew_nocosts_d += [np.var(rew_nocosts_d)]
+
+                        sum_costs += [np.sum(costs)]
+                        sum_costs_d += [np.sum(costs_d)]
+                        sum_rew += [np.sum(rew_costs)]
+                        sum_rew_d += [np.sum(rew_costs_d)]
+                        var_rew += [np.var(rew_costs)]
+                        var_rew_d += [np.var(rew_costs_d)]
+                        sum_orig_rew += [np.sum(results['r'].values)]
+                        sum_orig_rew_d += [np.sum(results['r_d'].values)]
+
+                        all_rew +=[rew_costs]
+                        all_actions += [results['a'][plt_l:plt_u].values]
+
+            if paramdict['plot'] == True and paramdict['plot_hist']==False:
+                plot_cum_rew(all_actions, all_rew, results, rew_costs_d, plt_l, plt_u, name, rt, ra, mult_path)
+                name2 = print_data(sum_rew, sum_rew_d, sum_costs, sum_costs_d, name, name2, ra)
+
+            if paramdict['plot_hist']:
+                # hist_plot(sum_rew, sum_rew_d)
+                hist_plot(sum_rew, sum_rew_d, title, ra, mult_path, sum_costs, sum_costs_d)
+
+            if paramdict['plot_pareto']:
+                hist_plot_pareto(sum_rew, sum_rew_d, sum_costs, sum_costs_d, colors, counter, ra, root, mult_path, ax4,
+                                 ax5, fig5)
+
+            results_script += [calculate_info(sum_rew, sum_rew_d, sum_costs, sum_costs_d, root, mult_path)]
+            sum_rew_tot += [np.array(sum_rew) - np.array(sum_rew_d)]
+            sum_costs_tot += [np.array(sum_costs) - np.array(sum_costs_d)]
+            counter = counter + 1
+
+    return results_script, sum_rew_tot, sum_costs_tot
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--file_name', type=str)
+    parser.add_argument('--plot', type=bool, default=False)
+    parser.add_argument('--plot_hist', type=bool, default=False)
+    parser.add_argument('--plot_pareto', type=bool, default=False)
+    parser.add_argument('--mult_value', type=float, default=0)
+    args = parser.parse_args()
+
+    paramdict = {'file_name': args.file_name,
+                 'plot': args.plot,
+                 'plot_hist': args.plot_hist,
+                 'plot_pareto': args.plot_pareto,
+                 'mult_value': args.mult_value}
+    print(args.file_name)
+    res = run_script(paramdict)
+    print(res)
