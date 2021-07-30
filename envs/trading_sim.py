@@ -27,7 +27,7 @@ class TradeSim(Trade):
                  data_name='SP.csv', cal_freq=1, date_format='%d/%m/%Y %H:%M', distance='minkowski', n_neighbors=100,
                  starting_opt_date='2019-01-01 00:01', ending_opt_date='2019-12-31 23:59', subsampling=5,
                  sampler='uniform', rollout_depth=3, planning_frequency=1, hourly=False, spread=False,
-                 fixed_dates=False):
+                 fixed_dates=False, no_cost_planning=False):
         super(TradeSim, self).__init__(fees, time_lag, horizon, log_actions, save_dir, process=model_name)
 
         self.cal_freq = cal_freq
@@ -58,6 +58,9 @@ class TradeSim(Trade):
                                "2019-07-05 10:00", "2019-07-15 10:00", "2019-08-05 10:00", "2019-08-15 10:00",
                                "2019-09-05 10:00", "2019-09-15 10:00", "2019-10-05 10:00", "2019-10-15 10:00",
                                "2019-11-05 10:00", "2019-11-15 10:00", "2019-12-05 10:00", "2019-12-15 10:00",]
+        self.no_cost_planning = no_cost_planning
+        if no_cost_planning:
+            self._planning_fees = fees
 
     def date_parser(self, x):
         return pd.to_datetime(x, format=self.date_format)
@@ -128,6 +131,8 @@ class TradeSim(Trade):
 
     def set_search(self):
         self.during_search = True
+        if self.no_cost_planning:
+            self.fees = 0.
         if self.model_name == 'knn' and (self.current_sample is None or self.samples is None):
 
             X_train, next_returns, next_spreads = DataFactory.get_windows(self.current_datetime,
@@ -177,6 +182,8 @@ class TradeSim(Trade):
             weights = 1 / (distances + 1e-10)
             self.probabilities = weights / np.sum(weights)
             self.indices = indices
+            self.X = X_train
+            self.out = next_returns
             self.generate_rollouts(self.indices, next_returns, next_spreads)
             self.current_sample = self.sample_trajectory()
             self.current_sample_t = 0

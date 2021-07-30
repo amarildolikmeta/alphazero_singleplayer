@@ -1,0 +1,239 @@
+import sys, os
+import numpy as np
+from os import makedirs
+from os.path import exists
+import random
+import tensorflow as tf
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
+import logging
+tf.get_logger().setLevel(logging.ERROR)
+tf.logging.set_verbosity(tf.logging.ERROR)
+import argparse
+import time
+import warnings
+warnings.filterwarnings("ignore", message=r"Passing", category=FutureWarning)
+PACKAGE_PARENT = '../'
+SCRIPT_DIR = os.path.realpath(os.path.dirname(__file__))
+sys.path.append(os.path.normpath(os.path.join(SCRIPT_DIR, PACKAGE_PARENT)))
+from rl.azero.alphazero import Azero
+from rl.azero.parallel_sampler import ParallelSampler
+from rl.azero.callbacks import SaveInfo, CheckpointModel, TestModel
+from utils.parser_setup import setup_parser, parse_game_params, parse_alg_name, parse_mcts_params_az
+from rl.make_game import make_game
+from particle_filtering.ol_uct import OL_MCTS
+from pure_mcts.mcts_dpw import MCTSStochastic
+
+# TODO: fix randomness and seeds
+# TODO: split logs
+
+
+def strtobool(v):
+    if v.lower() in ("yes", "true", "True", "y", "1"):
+        return True
+    else:
+        return False
+
+
+def argument_parser():
+    CLI = argparse.ArgumentParser()
+    CLI.add_argument(
+        "--depth",
+        type=int,
+        default=100,
+        help="number of searches")
+    CLI.add_argument(
+        "--seed",
+        type=int,
+        default=0,
+        help="random seed")
+    CLI.add_argument(
+        "--n_epochs",
+        type=int,
+        default=50,
+        help="number of training epochs")
+    CLI.add_argument(
+        "--n",
+        type=int,
+        default=1,
+        help="number used to label identical run")
+    CLI.add_argument(
+        "--HER",
+        type=str,
+        default="None",
+        choices=["None"], #, "Naive", "Naive_posterior", "Posterior", "PosteriorFuture", "Loss"
+        help="HER strategy")
+    CLI.add_argument(
+        "--k",
+        type=int,
+        default=1,
+        help="HER parameter")
+    CLI.add_argument(
+        "--retrospective",
+        type=strtobool,
+        choices=[True, False],
+        default=True,
+        help="Using a retrospective strategy for value targets")
+    CLI.add_argument(
+        "--mem_max_capacity",
+        type=int,
+        default=20000,
+        help="Max memory capacity")
+    CLI.add_argument(
+        "--horizon",
+        type=int,
+        default=50,
+        help="maximum episode length")
+    CLI.add_argument(
+        "--max_processes",
+        type=int,
+        default=10,
+        help="number of process")
+    CLI.add_argument(
+        "--sample_size",
+        type=int,
+        default=30,
+        help="number of episodes to play")
+    CLI.add_argument(
+        "--test_size",
+        type=int,
+        default=10,
+        help="number of episodes to test")
+    CLI.add_argument(
+        "--batch_size",
+        type=int,
+        default=256,
+        help="training batch size")
+    CLI.add_argument(
+        "--lr",
+        type=float,
+        default=0.0001,
+        help="optimizer learning rate")
+    CLI.add_argument(
+        "--init_episodes",
+        type=int,
+        default=50,
+        help="episodes used to initially populate replay buffer")
+    CLI.add_argument(
+        "--enable_pitting",
+        nargs="?",
+        type=strtobool,
+        choices=[True, False],
+        default=False,
+        help="Enable the pitting phase between the old and the new model")
+    CLI.add_argument(
+        "--n_batches",
+        nargs="?",
+        type=int,
+        default=100,
+        help="number of batches (of batch_size elements) to train at each train step")
+    CLI.add_argument(
+        "--fraction_new_experiences",
+        nargs="?",
+        type=float,
+        default=0.3,
+        help="number of batches (of batch_size elements) to train at each train step")
+
+    return CLI
+
+
+def create_dir(args):
+    # Create path dir if not exists
+    for key, value in args.items():
+
+        if key == "path_results" or key == "n" or key == "note: " or key == "random_seed": continue  # Skip over unwanted items
+
+        args["path_results"] += str(value) + "_"
+
+    args["path_results"] = args["path_results"][:-1]
+    args["path_results"] += "/"
+
+    if not exists(args["path_results"]):
+        print("Directory {} created".format(args["path_results"]))
+        try:
+            makedirs(args["path_results"])
+        except:
+            pass
+
+    args["path_results"] += str(args["n"]) + "_"
+
+    print(args["path_results"])
+
+
+def initialize_args():
+    CLI = argument_parser()
+    [argsA, extrasA] = CLI.parse_known_args()
+    args = vars(argsA)
+    args["note: "] = "Da qui in poi questi paramentri NON sono modificabili da linea di comando"
+    args["path_results"] = "logs/az/trading/"
+    args["value_strategy"] = "mean"
+    seed = args['seed']
+    if seed == 0:
+        np.random.seed()
+        seed = np.random.randint(0, 1000000)
+    args["random_seed"] = seed
+    np.random.seed(args["random_seed"])
+    random.seed(args["random_seed"])
+    # tf.random.random_seed(args["random_seed"])
+    args["gamma"] = 0.999
+    args["boltzmann"] = False
+    if args["boltzmann"]: args["temp"] = 0.1
+    args["network_type"] = "FC"  # CNN or FC
+    create_dir(args)
+    return argsA, extrasA
+
+
+def main():
+    args, extras = initialize_args()
+    args = setup_parser(parent=args, extras=extras)
+    # args = {**args, **args_2}
+    args_dict = vars(args)
+    game = args_dict['game']
+    game_params = parse_game_params(args)
+
+    def env_maker():
+        env = make_game(game, game_params)
+        return env
+    if args_dict['stochastic']:
+        mcts_maker = MCTSStochastic
+    else:
+        mcts_maker = OL_MCTS
+    mcts_params = parse_mcts_params_az(args_dict)
+
+    def tree_maker(env):
+        try:
+            na = env.action_space.n
+        except Exception as e:
+            na = np.inf
+        return mcts_maker(root_index=None, root=None, model=None, na=na, **mcts_params)
+
+    env = env_maker()
+    state = env.reset()
+    obs_dim = state.shape
+    act_dim = env.action_space.n
+    args_dict["obs_dim"] = obs_dim
+    args_dict["act_dim"] = act_dim
+    sampler = None
+    if args_dict['max_processes'] > 1:
+        sampler_params = dict(
+            n_workers=min(args_dict['max_processes'], args_dict['test_size']),
+            seed=args_dict['seed'] + 4000,
+            sample_size=args_dict['test_size'],
+            eval=True
+        )
+        sampler = ParallelSampler(make_env=env_maker, make_tree=tree_maker, args=args_dict,
+                                  **sampler_params)
+
+    amcts_model = Azero(env_maker, tree_maker, args_dict)
+    saveinfo_callback = SaveInfo(check_freq=1, save_path=args_dict["path_results"], verbose=False)
+    checkpoint_callback = CheckpointModel(check_freq=1, save_path=args_dict["path_results"], verbose=False)
+    test_model_callback = TestModel(check_freq=1, save_path=args_dict["path_results"], test_size=args_dict['test_size'],
+                                    verbose=False, sampler=sampler, tree_maker=tree_maker)
+    start = time.time()
+    amcts_model.learn(callbacks=[checkpoint_callback, test_model_callback, saveinfo_callback])
+    end = time.time()
+    print("Finished in ", end-start, " seconds!")
+    if sampler is not None:
+        sampler.close()
+
+
+if __name__ == '__main__': main()

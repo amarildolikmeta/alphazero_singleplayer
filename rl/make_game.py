@@ -6,7 +6,6 @@ Custom game generation function
 import gym
 import numpy as np
 from gym.envs.registration import register
-
 from envs import generate_taxi, generate_taxi_easy, generate_arms, generate_river, generate_loop, generate_chain, \
     generate_three_arms, generate_river_continuous, \
     generate_race, generate_cliff, generate_trade, generate_toy, generate_gridworld, generate_mountain, \
@@ -29,7 +28,7 @@ register(
     entry_point='gym.envs.toy_text:FrozenLakeEnv',
     kwargs={'map_name': '8x8', 'is_slippery': False},
     max_episode_steps=100,
-    reward_threshold=0.78,  # optimum = .8196
+    reward_threshold=0.78,
 )
 
 game_to_env = {

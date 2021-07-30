@@ -6,13 +6,14 @@ from igraph import Graph
 import plotly.graph_objects as go
 from utils import make_action_sampler, make_rollout_policy
 import json
+from models.network import AzeroBrain
 
 
 def sample(env, action, budget):
         env.seed()
-        _, r, done, _ = env.step(action)
+        s, r, done, _ = env.step(action)
         budget -= 1
-        return r, done, budget
+        return s, r, done, budget
 
 
 class Action(object):
@@ -34,13 +35,14 @@ class Action(object):
                         rollout_policy='uniform', ql=False, rollout_depth=None):
         if rollout_depth is None:
             rollout_depth = max_depth
-        reward, terminal, budget = sample(env, self.index,  budget)
+        s, reward, terminal, budget = sample(env, self.index,  budget)
         self.child_state = State(parent_action=self,
                                  na=self.parent_state.na,
                                  env=env,
                                  root=False,
                                  max_depth=max_depth,
                                  budget=budget,
+                                 s=s,
                                  reward=reward,
                                  terminal=terminal,
                                  depth=depth,
@@ -89,9 +91,9 @@ class Action(object):
 class State(object):
     """ State object """
 
-    def __init__(self, parent_action, na, env, budget,  root=False, max_depth=200, reward=0, terminal=False, depth=0,
-                 sampler='uniform', epsilon=0., rollout_policy='uniform', ql=False,
-                 rollout_depth=None):
+    def __init__(self, parent_action, na, env, budget,  root=False, max_depth=200, s=None, reward=0, terminal=False,
+                 depth=0, sampler='uniform', epsilon=0., rollout_policy='uniform', ql=False, rollout_depth=None,
+                 model=None):
 
         """ Initialize a new state """
         self.parent_action = parent_action
@@ -100,6 +102,7 @@ class State(object):
         self.remaining_budget = budget
         self.depth = depth
         self.terminal = self.is_terminal(max_depth, env)
+        self.s = s
         self.reward = reward
         self.root = root
         self.n = 0
@@ -124,6 +127,10 @@ class State(object):
 
         if self.terminal or root or terminal:
             self.V = 0.
+        elif model is not None:
+            self.V = 0
+            _, self.V = model.predict_one(self.s)
+            pass
         elif env is None:
             print("Warning, no environment was provided, initializing to 0 the value of the state!")
             self.V = 0
@@ -143,8 +150,9 @@ class State(object):
         return json.dumps(inf)
 
     def sample(self, env, action,  budget):
-        r, done, budget = sample(env, action, budget)
+        s, r, done, budget = sample(env, action, budget)
         self.reward = r
+        self.s = s
         return done, budget
 
     def add_child_action(self, a):
@@ -157,13 +165,18 @@ class State(object):
         self.n_children += 1
         return child_action
 
-    def select(self, c=1.5, csi=1., b=1., variance=False, alpha=0.6, beta=1.0):
+    def select(self, c=1.5, csi=1., b=1., variance=False, alpha=0.6, beta=1.0, model=None):
         """
          Select one of the child actions based on UCT rule
          :param c: UCB exploration constant
          :param csi: exploration constant
          :param b: parameter such that the rewards belong to [0, b]
          """
+        if model is not None:
+            P, _ = model.predict_one(self.s)
+        else:
+            P = np.ones(len(self.child_actions))
+
         if not self.discrete_actions:
             assert 0 < alpha < 1, "Provide a valid PW exponent"
             k = np.ceil(beta * self.n ** alpha)
@@ -174,8 +187,8 @@ class State(object):
 
         if not variance:
             uct_upper_bound = np.array(
-                [child_action.Q + c * np.sqrt(np.log(self.n) / (child_action.n)) if child_action.n > 0 else np.inf
-                 for child_action in self.child_actions])
+                [child_action.Q + P[i] * c * np.sqrt(np.log(self.n) / (child_action.n)) if child_action.n > 0 else np.inf
+                 for i, child_action in enumerate(self.child_actions)])
             winner = argmax(uct_upper_bound)
             return self.child_actions[winner]
 
@@ -184,10 +197,10 @@ class State(object):
         else:
             logp = -np.inf
 
-        bound = np.array([child_action.Q + np.sqrt(
-            csi * child_action.sigma * logp / child_action.n) + 3 * c * b * csi * logp / child_action.n
+        bound = np.array([child_action.Q + P[i] * (np.sqrt(
+            csi * child_action.sigma * logp / child_action.n) + 3 * c * b * csi * logp / child_action.n)
                           if child_action.n > 0 and not np.isinf(child_action.sigma).any() else np.inf
-                          for child_action in self.child_actions])
+                          for (i, child_action) in enumerate(self.child_actions)])
 
         winner = argmax(bound)
         return self.child_actions[winner]
@@ -241,22 +254,28 @@ class OL_MCTS(object):
         self.ql = ql
         self.alpha_lr = alpha_lr
         self.beta_lr = beta_lr
+        self.brain = model
 
     def create_root(self, env, budget):
         if self.root is None:
             signature = env.get_signature()
+            s = env.get_state()
             self.root_signature = signature
             self.root = State(parent_action=None, na=self.na, env=env, root=True, budget=budget, sampler=self.sampler,
-                              epsilon=self.epsilon, rollout_policy=self.rollout_policy, ql=self.ql)
+                              epsilon=self.epsilon, rollout_policy=self.rollout_policy, ql=self.ql, s=s)
         else:
             raise (NotImplementedError("Need to reset the tree"))
 
     def get_actions(self):
         return [a.index for a in self.root.child_actions]
 
-    def search(self, n_mcts, c, Env, mcts_env, budget, max_depth=200, fixed_depth=False, rollout_depth=-1):
+    def search(self, n_mcts, c, Env, mcts_env, budget=10000000, max_depth=200, fixed_depth=False, rollout_depth=-1):
         """ Perform the MCTS search from the root """
         mcts_env = copy.deepcopy(Env)
+        if n_mcts > 1:
+            budget = 10000000
+        else:
+            n_mcts = 10000000
         if hasattr(mcts_env,  'set_search'):
             mcts_env.set_search()
         root_signature = mcts_env.get_signature()
@@ -267,21 +286,16 @@ class OL_MCTS(object):
         is_atari = is_atari_game(mcts_env)
         if is_atari:
             raise NotImplementedError
-        while budget > 0:
+        it = 0
+        while budget > 0 and it < n_mcts:
             state = self.root  # reset to root for new trace
-            # if not is_atari:
-            #     mcts_env = copy.deepcopy(Env)  # copy original Env to rollout from
-            # else:
-            #     raise NotImplementedError
             mcts_env.set_signature(root_signature)
             mcts_env.seed()
-            # if hasattr(mcts_env,  'set_search'):
-            #     mcts_env.set_search()
             st = 0
             terminal = False
             while not state.terminal:
                 bias = c * self.gamma ** st / (1 - self.gamma) if self.depth_based_bias else c
-                action = state.select(c=bias, variance=self.variance, alpha=self.alpha, beta=1.)
+                action = state.select(c=bias, variance=self.variance, alpha=self.alpha, beta=1., model=self.brain)
                 st += 1
                 if action.child_state is not None:
                     state = action.child_state  # select
@@ -303,7 +317,7 @@ class OL_MCTS(object):
             # if st == max_depth:
             #     break
             # Back-up
-
+            it += 1
             R = state.V
             state.update()
             while state.parent_action is not None:  # loop back-up until root is reached
@@ -316,14 +330,11 @@ class OL_MCTS(object):
                 action.update(R, ql=self.ql, alpha=self.alpha_lr, beta=self.beta_lr, gamma=self.gamma)
                 state = action.parent_state
                 state.update()
-
             self.last_action = action
 
     def return_results(self, temp, on_visits=False):
         """ Process the output at the root node """
         counts = np.array([child_action.n for child_action in self.root.child_actions])
-
-        actions = self.get_actions()
         Q = np.array([child_action.Q for child_action in self.root.child_actions])
         if on_visits:
             pi_target = stable_normalizer(counts, temp)
@@ -336,6 +347,17 @@ class OL_MCTS(object):
         """ Move the root forward """
         self.root = None
         self.root_index = s1
+
+    def reset(self):
+        self.root = None
+
+    def set_brain(self, brain):
+        self.brain = brain
+
+    def set_brain_weights(self, weights, args):
+        if self.brain is None:
+            self.brain = AzeroBrain(args["obs_dim"], args["act_dim"], args["network_type"])
+        self.brain.set_weights(weights.copy())
 
     def visualize(self):
         g = Graph()

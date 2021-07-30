@@ -2,8 +2,6 @@ import argparse
 from envs.option_hedging import OptionHedging
 import numpy as np
 from trading_paper.DataFactory import DataFactory
-import os
-# epsilon = 1
 
 
 def parse_game_params(args):
@@ -32,6 +30,7 @@ def parse_game_params(args):
             game_params["model_name"] = args.model_name
             game_params["spread"] = args.spread
             game_params["fixed_dates"] = args.fixed_dates
+            game_params["no_cost_planning"] = args.no_cost_planning
             game_params["start_date"] = args.start_date
             game_params["end_date"] = args.end_date
             game_params["cal_freq"] = args.cal_freq
@@ -85,7 +84,8 @@ def parse_alg_name(args):
             alg += '/'
     return alg
 
-def setup_parser():
+
+def setup_parser(parent=None, extras=None):
     parser = argparse.ArgumentParser()
     parser.add_argument('--game', default='Blackjack_pi-v0', help='Training environment')
     parser.add_argument('--grid', type=str, default="grid.txt", help='TXT file specfying the game grid')
@@ -190,6 +190,7 @@ def setup_parser():
     parser.add_argument('--risk_aversion', type=float, default=0.05, help='risk aversion constant for mv or exp')
     parser.add_argument('--spread', action='store_true', help='Use spread as a measure of cost')
     parser.add_argument('--fixed_dates', action='store_true', help='Use a fixed list of dates to test (for debug)')
+    parser.add_argument('--no_cost_planning', action='store_true', help='Do not apply trading costs during planning')
 
     # KNN parameters
     parser.add_argument('--dataset', type=str, default='trading_paper/dataset/forex.csv', help='Training dataset')
@@ -210,7 +211,10 @@ def setup_parser():
     parser.add_argument('--ql', action='store_true', help='use QL update')
     parser.add_argument('--alpha_lr', type=float, default=0.2, help='lr parameter for QL update')
     parser.add_argument('--beta_lr', type=float, default=1, help='lr parameter for QL update')
-    args = parser.parse_args()
+    if parent is None:
+        args = parser.parse_args()
+    else:
+        args = parser.parse_args(extras, namespace=parent)
     # global epsilon
     # epsilon = args.epsilon
     return args
@@ -295,3 +299,17 @@ def make_rollout_policy(rollout, env, last_action):
     else:
         raise ValueError("Rollout policy not implemented")
     return sampler
+
+
+def parse_mcts_params_az(args):
+    mcts_params = dict(gamma=args['gamma'])
+    mcts_params['depth_based_bias'] = args['depth_based_bias']
+    mcts_params['alpha'] = args['alpha']
+    mcts_params['sampler'] = args['action_sampler']
+    if not args['stochastic']:
+        mcts_params['variance'] = args['variance']
+        mcts_params['ql'] = args['ql']
+        mcts_params['alpha_lr'] = args['alpha_lr']
+        mcts_params['beta_lr'] = args['beta_lr']
+
+    return mcts_params

@@ -11,7 +11,6 @@ def generate_river_continuous(**game_params):
 
 
 class RiverSwimContinuous(gym.Env):
-
     def __init__(self, dim=6, gamma=0.95, small=5, large=10000, horizon=10, fail_prob=0.4, scale_reward=True):
 
         self.horizon = horizon
@@ -49,7 +48,6 @@ class RiverSwimContinuous(gym.Env):
             prob[0] = 1.
             prob[1] = 0.
         else:
-
             prob[0] = self.fail_prob
             prob[1] = 1. - self.fail_prob
 
@@ -84,7 +82,8 @@ class RiverSwimContinuous(gym.Env):
 
     def reset(self):
         self._t = 0
-        self.state = self.np_random.rand() * 0.5
+        self.state = np.array([self.np_random.rand() * 0.5])
+        return self.state
 
     def get_state(self):
         return self.state
