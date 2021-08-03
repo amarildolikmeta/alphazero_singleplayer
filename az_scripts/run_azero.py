@@ -1,9 +1,11 @@
+import copy
 import sys, os
 import numpy as np
 from os import makedirs
 from os.path import exists
 import random
 import tensorflow as tf
+import json
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
 import logging
 tf.get_logger().setLevel(logging.ERROR)
@@ -132,61 +134,72 @@ def argument_parser():
         type=float,
         default=0.3,
         help="number of batches (of batch_size elements) to train at each train step")
-
+    CLI.add_argument(
+        "--HER_decay_mode",
+        nargs="?",
+        type=str,
+        default="constant",
+        choices=["linear", "exp", "constant"],
+        help="Scheduler decay mode for HER probability")
     return CLI
 
 
-def create_dir(args):
+def create_dir(args, args2):
     # Create path dir if not exists
     for key, value in args.items():
 
         if key == "path_results" or key == "n" or key == "note: " or key == "random_seed": continue  # Skip over unwanted items
-
+        if key not in args2: continue
         args["path_results"] += str(value) + "_"
-
     args["path_results"] = args["path_results"][:-1]
     args["path_results"] += "/"
-
     if not exists(args["path_results"]):
         print("Directory {} created".format(args["path_results"]))
         try:
             makedirs(args["path_results"])
         except:
             pass
-
+    args["path"] = args["path_results"]
     args["path_results"] += str(args["n"]) + "_"
-
     print(args["path_results"])
 
 
 def initialize_args():
     CLI = argument_parser()
     [argsA, extrasA] = CLI.parse_known_args()
-    args = vars(argsA)
+
+    args = copy.deepcopy(vars(argsA))
+    args_ = setup_parser(parent=argsA, extras=extrasA)
+    args_dict = vars(args_)
     args["note: "] = "Da qui in poi questi paramentri NON sono modificabili da linea di comando"
-    args["path_results"] = "logs/az/trading/"
-    args["value_strategy"] = "mean"
+    args["path_results"] = args_dict['path_results'] = "logs/az/" + args_.game + "/"
+
+    args["value_strategy"] = args_dict['value_strategy'] = "mean"
     seed = args['seed']
     if seed == 0:
         np.random.seed()
         seed = np.random.randint(0, 1000000)
-    args["random_seed"] = seed
+    args["random_seed"] = args_dict['random_seed'] = seed
     np.random.seed(args["random_seed"])
     random.seed(args["random_seed"])
     # tf.random.random_seed(args["random_seed"])
-    args["gamma"] = 0.999
-    args["boltzmann"] = False
-    if args["boltzmann"]: args["temp"] = 0.1
-    args["network_type"] = "FC"  # CNN or FC
-    create_dir(args)
-    return argsA, extrasA
+    args["gamma"] = args_dict['gamma']
+    args["boltzmann"] = args_dict['boltzmann'] = False
+    if args["boltzmann"]:
+        args["temp"] = args_dict['temp'] = 0.1
+    args["network_type"] = args_dict['network_type'] = "FC"  # CNN or FC
+    create_dir(args_dict, args)
+    return args_
 
 
 def main():
-    args, extras = initialize_args()
-    args = setup_parser(parent=args, extras=extras)
+    args = initialize_args()
     # args = {**args, **args_2}
     args_dict = vars(args)
+
+    with open(args_dict["path"] + '/parameters.json', 'w') as fp:
+        json.dump(args_dict, fp)
+
     game = args_dict['game']
     game_params = parse_game_params(args)
 

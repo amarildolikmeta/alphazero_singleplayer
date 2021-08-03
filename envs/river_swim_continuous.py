@@ -98,9 +98,9 @@ class RiverSwimContinuous(gym.Env):
 
 
 if __name__ == '__main__':
-    fail = [i * 0.1 for i in range(10)]
+    fail = [0.1]
     for f in fail:
-        mdp = RiverSwimContinuous(horizon=40, dim=10, fail=f)
+        mdp = RiverSwimContinuous(horizon=20, dim=7, fail_prob=f)
         gamma = 0.99
         num_episodes = 1000
         rets = []

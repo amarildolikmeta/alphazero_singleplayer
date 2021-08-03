@@ -152,10 +152,11 @@ def run_episodes(mcts_maker, env_maker, weights, seed, args, n_episodes=1, tree=
 
         ep_rewards = []
         t = 0
-        s = env.reset()
+        S = env.reset()
         while not done:
             training_tree.search(n_mcts=depth_amcts, c=args['c'], Env=env, mcts_env=None)
-            S, pi, V = training_tree.return_results(args['temp'], on_visits=args['on_visits'])
+            _, pi, V = training_tree.return_results(args['temp'], on_visits=args['on_visits'])
+            # training_tree.visualize()
             action = np.random.choice(len(pi), p=pi)
             if HER_type == "Posterior" or HER_type == "PosteriorFuture":
                 states_buffer.append((S, action))  # STD_HER
@@ -166,6 +167,7 @@ def run_episodes(mcts_maker, env_maker, weights, seed, args, n_episodes=1, tree=
             ep_rewards.append(reward)
 
             training_tree.forward(action, S_, reward)
+            S = S_
             if (HER_type == "Posterior" or HER_type == "PosteriorFuture") and done:
                 states_buffer.append((S_, None))  # STD_HER
 
@@ -203,14 +205,12 @@ def test_model(env, training_tree, weights, args, n_episodes=1):
         while not done:
             # print("INIZIO:")
             training_tree.search(n_mcts=depth_amcts, c=args['c'], Env=env, mcts_env=None)
-            S, pi, V = training_tree.return_results(args['temp'], on_visits=args['on_visits'])
+            _, pi, V = training_tree.return_results(args['temp'], on_visits=args['on_visits'])
             action = np.random.choice(len(pi), p=pi)
             S_, reward, done, ep_info = env.step(action)
             training_tree.forward(action, S_, reward)
             info["length"] += 1
             info["return"] += reward
-            if done:
-                info["solved"] = ep_info["solved"]
             if "distance" in ep_info:
                 info["distance"] = ep_info["distance"]
         results.append(info)

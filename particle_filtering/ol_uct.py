@@ -142,11 +142,17 @@ class State(object):
         return self.depth == max_depth
 
     def to_json(self):
+        v = np.sum([action.Q * action.n for action in self.child_actions]) / (np.sum(
+                                                                        [action.n for action in self.child_actions]))
+        if np.isnan(v):
+            v = self.V
         inf = {
-            "V": str(self.V) + '<br>',
+            "V": str(v) + '<br>',
             "n": str(self.n) + '<br>',
             "d": str(self.depth) + '<br>'
         }
+        if self.parent_action is not None:
+            inf["Q"] = str(self.parent_action.Q) + '<br>'
         return json.dumps(inf)
 
     def sample(self, env, action,  budget):
@@ -337,7 +343,7 @@ class OL_MCTS(object):
         counts = np.array([child_action.n for child_action in self.root.child_actions])
         Q = np.array([child_action.Q for child_action in self.root.child_actions])
         if on_visits:
-            pi_target = stable_normalizer(counts, temp)
+            pi_target = stable_normalizer(counts, temp=1.)
         else:
             pi_target = max_Q(Q)
         V_target = np.sum((counts / np.sum(counts)) * Q)[None]
