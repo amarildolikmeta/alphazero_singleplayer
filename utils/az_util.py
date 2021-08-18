@@ -2,7 +2,7 @@ from scipy.signal import lfilter
 import numpy as np
 from collections import deque
 from os import urandom
-
+from utils import plotter
 
 def run_random_policy(env_maker, seed, args, n_episodes=100, env=None):
     if env is None:
@@ -213,5 +213,33 @@ def test_model(env, training_tree, weights, args, n_episodes=1):
             info["return"] += reward
             if "distance" in ep_info:
                 info["distance"] = ep_info["distance"]
+
+            # for trading env, create another results file
+            if "save_path" in ep_info:
+                save_path = ep_info['save_path']
+                if bool(save_path):
+                    with open(save_path, 'a') as text_file:
+                        if "return" in ep_info:
+                            prices = str(ep_info['return'][0])
+                        # elif "r_d" in ep_info:
+                        #     # option hedging env
+                        #     prices = ','.join(str(e) for e in s)
+                        #     prices = prices + ',' + str(ep_info['r_d'])
+                        #     toprint = prices + ',' + str(a[0]) + ',' + str(r) + '\n'
+                        else:
+                            # trading env
+                            prices = ','.join(str(e) for e in S_[:-1])
+                            toprint = str(ep_info['date']) + ',' + prices + ',' + str(action - 1) + ',' + str(reward) + '\n'
+                        text_file.write(toprint)
+
         results.append(info)
+
+    # for trading env, plot results
+    if "save_path" in ep_info:
+        if "initial_price" in ep_info:
+            initial_price = ep_info['initial_price']
+        else:
+            initial_price = False
+        plotter.data_p(ep_info['save_path'], initial_price)
+
     return results

@@ -22,9 +22,10 @@ def data_p(path, initial_price):
         file_name = os.path.join(spath, s_num )
 
         if bool(initial_price):
-            plot_policy_actions(df, file_name)
-            plot_reward(df, file_name, initial_price)
-            if df.shape[0] <= 100:
+            if df.shape[0] > 100:
+                plot_policy_actions(df, file_name)
+                plot_reward(df, file_name, initial_price)
+            else:
                 plot_trading(df, file_name, initial_price)
         else:
             plot_hedging(df, file_name)
