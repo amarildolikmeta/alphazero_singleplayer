@@ -136,7 +136,7 @@ def run_episodes(mcts_maker, env_maker, weights, seed, args, n_episodes=1, tree=
     memories = deque()
     training_tree = mcts
     training_tree.set_brain_weights(weights, args)
-    depth_amcts = args["depth"]
+    depth_amcts = args["n_mcts"]
 
     HER_type = args["HER"]
     if HER_type != "None":
@@ -201,7 +201,7 @@ def test_model(env, training_tree, weights, args, n_episodes=1):
         done = False
         info = {"return": 0,
                 "length": 0}
-        depth_amcts = args["depth"]
+        depth_amcts = args["n_mcts"]
         while not done:
             # print("INIZIO:")
             training_tree.search(n_mcts=depth_amcts, c=args['c'], Env=env, mcts_env=None)

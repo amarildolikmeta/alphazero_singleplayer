@@ -15,8 +15,8 @@ import time
 import warnings
 warnings.filterwarnings("ignore", message=r"Passing", category=FutureWarning)
 PACKAGE_PARENT = '../'
-SCRIPT_DIR = os.path.realpath(os.path.dirname(__file__))
-sys.path.append(os.path.normpath(os.path.join(SCRIPT_DIR, PACKAGE_PARENT)))
+sys.path.insert(0, '../')
+# sys.path.append(os.path.normpath(os.path.join(SCRIPT_DIR, PACKAGE_PARENT)))
 from rl.azero.alphazero import Azero
 from rl.azero.parallel_sampler import ParallelSampler
 from rl.azero.callbacks import SaveInfo, CheckpointModel, TestModel
@@ -187,7 +187,7 @@ def initialize_args():
     args["boltzmann"] = args_dict['boltzmann'] = False
     if args["boltzmann"]:
         args["temp"] = args_dict['temp'] = 0.1
-    args["network_type"] = args_dict['network_type'] = "FC"  # CNN or FC
+    args["network_type"] = args_dict['network_type'] = "FC_Trade" #"FC"  # CNN or FC
     create_dir(args_dict, args)
     return args_
 

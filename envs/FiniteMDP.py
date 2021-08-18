@@ -154,3 +154,110 @@ class FiniteMDP(gym.Env):
 
         """
         return self._mdp_info
+
+    def bellmap_op(self, V):
+        """
+        Applies the optimal Bellman operator to a value function V.
+
+        :param V: a value function. Shape: (S,)
+        :return: the updated value function and the corresponding greedy action for each state. Shapes: (S,) and (S,)
+        """
+
+        assert V.shape == (self.P.shape[0],), "V must be an {0}-dimensional vector".format(self.P.shape[0])
+        R = self.r.transpose([1, 0, 2])
+        P = self.P.transpose([1, 0, 2])
+        R = np.sum(P * R, axis=2)
+        gamma = 0.9999
+        Q = np.empty((self.P.shape[1], self.P.shape[0]))
+        for a in range(self.P.shape[1]):
+            Q[a] = R[a] + gamma * P[a].dot(V)
+
+        return Q.argmax(axis=0), Q.max(axis=0), Q
+
+    def value_iteration(self, max_iter=1000, tol=1e-7, verbose=False,qs =False):
+        """
+        Applies value iteration to this MDP.
+
+        :param max_iter: maximum number of iterations
+        :param tol: tolerance required to converge
+        :param verbose: whether to print info
+        :return: the optimal policy and the optimal value function. Shapes: (S,) and (S,)
+        """
+
+        # Initialize the value function to zero
+        V = np.zeros(self.P.shape[0],)
+
+        for i in range(max_iter):
+
+            # Apply the optimal Bellman operator to V
+            pi, V_new, Q = self.bellmap_op(V)
+
+            # Check whether the difference between the new and old values are below the given tolerance
+            diff = np.max(np.abs(V - V_new))
+            gamma = 0.9999
+            if verbose:
+                print("Iter: {0}, ||V_new - V_old||: {1}, ||V_new - V*||: {2}".format(i, diff,
+                                                                                      2*diff*gamma/(1-gamma)))
+
+            # Terminate if the change is below tolerance
+            if diff <= tol:
+                break
+
+            # Set the new value function
+            V = V_new
+        if qs:
+            return pi, V, Q.T
+        else:
+            return pi, V
+
+    def policy_eval(self, policy, gamma=1.0, theta=0.0001):
+        """
+        Evaluate a policy given an environment and a full description of the environment's dynamics.
+
+        Args:
+            policy: [S, A] shaped matrix representing the policy.
+            env: OpenAI env. env.P represents the transition probabilities of the environment.
+                env.P[s][a] is a list of transition tuples (prob, next_state, reward, done).
+                env.nS is a number of states in the environment.
+                env.nA is a number of actions in the environment.
+            theta: We stop evaluation once our value function change is less than theta for all states.
+            discount_factor: Gamma discount factor.
+
+        Returns:
+            Vector of length env.nS representing the value function.
+        """
+        # Start with a random (all 0) value function
+        nS = self.P.shape[0]
+        nA = self.P.shape[1]
+        V = np.zeros(nS)
+        Q = np.zeros((nS, nA))
+        while True:
+            delta = 0
+            # For each state, perform a "full backup"
+            for s in range(nS):
+                v = 0
+                # Look at the possible next actions
+                for a, action_prob in enumerate(policy[s]):
+                    try:
+                        reward = np.dot(self.r[s, a], self.P[s, a])
+                    except:
+                        reward = self.r[s, a]
+                    q = reward
+                    # For each action, look at the possible next states...
+                    for next_state, prob in enumerate(self.P[s][a]):
+                        try:
+                            reward = self.r[s, a, next_state]
+                        except:
+                            reward = self.r[s, a]
+                        # done = not np.any(self.p[next_state, :, :]) or np.mean(self.p[next_state, :, next_state]) == 1.
+                        v += action_prob * prob * (reward + gamma * V[next_state])
+                        q += prob * (reward + gamma * V[next_state])
+                    Q[s, a] = q
+                # How much our value function changed (across any states)
+                delta = max(delta, np.abs(v - V[s]))
+                V[s] = v
+
+            # Stop evaluating once our value function change is below a threshold
+            if delta < theta:
+                break
+        return np.array(V), np.array(Q)
