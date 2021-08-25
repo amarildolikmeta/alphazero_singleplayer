@@ -135,28 +135,29 @@ def calculate_info(sum_rew, sum_rew_d, sum_costs, sum_costs_d, root, mult_path):
 
 def plot_cum_rew(all_actions, all_rew, results, rew_costs_d, plt_l, plt_u, name, rt, ra, mult_path):
     # Create new figure and two subplots, sharing both axes
-    fig3, (ax3, ax4) = plt.subplots(1, 2, sharey=False, figsize=(40, 20))
+    fig3, (ax3, ax4) = plt.subplots(1, 2, sharey=False, figsize=(10, 5))
 
     conf_lower_actions, conf_upper_actions = confidence_bootstrap(all_actions)
     ys_a = np.array(avg(all_actions))
+    ax3.plot(results['d'][plt_l:plt_u], color='b', alpha=0.9, linewidth=0.9)
+    AXIS_FONT_SIZE = 20
     ax3.plot(ys_a, 'r', linewidth=0.8)
     ax3.fill_between(list(range(0, len(all_actions[0]))), conf_lower_actions, conf_upper_actions, alpha=0.5, color='r',
                      linewidth=0)
-    ax3.plot(results['d'][plt_l:plt_u], color='b', alpha=0.9, linewidth=0.9)
-    AXIS_FONT_SIZE = 25
+
 
     ax3.set_ylabel('Hedging portfolio', fontsize=AXIS_FONT_SIZE)
 
     conf_rew_lower, conf_rew_upper = confidence_bootstrap(np.cumsum(all_rew, axis=1).tolist())
     ys = np.cumsum(avg(all_rew))
+    ax4.plot(np.cumsum(rew_costs_d), color='b', alpha=0.9, label='Delta', linewidth=1.1)
     ax4.plot(ys, 'r', label='MCTS', linewidth=0.8)
-    ax4.fill_between(list(range(0, len(all_rew[0]))), conf_rew_lower, conf_rew_upper, alpha=0.3, color='r', linewidth=0)
-    ax4.plot(np.cumsum(rew_costs_d), color='b', alpha=0.9, label='Delta', linewidth=0.9)
+    ax4.fill_between(list(range(0, len(all_rew[0]))), conf_rew_lower, conf_rew_upper, alpha=0.3, color='r', linewidth=0.1)
     ax4.set_ylabel('Return', fontsize=AXIS_FONT_SIZE)
     ax4.yaxis.tick_right()
 
-    ax3.grid(True)
-    ax4.grid(True)
+    # ax3.grid(True)
+    # ax4.grid(True)
 
     TICKS_FONT_SIZE = 16
     ax3.set_xlabel('Time-steps', fontsize=AXIS_FONT_SIZE)
@@ -226,16 +227,21 @@ def run_script(paramdict):
     results_script = []
     sum_rew_tot = []
     sum_costs_tot=[]
+    all_actions_tot = []
+    root_tot=[]
 
     mypath = os.path.join("..", "logs", str(paramdict['file_name']))
     # remember to set mult correctly!!
     # TAN 0.2, ICLN 0.01, SX7E 0.05, SPX 0.25
     paths = []
+
+
     paths_orig = []
 
 
     name = 'hey'
     name2 = 'hello'
+    counter = 0
 
     if paramdict['mult_value'] == 0:
         print("reading mult from path")
@@ -244,14 +250,13 @@ def run_script(paramdict):
         mult = paramdict['mult_value']
         print("mult will be", mult)
 
-    if paramdict['plot_pareto']:
+    if paramdict['plot_pareto']==True:
         fig5, (ax4, ax5) = plt.subplots(1, 2, sharey=False, figsize=(40, 20))
-        counter = 0
         colors = ['red', 'green', 'purple', 'orange', 'cyan', 'maroon', 'peru', 'magenta' ,'olive', 'grey', 'yellow', 'black', 'red', 'green', 'purple', 'orange', 'cyan', 'maroon', 'peru', 'magenta' ]
 
-    print(mypath)
+    # print(mypath)
     for root, dirs, files in os.walk(mypath):
-        print(mypath)
+        # print(mypath)
         if root.endswith('state_action'):
             plt_l = 0
             plt_u = -1
@@ -266,7 +271,7 @@ def run_script(paramdict):
             var_rew_d = []
             sum_orig_rew = []
             sum_orig_rew_d = []
-            risk_aversion=0.
+            risk_aversion=0
             rew_nocosts_d=0
             var_rew_nocosts = []
             var_rew_nocosts_d =[]
@@ -348,20 +353,22 @@ def run_script(paramdict):
                 plot_cum_rew(all_actions, all_rew, results, rew_costs_d, plt_l, plt_u, name, rt, ra, mult_path)
                 name2 = print_data(sum_rew, sum_rew_d, sum_costs, sum_costs_d, name, name2, ra)
 
-            if paramdict['plot_hist']:
+            if paramdict['plot_hist']==True:
                 # hist_plot(sum_rew, sum_rew_d)
                 hist_plot(sum_rew, sum_rew_d, title, ra, mult_path, sum_costs, sum_costs_d)
 
-            if paramdict['plot_pareto']:
+            if paramdict['plot_pareto']==True:
                 hist_plot_pareto(sum_rew, sum_rew_d, sum_costs, sum_costs_d, colors, counter, ra, root, mult_path, ax4,
                                  ax5, fig5)
 
             results_script += [calculate_info(sum_rew, sum_rew_d, sum_costs, sum_costs_d, root, mult_path)]
             sum_rew_tot += [np.array(sum_rew) - np.array(sum_rew_d)]
             sum_costs_tot += [np.array(sum_costs) - np.array(sum_costs_d)]
+            all_actions_tot += [all_actions]
+            root_tot += [root]
             counter = counter + 1
 
-    return results_script, sum_rew_tot, sum_costs_tot
+    return results_script, sum_rew_tot, sum_costs_tot, all_actions_tot, root_tot, results
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--file_name', type=str)
@@ -376,6 +383,6 @@ if __name__ == '__main__':
                  'plot_hist': args.plot_hist,
                  'plot_pareto': args.plot_pareto,
                  'mult_value': args.mult_value}
-    print(args.file_name)
+    # print(args.file_name)
     res = run_script(paramdict)
-    print(res)
+    # print(res)

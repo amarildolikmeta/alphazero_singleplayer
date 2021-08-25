@@ -18,7 +18,7 @@ def generate_hedging(**game_params):
 class OptionHedging(gym.Env):
     """European Option environment
     """
-    def __init__(self, reward_type='abs', risk_aversion=1, horizon=60, fees=0.125, state_type='accounting', ppd=7, save_dir='',
+    def __init__(self, reward_type='abs', risk_aversion=1, horizon=60, fees=0.125, state_type='accounting', ppd=8, save_dir='',
                  log_actions=True, time_lag=0):
         # divide into cash flow formulation and accounting formulation
 
