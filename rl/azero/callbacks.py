@@ -91,6 +91,7 @@ class TestModel(Callback):
                     self.tree.set_brain(self.current_brain)
                 results = test_model(env=self.env, training_tree=self.tree, n_episodes=self.n_test, args=self.args,
                                      weights=self.current_brain.model.get_weights(), epoch=self.epoch)
+                print("self epoch is", self.epoch)
             else:
                 results = self.sampler.collect(self.current_brain.model.get_weights())
             for k in results[0].keys():

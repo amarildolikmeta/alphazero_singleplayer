@@ -222,7 +222,7 @@ def test_model(env, training_tree, weights, args, n_episodes=1, epoch=0):
                     if file_name==None:
                     #     create file
                         import os
-                        file_name = os.path.join(save_path + '_tradeinfo_ep' + str(i) + '.csv')
+                        file_name = os.path.join(save_path + '_epoch_' + str(epoch)+ '_episode_' + str(i) + "_" '.csv')
                         text_file = open(file_name, 'w')
                         s = 't,'
                         for j in range(env.time_lag):

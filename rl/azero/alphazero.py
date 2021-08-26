@@ -122,7 +122,9 @@ class Azero:
                         callback.on_step()
                 else:
                     callbacks.on_step()
+            callbacks[1].epoch = epoch
             self.infos["epoch"] = epoch
+
 
             if self.args["enable_pitting"] and self.args["test_size"]>0:
                 # Update if current model is better than old one

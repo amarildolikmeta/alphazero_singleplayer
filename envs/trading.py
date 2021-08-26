@@ -37,11 +37,11 @@ class Trade(gym.Env):
         if self.process == 'arma':
             self.ARMA_vec = []
         elif self.process == 'gbm':
-            self.model = [-0.02, 0.04]
-            self.model = [-0.000055, 0.00011]
+            self.model = [0,0.2]
+            # self.model = [-0.000055, 0.00011]
         #     equivalent to annual sigma = 20% and 0 drift
         elif self.process == 'vasicek':
-            self.model = [0, 0, 0, 0.004, 3060, 22]
+            self.model = [1.5, 100, 10]
         self._t = 0
 
         # start logging file
@@ -100,19 +100,21 @@ class Trade(gym.Env):
         return pl
 
     def gbm(self):
-        m_hat = self.model[0]
-        v_hat = self.model[1]
         bm = self.np_random.normal(0, 1)
+        dt = 1/365
+
+        # m_hat = self.model[0]
+        # v_hat = self.model[1]
+        # s = np.exp(m_hat + np.sqrt(v_hat) * bm)
 
         # sigma: percentage volatility
         # r: percentage drift
-        # dt = 1
-        # sigma = np.sqrt(v_hat / dt)
-        # r = m_hat / dt + 1 / 2 * sigma ** 2
-        # tmp_exp = r - 0.5 * sigma ** 2
-        # s = np.exp(tmp_exp * dt + sigma * bm * np.sqrt(dt))
 
-        s = np.exp(m_hat + np.sqrt(v_hat) * bm)
+        r = self.model[0]
+        sigma = self.model[1]
+        tmp_exp = r - 0.5 * sigma ** 2
+        s = np.exp(tmp_exp * dt + sigma * bm * np.sqrt(dt))
+
         s_ret = s-1
         self.ret_window = np.append(self.ret_window[1:], s_ret.tolist())
         return s_ret
@@ -122,13 +124,14 @@ class Trade(gym.Env):
         # alpha: reversion speed
         # sigma: instantaneous volatility
 
-        alpha = self.model[3]
-        theta = self.model[4]
-        sigma = self.model[5]
+        alpha = self.model[0]
+        theta = self.model[1]
+        sigma = self.model[2]
 
-        dt = 1 / self.horizon
+        # dt = 1 / self.horizon
+        dt = 1/365
         bm = self.np_random.normal(0, 1)
-        dr = alpha * (theta - self.rates) * dt + sigma * bm * dt
+        dr = alpha * (theta - self.rates) * dt + sigma * bm * np.sqrt(dt)
         s_ret = dr/self.rates
         self.rates = self.rates + dr
         self.ret_window = np.append(self.ret_window[1:], s_ret)
