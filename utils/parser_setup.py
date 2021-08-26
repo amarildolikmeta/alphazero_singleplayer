@@ -25,6 +25,7 @@ def parse_game_params(args):
             DataFactory.getDataset(args)
         game_params['fees'] = args.fees
         game_params["log_actions"] = args.log_actions
+        game_params["save_dir"] = args.path_results
         game_params["time_lag"] = args.time_lag
         if args.game in ['TradingSim']:
             game_params["model_name"] = args.model_name
