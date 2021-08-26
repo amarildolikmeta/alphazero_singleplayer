@@ -69,6 +69,7 @@ class TestModel(Callback):
         self.tree = None
         self.tree_maker = tree_maker
         self.debug_message = "****TestModelCallback****"
+        self.epoch = 0
 
     def init_callback(self, model) -> None:
         self.infos = model.infos
@@ -89,7 +90,7 @@ class TestModel(Callback):
                         self.tree = self.tree_maker(self.env)
                     self.tree.set_brain(self.current_brain)
                 results = test_model(env=self.env, training_tree=self.tree, n_episodes=self.n_test, args=self.args,
-                                     weights=self.current_brain.model.get_weights())
+                                     weights=self.current_brain.model.get_weights(), epoch=self.epoch)
             else:
                 results = self.sampler.collect(self.current_brain.model.get_weights())
             for k in results[0].keys():
@@ -101,6 +102,7 @@ class TestModel(Callback):
             environ['CUDA_VISIBLE_DEVICES'] = '0'
         self.n_calls += 1
         self.infos["t-testing"] = time()-t0
+        self.epoch += 1
         return True
 
 

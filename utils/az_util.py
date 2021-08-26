@@ -189,7 +189,7 @@ def run_episodes(mcts_maker, env_maker, weights, seed, args, n_episodes=1, tree=
     return memories
 
 
-def test_model(env, training_tree, weights, args, n_episodes=1):
+def test_model(env, training_tree, weights, args, n_episodes=1, epoch=0):
 
     # Random seed per process
     np.random.seed(int.from_bytes(urandom(4), byteorder='little'))

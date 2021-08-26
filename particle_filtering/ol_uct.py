@@ -130,7 +130,6 @@ class State(object):
         elif model is not None:
             self.V = 0
             _, self.V = model.predict_one(self.s)
-            pass
         elif env is None:
             print("Warning, no environment was provided, initializing to 0 the value of the state!")
             self.V = 0
