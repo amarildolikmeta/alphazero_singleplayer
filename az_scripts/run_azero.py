@@ -242,6 +242,7 @@ def main():
     test_model_callback = TestModel(check_freq=1, save_path=args_dict["path_results"], test_size=args_dict['test_size'],
                                     verbose=False, sampler=sampler, tree_maker=tree_maker)
     start = time.time()
+    # we have initialized everything, now the program starts
     amcts_model.learn(callbacks=[checkpoint_callback, test_model_callback, saveinfo_callback])
     end = time.time()
     print("Finished in ", end-start, " seconds!")

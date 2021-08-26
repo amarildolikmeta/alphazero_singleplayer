@@ -16,7 +16,7 @@ def generate_trade(**game_params):
 
 
 class Trade(gym.Env):
-    def __init__(self, fees=0.001, time_lag=2, horizon=20, log_actions=True, save_dir='', process="vasicek"):
+    def __init__(self, fees=0.001, time_lag=2, horizon=20, log_actions=True, save_dir='', process="gbm"):
         # price history, previous portfolio, time
         observation_low = np.concatenate([np.full(time_lag, -1), [-1.0]])
         observation_high = np.concatenate([np.full(time_lag, +1), [+1.0]])
@@ -37,7 +37,9 @@ class Trade(gym.Env):
         if self.process == 'arma':
             self.ARMA_vec = []
         elif self.process == 'gbm':
-            self.model = [-0.04, 0.04]
+            self.model = [-0.02, 0.04]
+            self.model = [-0.000055, 0.00011]
+        #     equivalent to annual sigma = 20% and 0 drift
         elif self.process == 'vasicek':
             self.model = [0, 0, 0, 0.004, 3060, 22]
         self._t = 0
@@ -51,14 +53,16 @@ class Trade(gym.Env):
             except OSError as e:
                 if e.errno != errno.EEXIST:
                     raise  # This was not a "directory exist" error..
-            self.file_name = os.path.join(save_dir, 'state_action', str(sd[0]) + '.csv')
-            text_file = open(self.file_name, 'w')
-            s = 't,'
-            for j in range(time_lag):
-                s += 'p' + str(j) + ','
-            s += 'a,r\n'
-            text_file.write(s)
-            text_file.close()
+            self.file_name = os.path.join(save_dir, 'state_action', str(sd[0]))
+            # if
+            # self.file_name = os.path.join(save_dir, 'state_action', str(sd[0]) + '.csv')
+            # text_file = open(self.file_name, 'w')
+            # s = 't,'
+            # for j in range(time_lag):
+            #     s += 'p' + str(j) + ','
+            # s += 'a,r\n'
+            # text_file.write(s)
+            # text_file.close()
 
             # print('\n writing actions in ' + self.file_name)
 

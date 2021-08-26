@@ -71,12 +71,35 @@ def GBM_simulation2(data, params, N_Sim):
         tmp_exp = mu - 1/2 * sigma ** 2
         for i in range(1,len(data)):
             bm = np.random.normal(0, 1)
-            s2 += [s2[i-1]*np.exp( m_hat + v_hat * bm )]
+            s2 += [s2[i-1]*np.exp( m_hat + np.sqrt(v_hat) * bm )]
             s += [s[i-1]*np.exp(tmp_exp * dt + sigma * bm * np.sqrt(dt))]
         plt.plot(np.array(s), color='green')
         # plt.plot(np.array(s), color='blue')
 
     plt.plot(data['Price'], color='red')
+
+    plt.show()
+
+def GBM_simulation3(params, N_Sim):
+    m_hat = params[0]
+    v_hat = params[1]
+    dt = 1/365
+    sigma = np.sqrt(v_hat/dt)
+    mu = m_hat/dt + 1/2*sigma**2
+    print('mu ',mu, 'sigma ', sigma)
+    # sigma = 0.2
+    # mu = 0
+    # print("mu, sigma: ", mu, sigma)
+    for num_plots in range(0,N_Sim):
+        s = [100]
+        s2 = [100]
+        tmp_exp = mu - 1/2 * sigma ** 2
+        for i in range(1,100):
+            bm = np.random.normal(0, 1)
+            s2 += [s2[i-1]*np.exp( m_hat + np.sqrt(v_hat) * bm )]
+            s += [s[i-1]*np.exp(tmp_exp * dt + sigma * bm * np.sqrt(dt))]
+        plt.plot(np.array(s), color='green')
+        plt.plot(np.array(s2), color='blue')
 
     plt.show()
 
@@ -170,41 +193,46 @@ def vasicek_simulation(data, params, N_sim):
     return S
 
 if __name__ == '__main__':
-    # Import data
-    import os
-    print(os.getcwd())
-    # path = (os.path.join(os.getcwd(), 'models/EURUSD_2020.csv'))
-    path = (os.path.join(os.getcwd(), 'options/ESH1.csv'))
-    data = pd.read_csv(path)
-    returns = price2ret(data['Open'])
-    N_sim = 10
+    old= False
 
-    # calibrate and simulate GBM data with exact log likelihood
-    # log_returns = np.log(data['Price'].values[1:]) - np.log(data['Price'].values[:-1])
-    params1 = GBM_calibration(data['Open'].values)
-    print('parameters are', params1)
-    # params1 = [-0.02, 0.04]
-    GBM_simulation(data, params1, N_sim)
-    GBM_simulation2(data, params1, N_sim)
-    #
-    # calibrate and simulate GBM data with optimized log likelihood
-    x0 = np.array([ 0.001, 0.0001])
-    params2 = optimize.minimize(GBM_calibration_ll, x0=x0, args=data['Price'].values, method='Nelder-Mead')
-    print('parameters are', params2.x)
-    GBM_simulation(data, params2.x, N_sim)
-    GBM_simulation2(data, params2.x, N_sim)
+    GBM_simulation3([-0.000055, 0.00011],10)
 
-    # calibrate and simulate GBM with stochastic volatility
-    x0 = np.array([0.1, 1.0, 0.1, 0.1, 0.1])
-    # mu, omega, alpha, beta, gamma
-    bnds = ((None, None), (0, None), (0, None), (0, None), (0, None))
-    # cons = ({'type': 'ineq', 'fun': lambda x: 1 - x[2] - x[3]*(1+x[4]**2)})
-    cons = ({'type': 'ineq', 'fun': NL_constr})
-    params3 = optimize.minimize(GARCH_calibration, x0=x0, args=returns, method="SLSQP", constraints=cons, bounds = bnds)
-    print('parameters are', params3.x)
-    NGARCH_simulation(data, params3.x, N_sim)
+    if old==True:
+        # Import data
+        import os
+        print(os.getcwd())
+        # path = (os.path.join(os.getcwd(), 'models/EURUSD_2020.csv'))
+        path = (os.path.join(os.getcwd(), 'options/ESH1.csv'))
+        data = pd.read_csv(path)
+        returns = price2ret(data['Open'])
+        N_sim = 10
 
-    # calibrate and simulate Vasicek
-    params4 = vasicek_calibation(data['Price'].values)
-    vasicek_simulation(data, params4, N_sim)
-    print(params4)
+        # calibrate and simulate GBM data with exact log likelihood
+        # log_returns = np.log(data['Price'].values[1:]) - np.log(data['Price'].values[:-1])
+        params1 = GBM_calibration(data['Open'].values)
+        print('parameters are', params1)
+        # params1 = [-0.02, 0.04]
+        GBM_simulation(data, params1, N_sim)
+        GBM_simulation2(data, params1, N_sim)
+        #
+        # calibrate and simulate GBM data with optimized log likelihood
+        x0 = np.array([ 0.001, 0.0001])
+        params2 = optimize.minimize(GBM_calibration_ll, x0=x0, args=data['Price'].values, method='Nelder-Mead')
+        print('parameters are', params2.x)
+        GBM_simulation(data, params2.x, N_sim)
+        GBM_simulation2(data, params2.x, N_sim)
+
+        # calibrate and simulate GBM with stochastic volatility
+        x0 = np.array([0.1, 1.0, 0.1, 0.1, 0.1])
+        # mu, omega, alpha, beta, gamma
+        bnds = ((None, None), (0, None), (0, None), (0, None), (0, None))
+        # cons = ({'type': 'ineq', 'fun': lambda x: 1 - x[2] - x[3]*(1+x[4]**2)})
+        cons = ({'type': 'ineq', 'fun': NL_constr})
+        params3 = optimize.minimize(GARCH_calibration, x0=x0, args=returns, method="SLSQP", constraints=cons, bounds = bnds)
+        print('parameters are', params3.x)
+        NGARCH_simulation(data, params3.x, N_sim)
+
+        # calibrate and simulate Vasicek
+        params4 = vasicek_calibation(data['Price'].values)
+        vasicek_simulation(data, params4, N_sim)
+        print(params4)

@@ -196,6 +196,7 @@ def test_model(env, training_tree, weights, args, n_episodes=1):
     training_tree.set_brain_weights(weights, args)
     results = []
     for i in range(n_episodes):
+        file_name = None
         training_tree.reset()
         env.reset()
         done = False
@@ -218,28 +219,32 @@ def test_model(env, training_tree, weights, args, n_episodes=1):
             if "save_path" in ep_info:
                 save_path = ep_info['save_path']
                 if bool(save_path):
-                    with open(save_path, 'a') as text_file:
-                        if "return" in ep_info:
-                            prices = str(ep_info['return'][0])
-                        # elif "r_d" in ep_info:
-                        #     # option hedging env
-                        #     prices = ','.join(str(e) for e in s)
-                        #     prices = prices + ',' + str(ep_info['r_d'])
-                        #     toprint = prices + ',' + str(a[0]) + ',' + str(r) + '\n'
-                        else:
-                            # trading env
-                            prices = ','.join(str(e) for e in S_[:-1])
-                            toprint = str(ep_info['date']) + ',' + prices + ',' + str(action - 1) + ',' + str(reward) + '\n'
-                        text_file.write(toprint)
+                    if file_name==None:
+                    #     create file
+                        import os
+                        file_name = os.path.join(save_path + '_tradeinfo_ep' + str(i) + '.csv')
+                        text_file = open(file_name, 'w')
+                        s = 't,'
+                        for j in range(env.time_lag):
+                            s += 'p' + str(j) + ','
+                        s += 'a,r\n'
+                        text_file.write(s)
+                        text_file.close()
 
+                    with open(file_name, 'a') as text_file:
+                        # trading env
+                        prices = ','.join(str(e) for e in S_[:-1])
+                        toprint = str(ep_info['date']) + ',' + prices + ',' + str(action - 1) + ',' + str(reward) + '\n'
+                        text_file.write(toprint)
+                        text_file.close()
         results.append(info)
 
-    # for trading env, plot results
-    if "save_path" in ep_info:
-        if "initial_price" in ep_info:
-            initial_price = ep_info['initial_price']
-        else:
-            initial_price = False
-        plotter.data_p(ep_info['save_path'], initial_price)
+        # for trading env, plot results
+        if "save_path" in ep_info:
+            if "initial_price" in ep_info:
+                initial_price = ep_info['initial_price']
+            else:
+                initial_price = False
+            plotter.data_p(file_name, initial_price)
 
     return results

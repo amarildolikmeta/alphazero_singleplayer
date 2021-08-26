@@ -23,7 +23,7 @@ def data_p(path, initial_price):
 
         if bool(initial_price):
             if df.shape[0] > 100:
-                plot_policy_actions(df, file_name)
+                # plot_policy_actions(df, file_name)
                 plot_reward(df, file_name, initial_price)
             else:
                 plot_trading(df, file_name, initial_price)
