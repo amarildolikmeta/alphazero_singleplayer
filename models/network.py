@@ -1,7 +1,9 @@
 import tensorflow as tf
 import numpy as np
 import utils.tf_util as U
-
+import os
+os.environ["CUDA_DEVICE_ORDER"]= "PCI_BUS_ID"  
+os.environ["CUDA_VISIBLE_DEVICES"]="0"    
 
 gpus = tf.config.experimental.list_physical_devices('GPU')
 if gpus:
@@ -41,6 +43,8 @@ class AzeroBrain:
         #     device_count={'CPU': cpu_count()}
         # )
         # config.gpu_options.allow_growth = True
+
+		
         if scope_name == "":
             np.random.seed()
             seed = np.random.randint(10000)
