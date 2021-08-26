@@ -9,7 +9,7 @@ from trading_paper import SDE_calibrations
 from sklearn.neighbors import KNeighborsClassifier
 import datetime
 from trading_paper.DataFactory import DataFactory
-import dtwco
+# import dtwco
 from scipy.spatial.distance import euclidean
 import heapq
 
@@ -150,7 +150,8 @@ class TradeSim(Trade):
             if self.distance == 'DTW':
                 # metric = DTW
                 def metric(x, y):
-                    return dtwco.dtw(x, y, constraint='itakura', dist_only=True)
+                    pass
+                    # return dtwco.dtw(x, y, constraint='itakura', dist_only=True)
 
                 metric = metric
                 metric_ = metric
