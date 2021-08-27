@@ -75,6 +75,7 @@ class TestModel(Callback):
         self.infos = model.infos
         self.env = model.env
         self.args = model.args
+        self.epoch = model.infos['epoch']
         super(TestModel, self).init_callback(model)
 
     def on_step(self) -> bool:

@@ -122,7 +122,7 @@ class Azero:
                         callback.on_step()
                 else:
                     callbacks.on_step()
-            callbacks[1].epoch = epoch
+            # callbacks[1].epoch = epoch
             self.infos["epoch"] = epoch
 
 

@@ -58,14 +58,16 @@ def plot_reward(df, save_path, initial_price):
     tkw = dict(size=4, width=1.5)
 
 
-    p3, = host.plot(df['price'], "b-", label="Stock price", zorder=1)
+    p3, = host.plot(df['price'], "b-", zorder=1, label="Stock price")
     p1, = par1.plot(df['Cum_rew'], "m-", label="Cumulated Rewards")
 
     host.set_xlabel("Timesteps")
     host.set_ylabel("Stock price")
     par1.set_ylabel("Cumulated Rewards")
+    plt.legend(loc="upper left")
     plt.savefig(save_path + 'reward.png')
 
+    #
     plt.close()
 
 

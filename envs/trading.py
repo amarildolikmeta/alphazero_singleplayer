@@ -97,7 +97,8 @@ class Trade(gym.Env):
 
         # transform with logistic in [0,1] for algorithm
         # pl = 1/(1+np.exp(-4*pl))
-        return pl
+        ############### notice we are multiplying reward by 1000!!! #####################
+        return pl*1000
 
     def gbm(self):
         bm = self.np_random.normal(0, 1)
