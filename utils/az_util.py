@@ -190,7 +190,6 @@ def run_episodes(mcts_maker, env_maker, weights, seed, args, n_episodes=1, tree=
 
 
 def test_model(epoch_print, env, training_tree, weights, args, n_episodes=1):
-    print("in test epoch", epoch_print)
     # Random seed per process
     np.random.seed(int.from_bytes(urandom(4), byteorder='little'))
     training_tree.set_brain_weights(weights, args)
