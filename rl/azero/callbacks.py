@@ -80,6 +80,7 @@ class TestModel(Callback):
 
     def on_step(self) -> bool:
         t0 = time()
+        self.epoch = self.infos['epoch']
         if self.n_calls % self.check_freq == 0:  # Start at the beginning
             # Only known method to avoid memory allocation on gpu
             environ['CUDA_VISIBLE_DEVICES'] = '-1'
@@ -90,9 +91,10 @@ class TestModel(Callback):
                     else:
                         self.tree = self.tree_maker(self.env)
                     self.tree.set_brain(self.current_brain)
-                results = test_model(env=self.env, training_tree=self.tree, n_episodes=self.n_test, args=self.args,
-                                     weights=self.current_brain.model.get_weights(), epoch=self.epoch)
+                results = test_model(epoch_print=self.epoch, env=self.env, training_tree=self.tree, n_episodes=self.n_test, args=self.args,
+                                     weights=self.current_brain.model.get_weights())
             else:
+                # I need to modify here if I want to pass epoch to parallel sampling
                 results = self.sampler.collect(self.current_brain.model.get_weights())
             for k in results[0].keys():
                 # cannot do the mean of list element
@@ -103,7 +105,7 @@ class TestModel(Callback):
             environ['CUDA_VISIBLE_DEVICES'] = '0'
         self.n_calls += 1
         self.infos["t-testing"] = time()-t0
-        self.epoch += 1
+        # self.epoch += 1
         return True
 
 

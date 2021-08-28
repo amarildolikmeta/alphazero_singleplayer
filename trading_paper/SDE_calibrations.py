@@ -197,10 +197,10 @@ def vasicek_simulation2(start_p, params, N_sim):
     theta = params[1]
     sigma = params[2]
 
-    dt = 1/400
+    dt = 1/365
     for num_plots in range(0,N_sim):
         P = [start_p]
-        for i in range(1,100):
+        for i in range(1,365):
             bm = np.random.normal(0,1)
             dr = alpha * (theta - P[i-1] ) * dt + sigma * bm * np.sqrt(dt)
             P += [P[i-1] + dr]
@@ -212,7 +212,7 @@ if __name__ == '__main__':
     old= False
 
     # GBM_simulation3([-0.000055, 0.00011],10)
-    vasicek_simulation2(100, [1.5, 100, 10], 10)
+    vasicek_simulation2(100, [3, 100, 10], 4)
     if old==True:
         # Import data
         import os

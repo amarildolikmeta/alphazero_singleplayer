@@ -11,7 +11,7 @@ def traj_segment_function(tree, env, weights, HER_prob, n_episodes, args, eval=F
     '''
     seed = np.random.randint(100000)
     if eval:
-        memories = test_model(env=env, training_tree=tree, weights=weights, n_episodes=n_episodes, args=args)
+        memories = test_model(epoch_print=0, env=env, training_tree=tree, weights=weights, n_episodes=n_episodes, args=args)
     else:
         memories = run_episodes(mcts_maker=None, env_maker=env_maker, weights=weights, seed=seed, n_episodes=n_episodes,
                                 tree=tree, HER_prob=HER_prob, args=args)

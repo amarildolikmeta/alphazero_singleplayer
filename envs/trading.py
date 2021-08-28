@@ -41,7 +41,7 @@ class Trade(gym.Env):
             # self.model = [-0.000055, 0.00011]
         #     equivalent to annual sigma = 20% and 0 drift
         elif self.process == 'vasicek':
-            self.model = [1.5, 100, 10]
+            self.model = [3, 100, 10]
         self._t = 0
 
         # start logging file

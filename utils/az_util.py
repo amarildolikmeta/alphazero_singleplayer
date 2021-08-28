@@ -189,8 +189,8 @@ def run_episodes(mcts_maker, env_maker, weights, seed, args, n_episodes=1, tree=
     return memories
 
 
-def test_model(env, training_tree, weights, args, n_episodes=1, epoch=0):
-
+def test_model(epoch_print, env, training_tree, weights, args, n_episodes=1):
+    print("in test epoch", epoch_print)
     # Random seed per process
     np.random.seed(int.from_bytes(urandom(4), byteorder='little'))
     training_tree.set_brain_weights(weights, args)
@@ -222,7 +222,7 @@ def test_model(env, training_tree, weights, args, n_episodes=1, epoch=0):
                     if file_name==None:
                     #     create file
                         import os
-                        file_name = os.path.join(save_path + '_epoch_' + str(epoch)+ '_episode_' + str(i) + "_" '.csv')
+                        file_name = os.path.join(save_path + '_epoch_' + str(epoch_print)+ '_episode_' + str(i) + "_" '.csv')
                         text_file = open(file_name, 'w')
                         s = 't,'
                         for j in range(env.time_lag):
