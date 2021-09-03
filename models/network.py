@@ -110,8 +110,9 @@ class AzeroBrain:
     def compile_fully_trading(self):
 
         x = self.X
-        x = tf.layers.Dense(32, kernel_initializer='lecun_normal', activation='selu')(x)
-        x = tf.layers.Dense(32, kernel_initializer='lecun_normal', activation='selu')(x)
+        x = tf.layers.Dense(64, kernel_initializer='lecun_normal', activation='selu')(x)
+        x = tf.layers.Dense(64, kernel_initializer='lecun_normal', activation='selu')(x)
+        x = tf.layers.Dense(64, kernel_initializer='lecun_normal', activation='selu')(x)
         # Policy
         x1 = tf.layers.Dense(16, kernel_initializer='lecun_normal', activation='selu')(x)
         x1 = tf.layers.Dense(16, kernel_initializer='lecun_normal', activation='selu')(x1)
