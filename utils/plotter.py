@@ -46,9 +46,13 @@ def plot_hedging(df, save_path):
 
 def plot_reward(df, save_path, initial_price):
     df = df.append(pd.Series(0, index=df.columns), ignore_index=True)
-    per = np.append(initial_price, df[df.columns[-3]] + 1)
 
-    df['price'] = per.cumprod()[:-1]
+    if df[df.columns[-3]][1] < 2:
+        per = np.append(initial_price, df[df.columns[-3]] + 1)
+        df['price'] = per.cumprod()[:-1]
+    else:
+        df['price'] = df[df.columns[-3]][:-1]
+
     df['Cum_rew'] = df['r'].cumsum()
 
     fig, host = plt.subplots()
@@ -74,9 +78,14 @@ def plot_reward(df, save_path, initial_price):
 def plot_trading(df, save_path, initial_price):
     df = df.append(pd.Series(0, index=df.columns), ignore_index=True)
     price = [initial_price]
-    for i, perc in enumerate(df[df.columns[-3]]):
-        price.append(price[i] * (1 + perc))
-    df['price'] = price[:-1]
+
+    # if I have returns instead of prices
+    if df[df.columns[-3]][1]<2:
+        for i, perc in enumerate(df[df.columns[-3]]):
+            price.append(price[i] * (1 + perc))
+        df['price'] = price[:-1]
+    else:
+        df['price'] = df[df.columns[-3]][:-1]
 
     cr = [0]
     # modify this if the reward goes through some normalization function

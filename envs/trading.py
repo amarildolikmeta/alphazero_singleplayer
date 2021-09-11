@@ -16,7 +16,7 @@ def generate_trade(**game_params):
 
 
 class Trade(gym.Env):
-    def __init__(self, fees=0.001, time_lag=2, horizon=20, log_actions=True, save_dir='', process="gbm"):
+    def __init__(self, fees=0.001, time_lag=60, horizon=20, log_actions=True, save_dir='', model_name="gbm", ret_state=True):
         # price history, previous portfolio, time
         observation_low = np.concatenate([np.full(time_lag, -1), [-1.0]])
         observation_high = np.concatenate([np.full(time_lag, +1), [+1.0]])
@@ -33,7 +33,7 @@ class Trade(gym.Env):
         self.current_datetime = 0
         # self.actions = []
         # self.current_ret = [0]
-        self.process = process
+        self.process = model_name
         if self.process == 'arma':
             self.ARMA_vec = []
         elif self.process == 'gbm':
@@ -43,6 +43,12 @@ class Trade(gym.Env):
         elif self.process == 'vasicek':
             self.model = [3, 100, 10]
         self._t = 0
+        self.ret_state=ret_state
+        if self.ret_state:
+            print("using returns in state, with a " + self.process + " process and fees of " + str(self.fees))
+        else:
+            print("using prices in state, with a " + self.process + " process and fees of " + str(self.fees))
+        self.initial_price=100
 
         # start logging file
         sd = self.seed()
@@ -115,9 +121,14 @@ class Trade(gym.Env):
         sigma = self.model[1]
         tmp_exp = r - 0.5 * sigma ** 2
         s = np.exp(tmp_exp * dt + sigma * bm * np.sqrt(dt))
+        self.rates = s*self.rates
 
         s_ret = s-1
-        self.ret_window = np.append(self.ret_window[1:], s_ret.tolist())
+        if self.ret_state:
+            self.ret_window = np.append(self.ret_window[1:], s_ret.tolist())
+        else:
+            self.ret_window = np.append(self.ret_window[1:], self.rates.tolist())
+
         return s_ret
 
     def vasicek(self):
@@ -135,7 +146,11 @@ class Trade(gym.Env):
         dr = alpha * (theta - self.rates) * dt + sigma * bm * np.sqrt(dt)
         s_ret = dr/self.rates
         self.rates = self.rates + dr
-        self.ret_window = np.append(self.ret_window[1:], s_ret)
+
+        if self.ret_state:
+            self.ret_window = np.append(self.ret_window[1:], s_ret.tolist())
+        else:
+            self.ret_window = np.append(self.ret_window[1:], self.rates.tolist())
         return s_ret
 
     def ARMA(self):
@@ -184,9 +199,11 @@ class Trade(gym.Env):
 
         self.previous_portfolio = 0
         self.current_portfolio = 0
-        self.rates = 100
-        self.initial_price = 100
-        self.ret_window = [0]*self.time_lag
+        self.rates = self.initial_price
+        self.ret_window = [0] * self.time_lag
+        if not self.ret_state:
+            self.ret_window = np.append(self.ret_window[1:], self.rates)
+
         self.done = False
         return self.get_state()
 
