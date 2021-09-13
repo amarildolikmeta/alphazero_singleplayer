@@ -28,7 +28,7 @@ class TradeSim(Trade):
                  starting_opt_date='2019-01-01 00:01', ending_opt_date='2019-12-31 23:59', subsampling=5,
                  sampler='uniform', rollout_depth=3, planning_frequency=1, hourly=False, spread=False,
                  fixed_dates=False, no_cost_planning=False):
-        super(TradeSim, self).__init__(fees, time_lag, horizon, log_actions, save_dir, process=model_name)
+        super(TradeSim, self).__init__(fees, time_lag, horizon, log_actions, save_dir, model_name=model_name)
 
         self.cal_freq = cal_freq
         self.date_format = date_format

@@ -27,8 +27,9 @@ def parse_game_params(args):
         game_params["log_actions"] = args.log_actions
         game_params["save_dir"] = args.path_results
         game_params["time_lag"] = args.time_lag
+        game_params["model_name"] = args.model_name
+        game_params["ret_state"] = args.ret_state
         if args.game in ['TradingSim']:
-            game_params["model_name"] = args.model_name
             game_params["spread"] = args.spread
             game_params["fixed_dates"] = args.fixed_dates
             game_params["no_cost_planning"] = args.no_cost_planning
@@ -165,7 +166,7 @@ def setup_parser(parent=None, extras=None):
     parser.add_argument('--n_ret', type=int, default=20, help='Number of returns in case of discrete environment')
     parser.add_argument('--log_actions', action='store_true', help='Write excel file and plot graphs')
     parser.add_argument('--time_lag', type=int, default=2, help='Window size for simulator in trading environment')
-
+    parser.add_argument('--ret_state', action='store_true', help='true uses returns, false uses prices in state')
     parser.add_argument('--estimate_env', action='store_true', help='use a true env in particle tests')
 
     # Trade env parameters
