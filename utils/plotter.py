@@ -49,7 +49,8 @@ def plot_reward(df, save_path, initial_price):
 
     if df[df.columns[-3]][1] < 2:
         per = np.append(initial_price, df[df.columns[-3]] + 1)
-        df['price'] = per.cumprod()[:-1]
+        df['price'] = per.cumsum()[:-1]
+        # df['price'] = per.cumprod()[:-1]
     else:
         df['price'] = df[df.columns[-3]][:-1]
 
@@ -81,8 +82,9 @@ def plot_trading(df, save_path, initial_price):
 
     # if I have returns instead of prices
     if df[df.columns[-3]][1]<2:
-        for i, perc in enumerate(df[df.columns[-3]]):
-            price.append(price[i] * (1 + perc))
+        for i, price_diff in enumerate(df[df.columns[-3]]):
+            # price.append(price[i] * (1 + perc))
+            price.append(price[i] + price_diff)
         df['price'] = price[:-1]
     else:
         df['price'] = df[df.columns[-3]][:-1]

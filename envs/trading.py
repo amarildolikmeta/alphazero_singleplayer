@@ -121,9 +121,10 @@ class Trade(gym.Env):
         sigma = self.model[1]
         tmp_exp = r - 0.5 * sigma ** 2
         s = np.exp(tmp_exp * dt + sigma * bm * np.sqrt(dt))
+        # we are not considering anymore returns but price diffs
+        s_ret = (s - 1)*self.rates
         self.rates = s*self.rates
 
-        s_ret = s-1
         if self.ret_state:
             self.ret_window = np.append(self.ret_window[1:], s_ret.tolist())
         else:
@@ -144,7 +145,8 @@ class Trade(gym.Env):
         dt = 1/365
         bm = self.np_random.normal(0, 1)
         dr = alpha * (theta - self.rates) * dt + sigma * bm * np.sqrt(dt)
-        s_ret = dr/self.rates
+        # we are not considering anymore returns but price diffs
+        s_ret = dr
         self.rates = self.rates + dr
 
         if self.ret_state:
