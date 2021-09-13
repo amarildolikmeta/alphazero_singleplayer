@@ -149,13 +149,13 @@ def run_episodes(mcts_maker, env_maker, weights, seed, args, n_episodes=1, tree=
         if HER_type == "Posterior" or HER_type == "PosteriorFuture":
             states_buffer = []
         done = False
-
         ep_rewards = []
         t = 0
         S = env.reset()
         while not done:
-            training_tree.search(n_mcts=depth_amcts, c=args['c'], Env=env, mcts_env=None)
-            _, pi, V = training_tree.return_results(args['temp'], on_visits=args['on_visits'])
+            greedy = t >= 5
+            training_tree.search(n_mcts=depth_amcts, c=args['c'], Env=env, mcts_env=None, add_noise=args['add_noise'])
+            _, pi, V = training_tree.return_results(args['temp'], on_visits=True, greedy=greedy)
             # training_tree.visualize()
             action = np.random.choice(len(pi), p=pi)
             if HER_type == "Posterior" or HER_type == "PosteriorFuture":
@@ -189,6 +189,14 @@ def run_episodes(mcts_maker, env_maker, weights, seed, args, n_episodes=1, tree=
     return memories
 
 
+def my_argmax(listy):
+        """
+        It works like numpy.argmax but it returns a random index if multiple max are found
+        """
+        occurencies = np.argwhere(listy == np.amax(listy))
+        return occurencies[np.random.randint(0, len(occurencies))][0]
+
+
 def test_model(epoch_print, env, training_tree, weights, args, n_episodes=1):
     # Random seed per process
     np.random.seed(int.from_bytes(urandom(4), byteorder='little'))
@@ -202,13 +210,17 @@ def test_model(epoch_print, env, training_tree, weights, args, n_episodes=1):
         info = {"return": 0,
                 "length": 0}
         depth_amcts = args["n_mcts"]
+        t = 0
         while not done:
             # print("INIZIO:")
+            greedy = True
             training_tree.search(n_mcts=depth_amcts, c=args['c'], Env=env, mcts_env=None)
-            _, pi, V = training_tree.return_results(args['temp'], on_visits=args['on_visits'])
+            _, pi, V = training_tree.return_results(args['temp'], on_visits=True, greedy=greedy)
             action = np.random.choice(len(pi), p=pi)
+            # action = my_argmax(pi)
             S_, reward, done, ep_info = env.step(action)
             training_tree.forward(action, S_, reward)
+            t += 1
             info["length"] += 1
             info["return"] += reward
             if "distance" in ep_info:

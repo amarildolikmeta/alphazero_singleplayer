@@ -19,3 +19,4 @@ from envs.race_strategy_full import generate_race_full
 from envs.trading_sim import generate_trade_sim
 from envs.option_hedging_sim import generate_hedging_sim
 from envs.option_hedging import generate_hedging
+from envs.minigolf import generate_minigolf

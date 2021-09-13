@@ -91,7 +91,7 @@ def setup_parser(parent=None, extras=None):
     parser.add_argument('--game', default='Blackjack_pi-v0', help='Training environment')
     parser.add_argument('--grid', type=str, default="grid.txt", help='TXT file specfying the game grid')
     parser.add_argument('--n_ep', type=int, default=1, help='Number of episodes')
-    parser.add_argument('--n_mcts', type=int, default=20, help='Number of MCTS traces per step')
+    parser.add_argument('--n_mcts', type=int, default=100, help='Number of MCTS traces per step')
     parser.add_argument('--chain_dim', type=int, default=10, help='Chain dimension')
     parser.add_argument('--fail_prob', type=float, default=0.1, help='Fail probability in riverswim')
     parser.add_argument('--max_ep_len', type=int, default=50, help='Maximum number of steps per episode')

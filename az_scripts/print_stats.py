@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import argparse
 from matplotlib.figure import figaspect
-from pandas import read_csv, concat
+from pandas import read_csv, concat, read_table
 
 
 def _running_mean(x, N):
@@ -18,6 +18,11 @@ def argument_parser():
         "--path",  # name on the CLI - drop the `--` for positional/required parameters
         type=str,
         help="path to dir")
+    CLI.add_argument(
+        "--N",  # name on the CLI - drop the `--` for positional/required parameters
+        type=int,
+        default=1,
+        help="running mean window")
 
     args = CLI.parse_args()
     args = vars(args)
@@ -40,12 +45,12 @@ def print_moving_averages(df_means, df_stds, n_simulations, y_label_name, path, 
 
     running_mean = _running_mean(df_means[y_label_name], N)
     running_variance = _running_mean(df_stds[y_label_name], N)
-
+    n_std = 1
     len_running_mean = len(running_mean)
 
     plt.plot(np.arange(len_running_mean), running_mean, color=c_blue)
-    plt.fill_between(np.arange(len_running_mean), running_mean - 2 * running_variance / np.sqrt(n_simulations),
-                     running_mean + 2 * running_variance / np.sqrt(n_simulations), color=c_blue, alpha=0.2)
+    plt.fill_between(np.arange(len_running_mean), running_mean - n_std * running_variance / np.sqrt(n_simulations),
+                     running_mean + n_std * running_variance / np.sqrt(n_simulations), color=c_blue, alpha=0.2)
 
     plt.grid(True)
 
@@ -80,13 +85,42 @@ def print_moving_averages_time(df_means, df_stds, n_simulations, y_label_name, p
 
     plt.close("all")
 
+def print_moving_averages_losses(df_means, df_stds, n_simulations, y_label_name, path, N=5):
+    c_blue = '#003f5c'
+
+    plt.rcParams.update({'font.size': 17})
+
+    w, h = figaspect(1 / 2)
+    plt.figure(dpi=400, figsize=(w, h))
+    plt.title("Average of {} runs".format(n_simulations))
+    plt.xlabel("Epoch")
+    plt.ylabel(y_label_name)
+    plt.ticklabel_format(style='sci', axis='x', scilimits=(0, 0))
+    plt.rc('grid', linestyle="-", color='gray')
+
+    running_mean = _running_mean(df_means[y_label_name], N)
+    running_variance = _running_mean(df_stds[y_label_name], N)
+    n_std = 1
+    len_running_mean = len(running_mean)
+
+    plt.plot(np.arange(len_running_mean), running_mean, color=c_blue)
+    plt.fill_between(np.arange(len_running_mean), running_mean - n_std * running_variance / np.sqrt(n_simulations),
+                     running_mean + n_std * running_variance / np.sqrt(n_simulations), color=c_blue, alpha=0.2)
+
+    plt.grid(True)
+
+    plt.savefig(path + "/{}.pdf".format(y_label_name), bbox_inches='tight')
+
+    plt.close("all")
+
 def main():
 
     args = argument_parser()
     path = args["path"]
 
+    running_window = args["N"]
     monitors = []
-
+    histories = []
     for filename in listdir(path):
         if filename.endswith(".csv"):
             content = read_csv(path+"/"+filename)
@@ -102,6 +136,9 @@ def main():
 
 
             monitors.append(content)
+        elif filename.endswith("history.txt"):
+            content = read_table(path + "/" + filename, delim_whitespace=True)
+            histories.append(content)
 
     # concatenate them
     df_concat = concat(monitors)
@@ -110,11 +147,20 @@ def main():
     df_means = by_row_index.mean()
     df_stds = by_row_index.std().replace(np.nan, 0)
 
+    hist_concat = concat(histories)
+    by_row_index = hist_concat.groupby(hist_concat.index)
+    hist_means = by_row_index.mean()
+    hist_stds = by_row_index.std().replace(np.nan, 0)
+
     N = len(monitors)
 
     # print_moving_averages(df_means, df_stds, N, "solved", path)
-    print_moving_averages(df_means, df_stds, N, "length", path)
-    print_moving_averages(df_means, df_stds, N, "return", path)
+    print_moving_averages(df_means, df_stds, N, "length", path, N=running_window)
+    print_moving_averages(df_means, df_stds, N, "return", path, N=running_window)
+
+    print_moving_averages(hist_means, hist_stds, N, "loss", path, N=running_window)
+    print_moving_averages(hist_means, hist_stds, N, "probabilities_loss", path, N=running_window)
+    print_moving_averages(hist_means, hist_stds, N, "value_loss", path, N=running_window)
 
     # print_moving_averages_time(df_means, df_stds, N, "solved", path)
     print_moving_averages_time(df_means, df_stds, N, "length", path)

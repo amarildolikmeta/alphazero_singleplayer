@@ -44,7 +44,6 @@ class AzeroBrain:
         # )
         # config.gpu_options.allow_growth = True
 
-		
         if scope_name == "":
             np.random.seed()
             seed = np.random.randint(10000)
@@ -58,6 +57,8 @@ class AzeroBrain:
                 self.model = self.compile_fully()
             elif network_type == "FC_Trade":
                 self.model = self.compile_fully_trading()
+            elif network_type == "FC_Golf":
+                self.model = self.compile_linear_golf()
             elif network_type == "QC":
                 self.model = self.compile_fully_qc()
             elif network_type == "CNN":
@@ -119,6 +120,27 @@ class AzeroBrain:
         # Value Function
         x2 = tf.layers.Dense(16,  kernel_initializer='lecun_normal', activation='selu')(x)
         x2 = tf.layers.Dense(16,  kernel_initializer='lecun_normal', activation='selu')(x2)
+
+        out_1 = self.policy = tf.layers.Dense(self.output_dim, activation="softmax", kernel_initializer='glorot_normal',
+                                              name="probabilities")(x1)
+        out_2 = self.value = tf.layers.Dense(1, activation="linear", kernel_initializer='glorot_normal',
+                                             name="value")(x2)
+        return out_1, out_2
+
+    def compile_linear_golf(self):
+
+        x = self.X
+        x = tf.layers.Dense(64, kernel_initializer='lecun_normal', activation='selu')(x)
+        # x = tf.layers.Dense(64, kernel_initializer='lecun_normal', activation='selu')(x)
+        # x = tf.layers.Dense(64, kernel_initializer='lecun_normal', activation='selu')(x)
+        # Policy
+        x1 = tf.layers.Dense(16, kernel_initializer='lecun_normal', activation='selu')(x)
+        # x1 = tf.layers.Dense(16, kernel_initializer='lecun_normal', activation='selu')(x1)
+        # # Value Function
+        x2 = tf.layers.Dense(16,  kernel_initializer='lecun_normal', activation='selu')(x)
+        # x2 = tf.layers.Dense(16,  kernel_initializer='lecun_normal', activation='selu')(x2)
+        # x1 = x
+        # x2 = x
 
         out_1 = self.policy = tf.layers.Dense(self.output_dim, activation="softmax", kernel_initializer='glorot_normal',
                                               name="probabilities")(x1)
@@ -240,6 +262,7 @@ class AzeroBrain:
         return P, v
     
     def predict_one(self, x):
+
         P, v = self.model._predict(x[None, ...])
         return P[0], v[0][0]
         

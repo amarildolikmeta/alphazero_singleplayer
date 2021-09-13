@@ -32,7 +32,7 @@ class Action(object):
         self.child_state = None
 
     def add_child_state(self, env, budget,  max_depth=200, depth=0, sampler='uniform', epsilon=0.,
-                        rollout_policy='uniform', ql=False, rollout_depth=None):
+                        rollout_policy='uniform', ql=False, rollout_depth=None, model=None):
         if rollout_depth is None:
             rollout_depth = max_depth
         s, reward, terminal, budget = sample(env, self.index,  budget)
@@ -50,7 +50,8 @@ class Action(object):
                                  epsilon=epsilon,
                                  rollout_policy=rollout_policy,
                                  ql=ql,
-                                 rollout_depth=rollout_depth)
+                                 rollout_depth=rollout_depth,
+                                 model=model)
 
         return self.child_state, self.child_state.remaining_budget
 
@@ -93,7 +94,7 @@ class State(object):
 
     def __init__(self, parent_action, na, env, budget,  root=False, max_depth=200, s=None, reward=0, terminal=False,
                  depth=0, sampler='uniform', epsilon=0., rollout_policy='uniform', ql=False, rollout_depth=None,
-                 model=None):
+                 model=None, add_noise=False):
 
         """ Initialize a new state """
         self.parent_action = parent_action
@@ -109,6 +110,7 @@ class State(object):
         self.child_actions = []
         self.epsilon = epsilon
         self.ql = ql
+        self.add_noise = add_noise
         if rollout_depth is None:
             rollout_depth = max_depth
         if na != np.inf:
@@ -181,6 +183,8 @@ class State(object):
             P, _ = model.predict_one(self.s)
         else:
             P = np.ones(len(self.child_actions))
+        if self.add_noise:
+            P = 0.75 * P + 0.25 * np.random.dirichlet([2 for _ in range(len(P))])
 
         if not self.discrete_actions:
             assert 0 < alpha < 1, "Provide a valid PW exponent"
@@ -261,20 +265,22 @@ class OL_MCTS(object):
         self.beta_lr = beta_lr
         self.brain = model
 
-    def create_root(self, env, budget):
+    def create_root(self, env, budget, add_noise=False):
         if self.root is None:
             signature = env.get_signature()
             s = env.get_state()
             self.root_signature = signature
             self.root = State(parent_action=None, na=self.na, env=env, root=True, budget=budget, sampler=self.sampler,
-                              epsilon=self.epsilon, rollout_policy=self.rollout_policy, ql=self.ql, s=s)
+                              epsilon=self.epsilon, rollout_policy=self.rollout_policy, ql=self.ql, s=s,
+                              add_noise=add_noise)
         else:
             raise (NotImplementedError("Need to reset the tree"))
 
     def get_actions(self):
         return [a.index for a in self.root.child_actions]
 
-    def search(self, n_mcts, c, Env, mcts_env, budget=10000000, max_depth=200, fixed_depth=False, rollout_depth=-1):
+    def search(self, n_mcts, c, Env, mcts_env, budget=10000000, max_depth=500, fixed_depth=False, rollout_depth=-1,
+               add_noise=False):
         """ Perform the MCTS search from the root """
         mcts_env = copy.deepcopy(Env)
         if n_mcts > 1:
@@ -284,7 +290,7 @@ class OL_MCTS(object):
         if hasattr(mcts_env,  'set_search'):
             mcts_env.set_search()
         root_signature = mcts_env.get_signature()
-        self.create_root(mcts_env, budget)
+        self.create_root(mcts_env, budget, add_noise=add_noise)
         if self.root.terminal:
             raise (ValueError("Can't do tree search from a terminal state"))
 
@@ -314,10 +320,14 @@ class OL_MCTS(object):
                         state, budget = action.add_child_state(mcts_env,  budget, max_depth, depth=st,
                                                                sampler=self.sampler, epsilon=self.epsilon,
                                                                rollout_policy=self.rollout_policy,
-                                                               ql=self.ql, rollout_depth=r_depth)  # expand
+                                                               ql=self.ql, rollout_depth=r_depth,
+                                                               model=self.brain)  # expand
                     else:
                         if rollout_depth > max_depth:
-                            state.V, budget = state.evaluate(mcts_env, budget, rollout_depth-max_depth, terminal)
+                            if self.brain is not None:
+                                _, state.V = self.brain.predict_one(state.s)
+                            else:
+                                state.V, budget = state.evaluate(mcts_env, budget, rollout_depth-max_depth, terminal)
                     break
             # if st == max_depth:
             #     break
@@ -337,7 +347,7 @@ class OL_MCTS(object):
                 state.update()
             self.last_action = action
 
-    def return_results(self, temp, on_visits=False):
+    def return_results(self, temp, on_visits=False, greedy=False):
         """ Process the output at the root node """
         counts = np.array([child_action.n for child_action in self.root.child_actions])
         Q = np.array([child_action.Q for child_action in self.root.child_actions])
@@ -345,7 +355,11 @@ class OL_MCTS(object):
             pi_target = stable_normalizer(counts, temp=1.)
         else:
             pi_target = max_Q(Q)
-        V_target = np.sum((counts / np.sum(counts)) * Q)[None]
+        if greedy:
+            pi = np.zeros(len(pi_target))
+            pi[argmax(pi_target)] = 1
+            pi_target = pi
+        V_target = np.sum(pi_target * Q)[None]
         return self.root_signature, pi_target, V_target
 
     def forward(self, a, s1, r):

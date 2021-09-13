@@ -39,7 +39,7 @@ def strtobool(v):
 def argument_parser():
     CLI = argparse.ArgumentParser()
     CLI.add_argument(
-        "--depth",
+        "--n_mcts",
         type=int,
         default=100,
         help="number of searches")
@@ -141,6 +141,18 @@ def argument_parser():
         default="constant",
         choices=["linear", "exp", "constant"],
         help="Scheduler decay mode for HER probability")
+    CLI.add_argument(
+        "--network_type",
+        type=str,
+        default="FC_Trade",
+        choices=["FC_Trade", "FC_Golf", "FC", "CNN"],
+        help="Network Architecture")
+    CLI.add_argument(
+        "--add_noise",
+        type=strtobool,
+        choices=[True, False],
+        default=False,
+        help="Add noise to root exploration during training")
     return CLI
 
 
@@ -187,7 +199,7 @@ def initialize_args():
     args["boltzmann"] = args_dict['boltzmann'] = False
     if args["boltzmann"]:
         args["temp"] = args_dict['temp'] = 0.1
-    args["network_type"] = args_dict['network_type'] = "FC_Trade" #"FC"  # CNN or FC
+    # args["network_type"] = args_dict['network_type'] = "FC_Trade" #"FC"  # CNN or FC
     create_dir(args_dict, args)
     return args_
 

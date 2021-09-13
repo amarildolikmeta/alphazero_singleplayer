@@ -87,11 +87,12 @@ class TestModel(Callback):
             if self.args["max_processes"] == 1:
                 if self.tree is None:
                     if self.tree_maker is None:
-                        self.tree = AzeroTree(self.env, self.args)
+                        raise ValueError("Provide a Tree making function")
                     else:
                         self.tree = self.tree_maker(self.env)
                     self.tree.set_brain(self.current_brain)
-                results = test_model(epoch_print=self.epoch, env=self.env, training_tree=self.tree, n_episodes=self.n_test, args=self.args,
+                results = test_model(epoch_print=self.epoch, env=self.env, training_tree=self.tree,
+                                     n_episodes=self.n_test, args=self.args,
                                      weights=self.current_brain.model.get_weights())
             else:
                 # I need to modify here if I want to pass epoch to parallel sampling

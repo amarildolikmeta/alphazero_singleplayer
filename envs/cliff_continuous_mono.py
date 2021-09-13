@@ -65,7 +65,7 @@ class CliffWorldContinuousMono(gym.Env):
 
     def step(self, action):
         if self._t >= self.horizon or self.done:
-            return self.state, 0, True, {}
+            return self.get_state(), 0, True, {}
 
         is_goal = self._is_goal(self.state)
         if is_goal or self._t >= self.horizon:
@@ -95,17 +95,20 @@ class CliffWorldContinuousMono(gym.Env):
         reward /= abs(self.large)
         #reward += 1
         self.done = done
-        return self.state, reward, done, {}
+        return self.get_state(), reward, done, {}
 
     def reset(self):
         self._t = 0
         self.state = self._generate_initial_state()
         self.done = False
-        return self.state
+        return self.get_state()
 
     def get_signature(self):
         sig = {'agent_pos': np.copy(self.state), 't': copy(self._t), 'done': self.done}
         return sig
+
+    def get_state(self):
+        return np.array(self.state) / self.max_position
 
     def set_signature(self, sig):
         self.state = np.copy(sig['agent_pos'])
@@ -130,11 +133,11 @@ if __name__ == '__main__':
         ret = 0
         s = mdp.reset()
         while t < 100:
-            print("State: ", s)
-            a = 1
+            # print("State: ", s)
+            a = 0
             s, r, done, _ = mdp.step(a)
             count += 1
-            print("Reward: ", r)
+            # print("Reward: ", r)
             ret += r
             t += 1
             if done:
@@ -143,7 +146,7 @@ if __name__ == '__main__':
             if count > timesteps:
                 break
         if count <= timesteps:
-            print("Return:", ret)
+            # print("Return:", ret)
             rets.append(ret)
         else:
             break

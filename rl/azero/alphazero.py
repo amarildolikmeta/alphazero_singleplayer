@@ -124,7 +124,7 @@ class Azero:
                 else:
                     callbacks.on_step()
 
-            if self.args["enable_pitting"] and self.args["test_size"]>0:
+            if self.args["enable_pitting"] and self.args["test_size"] > 0:
                 # Update if current model is better than old one
                 # self.infos["return"] is updated by test_callback
                 if self.infos["return"] >= self.best_return:
@@ -187,7 +187,7 @@ class Azero:
                                        np.random.randint(1000000), n_episodes=episodes, tree=tree,
                                        HER_prob=self.args["HER_prob"], args=self.args)
         else:
-            experiences = self.sampler.collect(self.best_weights, HER_prob=self.args["HER_prob"])
+            experiences = self.sampler.collect(self.current_brain.get_weights(), HER_prob=self.args["HER_prob"])
         self.memory.add_batch(experiences)
 
     def train_model(self, epochs=2, stopping=False):
