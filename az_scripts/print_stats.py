@@ -137,7 +137,9 @@ def main():
 
             monitors.append(content)
         elif filename.endswith("history.txt"):
-            content = read_table(path + "/" + filename, delim_whitespace=True)
+            content = read_table(path + "/" + filename, delim_whitespace=True, index_col=False)
+            content['index_col'] = range(1, len(content) + 1)
+            content.set_index('index_col')
             histories.append(content)
 
     # concatenate them

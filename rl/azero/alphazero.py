@@ -193,6 +193,7 @@ class Azero:
     def train_model(self, epochs=2, stopping=False):
         """
         """
+        old_weights = self.current_brain.get_weights()
         new_training = False
         if new_training:
             """
