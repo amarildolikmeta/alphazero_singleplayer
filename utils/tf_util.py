@@ -396,13 +396,27 @@ def load_variables(load_path, variables=None, sess=None, extra_vars=None):
         for k, v in extra_vars.items():
             loaded_params[k] = v
     restores = []
-    if isinstance(loaded_params, list):
-        assert len(loaded_params) == len(variables), 'number of variables loaded mismatches len(variables)'
-        for d, v in zip(loaded_params, variables):
-            restores.append(v.assign(d))
-    else:
-        for v in variables:
-            restores.append(v.assign(loaded_params[v.name]))
+    try:
+        if isinstance(loaded_params, list):
+            assert len(loaded_params) == len(variables), 'number of variables loaded mismatches len(variables)'
+            for d, v in zip(loaded_params, variables):
+                restores.append(v.assign(d))
+        else:
+            for v in variables:
+                restores.append(v.assign(loaded_params[v.name]))
+    except KeyError as e:
+        if isinstance(loaded_params, list):
+            assert len(loaded_params) == len(variables), 'number of variables loaded mismatches len(variables)'
+            for d, v in zip(loaded_params, variables):
+                restores.append(v.assign(d))
+        else:
+            current_scope = list(loaded_params.keys())[0].split("/")[0]
+            for v in variables:
+                new_name = v.name
+                splitted_name = new_name.split('/')
+                splitted_name[0] = current_scope
+                new_name = "/".join(splitted_name)
+                restores.append(v.assign(loaded_params[new_name]))
 
     sess.run(restores)
 

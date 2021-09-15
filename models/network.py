@@ -68,7 +68,7 @@ class AzeroBrain:
             self.value_ph = tf.placeholder(dtype=tf.float32, shape=(None, 1))
             self.value_loss = (self.value_ph - self.value) ** 2
             self.policy_loss = tf.reduce_mean(-self.policy_ph * tf.log(self.policy + 1e-07), axis=-1)
-            loss = tf.reduce_mean(self.value_loss + self.policy_loss)
+            loss = tf.reduce_mean(self.value_loss / 100 + self.policy_loss)
             self.vars = tf.get_collection(tf.GraphKeys.TRAINABLE_VARIABLES, scope=scope_name)
             self.optimizer = tf.train.AdamOptimizer(learning_rate=lr)
             self.optimize_expression = self.optimizer.minimize(loss, var_list=self.vars)
