@@ -48,7 +48,7 @@ def plot_reward(df, save_path, initial_price):
     df = df.append(pd.Series(0, index=df.columns), ignore_index=True)
 
     if df[df.columns[-3]][1] < 2:
-        per = np.append(initial_price, df[df.columns[-3]] + 1)
+        per = np.append(initial_price, df[df.columns[-3]])
         df['price'] = per.cumsum()[:-1]
         # df['price'] = per.cumprod()[:-1]
     else:
