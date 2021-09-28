@@ -225,24 +225,31 @@ register(
 )
 
 if __name__ == '__main__':
-    t0 = time.time()
-    mdp = Trade()
+    from random import randint
 
+    t0 = time.time()
+    horizon = 250
+    mdp = Trade(model_name='gbm', fees=0.0001, horizon=horizon)
+    # mdp.process = 'vasicek'
     s = mdp.reset()
-    ret = 0
-    for i in range(1, 100):
+    ep_ret = 0
+    total_ret = []
+    for i in range(1, horizon*50):
         ft0 = time.time()
-        a = 2
+        a = randint(0,2)
         s, r, done, prices = mdp.step(a)
         # print("Reward:" + str(r) + " State:" + str(s) )
         mdp.set_signature(mdp.get_signature())
-        ret += r - 0.5
+        ep_ret += r
         # print(prices)
         if done:
-            print("Return:", ret)
+            print("Return:", ep_ret)
+            total_ret += [ep_ret]
             rt0 = time.time()
             s = mdp.reset()
+            ep_ret = 0
             # print(s)
     t1 = time.time()
     print("time is ", t1-t0)
-
+    print('average return' , np.average(total_ret))
+    print('variance ', np.var(total_ret))
