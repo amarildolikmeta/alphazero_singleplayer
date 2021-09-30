@@ -172,7 +172,7 @@ def setup_parser(parent=None, extras=None):
     # Trade env parameters
 
     # Trading simulator environment
-    parser.add_argument('--model_name', type=str, default='lstm', help='Model to use for the simulator',
+    parser.add_argument('--model_name', type=str, default='gbm', help='Model to use for the simulator',
                         choices=['lstm', 'gbm', 'arima', 'vasicek', 'knn'])
     parser.add_argument('--start_date', type=str, default='01/03/17', help='Starting date of time series'),
     parser.add_argument('--end_date', type=str, default='10/07/18', help='Starting date of time series'),

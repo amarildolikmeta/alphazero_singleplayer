@@ -228,13 +228,14 @@ if __name__ == '__main__':
     from random import randint
 
     t0 = time.time()
-    horizon = 250
-    mdp = Trade(model_name='gbm', fees=0.0001, horizon=horizon)
+    horizon = 300
+    mdp = Trade(model_name='vasicek', fees=1e-6, horizon=300)
     # mdp.process = 'vasicek'
     s = mdp.reset()
     ep_ret = 0
+    n = 5000
     total_ret = []
-    for i in range(1, horizon*50):
+    for i in range(1, horizon*n):
         ft0 = time.time()
         a = randint(0,2)
         s, r, done, prices = mdp.step(a)
@@ -243,7 +244,7 @@ if __name__ == '__main__':
         ep_ret += r
         # print(prices)
         if done:
-            print("Return:", ep_ret)
+            #print("Return:", ep_ret)
             total_ret += [ep_ret]
             rt0 = time.time()
             s = mdp.reset()
@@ -252,4 +253,5 @@ if __name__ == '__main__':
     t1 = time.time()
     print("time is ", t1-t0)
     print('average return' , np.average(total_ret))
-    print('variance ', np.var(total_ret))
+    print('std ', np.std(total_ret))
+    print('CI +- ', np.std(total_ret) / np.sqrt(n))

@@ -12,8 +12,9 @@ from particle_filtering.ol_uct import OL_MCTS
 from run_azero import initialize_args
 from utils.parser_setup import parse_game_params, parse_mcts_params_az
 from rl.make_game import make_game
-
-PATH = "logs/az/Minigolf/50_0_135_None_1_True_20000_50_5_60_60_256_0.0001_50_False_100_0.3_constant_FC_Golf_False_0.99_mean_False/1_current_model.h5"
+import time
+PATH = "logs/az/Trading-v0/30_0_50_None_1_True_2000000_50_10_30_50_256_0.0001_0_False_100_0.3_constant_FC_Trade_False_5_0.999_mean_False/1_current_model.h5"
+# PATH = "logs/az/Minigolf/50_0_135_None_1_True_20000_50_5_60_60_256_0.0001_50_False_100_0.3_constant_FC_Golf_False_0.99_mean_False/1_current_model.h5"
 
 
 def az(args, mcts_maker, env_maker, load_path):
@@ -26,9 +27,13 @@ def az(args, mcts_maker, env_maker, load_path):
     done = False
     i = 0
     depth_amcts = args["n_mcts"]
+
     while not done:
         p, v = amcts_model.brain.predict_one(s)
+        start = time.time()
         amcts_model.search(n_mcts=depth_amcts, c=args['c'], Env=env, mcts_env=None, add_noise=args['add_noise'])
+        end = time.time()
+        print("Search time:", end - start)
         _, pi, V = amcts_model.return_results(args['temp'], on_visits=True, greedy=True)
         # training_tree.visualize()
         action = np.random.choice(len(pi), p=pi)

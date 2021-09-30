@@ -153,6 +153,12 @@ def argument_parser():
         choices=[True, False],
         default=False,
         help="Add noise to root exploration during training")
+    CLI.add_argument(
+        "--frequency_test",
+        nargs="?",
+        type=int,
+        default=20,
+        help="number of epochs between tests")
     return CLI
 
 
@@ -251,8 +257,9 @@ def main():
     amcts_model = Azero(env_maker, tree_maker, args_dict)
     saveinfo_callback = SaveInfo(check_freq=1, save_path=args_dict["path_results"], verbose=False)
     checkpoint_callback = CheckpointModel(check_freq=1, save_path=args_dict["path_results"], verbose=False)
-    test_model_callback = TestModel(check_freq=1, save_path=args_dict["path_results"], test_size=args_dict['test_size'],
-                                    verbose=False, sampler=sampler, tree_maker=tree_maker)
+    test_model_callback = TestModel(check_freq=args_dict["frequency_test"], save_path=args_dict["path_results"],
+                                    test_size=args_dict['test_size'], verbose=False, sampler=sampler,
+                                    tree_maker=tree_maker)
     start = time.time()
     # we have initialized everything, now the program starts
     amcts_model.learn(callbacks=[checkpoint_callback, test_model_callback, saveinfo_callback])

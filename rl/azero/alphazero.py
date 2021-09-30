@@ -104,34 +104,54 @@ class Azero:
             self.infos["t-expanded"] = time() - t0
             # Infer memory size to evaluate delta_expand
             if epoch == 0:
-                self.memory.set_adaptive_capacity(len(self.memory.samples))
-            # Expand memory size and save to file
-            if epoch % 2 and epoch != 0:
-                self.memory.extend_memory()
-            if epoch % 5 == 0 and epoch != 0:
-                self.memory.save_to_file("{}memory.npy".format(self.args["path_results"]))
-            # Train current_brain on experiences
-            t0 = time()
-            self.history = self.train_model(epochs=training_epochs)
-            self.infos["t-training"] = time() - t0
-            self.infos["memory size"] = len(self.memory.samples)
+                """
+                        Test the untrained model
+                """
 
-            # Run callbacks every time-step
-            if callbacks is not None:
-                if isinstance(callbacks, list):
-                    for i, callback in enumerate(callbacks):
-                        callback.on_step()
-                else:
-                    callbacks.on_step()
+                # Run callbacks every time-step
+                if callbacks is not None:
+                    if isinstance(callbacks, list):
+                        for i, callback in enumerate(callbacks):
+                            callback.on_step()
+                    else:
+                        callbacks.on_step()
+                self.infos["epoch"] = epoch
+            else:
+                """
+                    Train the model and then test it
+                """
+                t0 = time()
+                self.history = self.train_model(epochs=training_epochs)
+                self.infos["t-training"] = time() - t0
+                self.infos["memory size"] = len(self.memory.samples)
 
-            if self.args["enable_pitting"] and self.args["test_size"] > 0:
-                # Update if current model is better than old one
-                # self.infos["return"] is updated by test_callback
-                if self.infos["return"] >= self.best_return:
-                    print("Updated on epoch {}".format(epoch))
-                    self.best_return = self.infos["return"]
-                    self.best_weights = self.current_brain.model.get_weights()
-                    self.current_brain.model.save("{}best_model.h5".format(self.args["path_results"]))
+                # Run callbacks every time-step
+                if callbacks is not None:
+                    if isinstance(callbacks, list):
+                        for i, callback in enumerate(callbacks):
+                            callback.on_step()
+                    else:
+                        callbacks.on_step()
+                self.infos["epoch"] = epoch
+            if self.args["enable_pitting"]:
+                if epoch % self.args["frequency_test"] == 0 and epoch != 0:
+                    if self.infos["return"] >= self.best_return:
+                        '''
+                                                Update if current model is better than old one
+                                                (self.infos["return"] is updated by test_callback)
+
+                                                best_model: it is used to populate the memory
+                                                current_model: it is the new trained policy
+
+                                                Update the best_model with the current_model if the latter achieve better performances
+                                                otherwise discard the current_model and start again
+                                                '''
+                        # print("Updated on epoch {}".format(epoch))
+                        self.best_return = self.infos["return"]
+                        self.best_weights = self.current_brain.model.get_weights()
+                        self.current_brain.model.save("{}best_model.h5".format(self.args["path_results"]))
+                    else:
+                        self.current_brain.model.set_weights(self.best_weights)
             else:
                 # Always update
                 self.best_weights = self.current_brain.model.get_weights()

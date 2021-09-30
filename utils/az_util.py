@@ -163,6 +163,7 @@ def run_episodes(mcts_maker, env_maker, weights, seed, args, n_episodes=1, tree=
             P = pi
             S_, reward, done, info = env.step(action)
             t += 1
+            # print("Finished Step:", t)
             experiences.append((S, P))
             ep_rewards.append(reward)
 
