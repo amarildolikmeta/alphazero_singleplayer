@@ -102,6 +102,8 @@ class TestModel(Callback):
                 if not hasattr(results[0][k], '__len__'):
                     if isinstance(results[0][k], Number):
                         self.infos[k] = np.mean(list(d[k] for d in results))
+                if k == 'return':
+                    self.infos['return_std'] = np.std(list(d[k] for d in results))
             # Restore GPU allocation
             environ['CUDA_VISIBLE_DEVICES'] = '0'
         self.n_calls += 1

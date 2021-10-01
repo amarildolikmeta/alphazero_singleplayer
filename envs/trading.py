@@ -41,7 +41,7 @@ class Trade(gym.Env):
             # self.model = [-0.000055, 0.00011]
         #     equivalent to annual sigma = 20% and 0 drift
         elif self.process == 'vasicek':
-            self.model = [3, 100, 10]
+            self.model = [10, 100, 1]
         self._t = 0
         self.ret_state=ret_state
         if self.ret_state:
@@ -229,15 +229,15 @@ if __name__ == '__main__':
 
     t0 = time.time()
     horizon = 300
-    mdp = Trade(model_name='vasicek', fees=1e-6, horizon=300)
+    mdp = Trade(model_name='vasicek', fees=0.001, horizon=300)
     # mdp.process = 'vasicek'
     s = mdp.reset()
     ep_ret = 0
-    n = 5000
+    n = 1000
     total_ret = []
     for i in range(1, horizon*n):
         ft0 = time.time()
-        a = randint(0,2)
+        a = randint(0, 2)
         s, r, done, prices = mdp.step(a)
         # print("Reward:" + str(r) + " State:" + str(s) )
         mdp.set_signature(mdp.get_signature())

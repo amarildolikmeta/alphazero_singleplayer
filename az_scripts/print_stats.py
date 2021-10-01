@@ -23,6 +23,11 @@ def argument_parser():
         type=int,
         default=1,
         help="running mean window")
+    CLI.add_argument(
+        "--freq",  # name on the CLI - drop the `--` for positional/required parameters
+        type=int,
+        default='1',
+        help="freq of evaluation")
 
     args = CLI.parse_args()
     args = vars(args)
@@ -30,7 +35,7 @@ def argument_parser():
     return args
 
 
-def print_moving_averages(df_means, df_stds, n_simulations, y_label_name, path, N=5):
+def print_moving_averages(df_means, df_stds, n_simulations, y_label_name, path, N=5, freq=1):
     c_blue = '#003f5c'
 
     plt.rcParams.update({'font.size': 17})
@@ -43,13 +48,18 @@ def print_moving_averages(df_means, df_stds, n_simulations, y_label_name, path, 
     plt.ticklabel_format(style='sci', axis='x', scilimits=(0, 0))
     plt.rc('grid', linestyle="-", color='gray')
 
-    running_mean = _running_mean(df_means[y_label_name], N)
-    running_variance = _running_mean(df_stds[y_label_name], N)
+    data = df_means[y_label_name]
+    data_std = df_stds[y_label_name]
+    if freq > 1:
+        data = data[::freq]
+        data_std = data_std[::freq]
+    running_mean = _running_mean(data, N)
+    running_variance = _running_mean(data_std, N)
     n_std = 1
     len_running_mean = len(running_mean)
-
-    plt.plot(np.arange(len_running_mean), running_mean, color=c_blue)
-    plt.fill_between(np.arange(len_running_mean), running_mean - n_std * running_variance / np.sqrt(n_simulations),
+    xs = np.arange(len_running_mean) * freq
+    plt.plot(xs, running_mean, color=c_blue)
+    plt.fill_between(xs, running_mean - n_std * running_variance / np.sqrt(n_simulations),
                      running_mean + n_std * running_variance / np.sqrt(n_simulations), color=c_blue, alpha=0.2)
 
     plt.grid(True)
@@ -157,12 +167,12 @@ def main():
     N = len(monitors)
 
     # print_moving_averages(df_means, df_stds, N, "solved", path)
-    print_moving_averages(df_means, df_stds, N, "length", path, N=running_window)
-    print_moving_averages(df_means, df_stds, N, "return", path, N=running_window)
+    print_moving_averages(df_means, df_stds, N, "length", path, N=running_window, freq=args['freq'])
+    print_moving_averages(df_means, df_stds, N, "return", path, N=running_window, freq=args['freq'])
 
-    print_moving_averages(hist_means, hist_stds, N, "loss", path, N=running_window)
-    print_moving_averages(hist_means, hist_stds, N, "probabilities_loss", path, N=running_window)
-    print_moving_averages(hist_means, hist_stds, N, "value_loss", path, N=running_window)
+    print_moving_averages(hist_means, hist_stds, N, "loss", path, N=running_window, freq=args['freq'])
+    print_moving_averages(hist_means, hist_stds, N, "probabilities_loss", path, N=running_window, freq=args['freq'])
+    print_moving_averages(hist_means, hist_stds, N, "value_loss", path, N=running_window, freq=args['freq'])
 
     # print_moving_averages_time(df_means, df_stds, N, "solved", path)
     print_moving_averages_time(df_means, df_stds, N, "length", path)
