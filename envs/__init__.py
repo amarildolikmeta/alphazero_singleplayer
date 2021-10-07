@@ -20,3 +20,4 @@ from envs.trading_sim import generate_trade_sim
 from envs.option_hedging_sim import generate_hedging_sim
 from envs.option_hedging import generate_hedging
 from envs.minigolf import generate_minigolf
+from envs.point import generate_point

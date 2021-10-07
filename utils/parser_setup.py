@@ -64,6 +64,9 @@ def parse_game_params(args):
     elif args.game in ['RaceStrategy-full', 'RaceStrategy-v1']:
         game_params['scale_reward'] = args.scale_reward
         game_params['n_cores'] = args.max_xgb_workers
+    elif args.game in ['Point']:
+        game_params['noise'] = args.noise_point
+        game_params['difficulty'] = args.difficulty
     return game_params
 
 
@@ -168,6 +171,11 @@ def setup_parser(parent=None, extras=None):
     parser.add_argument('--time_lag', type=int, default=2, help='Window size for simulator in trading environment')
     parser.add_argument('--ret_state', action='store_true', help='true uses returns, false uses prices in state')
     parser.add_argument('--estimate_env', action='store_true', help='use a true env in particle tests')
+
+    # point env arguments
+    parser.add_argument('--noise_point', type=float, default=0.1, help='Noise in the Point mujoco environment')
+    parser.add_argument('--difficulty', type=str, default='medium', choices=['easy', 'medium', 'hard', 'harder'],
+                        help='Difficulty of the setup')
 
     # Trade env parameters
 
