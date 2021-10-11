@@ -191,7 +191,11 @@ def initialize_args():
     args_dict = vars(args_)
     args["note: "] = "Da qui in poi questi paramentri NON sono modificabili da linea di comando"
     args["path_results"] = args_dict['path_results'] = "logs/az/" + args_.game + "/"
-
+    if args_.stochastic:
+        alg = 'dpw'
+    else:
+        alg = 'ol'
+    args["path_results"] = args_dict['path_results'] = args["path_results"] + alg + '/'
     args["value_strategy"] = args_dict['value_strategy'] = "mean"
     seed = args['seed']
     if seed == 0:

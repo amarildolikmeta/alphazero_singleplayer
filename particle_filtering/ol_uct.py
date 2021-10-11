@@ -32,7 +32,7 @@ class Action(object):
         self.child_state = None
 
     def add_child_state(self, env, budget,  max_depth=200, depth=0, sampler='uniform', epsilon=0.,
-                        rollout_policy='uniform', ql=False, rollout_depth=None, model=None):
+                        rollout_policy='uniform', ql=False, rollout_depth=None, model=None, add_noise=False):
         if rollout_depth is None:
             rollout_depth = max_depth
         s, reward, terminal, budget = sample(env, self.index,  budget)
@@ -51,7 +51,8 @@ class Action(object):
                                  rollout_policy=rollout_policy,
                                  ql=ql,
                                  rollout_depth=rollout_depth,
-                                 model=model)
+                                 model=model,
+                                 add_noise=add_noise)
 
         return self.child_state, self.child_state.remaining_budget
 
@@ -179,12 +180,6 @@ class State(object):
          :param csi: exploration constant
          :param b: parameter such that the rewards belong to [0, b]
          """
-        if model is not None:
-            P, _ = model.predict_one(self.s)
-        else:
-            P = np.ones(len(self.child_actions))
-        if self.add_noise:
-            P = 0.75 * P + 0.25 * np.random.dirichlet([2 for _ in range(len(P))])
 
         if not self.discrete_actions:
             assert 0 < alpha < 1, "Provide a valid PW exponent"
@@ -193,6 +188,12 @@ class State(object):
                 a = self.action_sampler(self.env.get_state(), self.n_children)
                 action = self.add_child_action(a)
                 return action
+        if model is not None:
+            P, _ = model.predict_one(self.s)
+        else:
+            P = np.ones(len(self.child_actions))
+        if self.add_noise:
+            P = 0.75 * P + 0.25 * np.random.dirichlet([2 for _ in range(len(P))])
 
         if not variance:
             uct_upper_bound = np.array(
@@ -272,7 +273,7 @@ class OL_MCTS(object):
             self.root_signature = signature
             self.root = State(parent_action=None, na=self.na, env=env, root=True, budget=budget, sampler=self.sampler,
                               epsilon=self.epsilon, rollout_policy=self.rollout_policy, ql=self.ql, s=s,
-                              add_noise=add_noise)
+                              add_noise=add_noise, model=self.brain)
         else:
             raise (NotImplementedError("Need to reset the tree"))
 

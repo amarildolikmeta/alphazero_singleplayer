@@ -4,7 +4,7 @@ from helpers import (argmax, is_atari_game, copy_atari_state, restore_atari_stat
 from igraph import Graph
 import plotly.graph_objects as go
 import json
-
+from models.network import AzeroBrain
 ##### MCTS functions #####
 
 
@@ -31,7 +31,8 @@ class Action(object):
 class State(object):
     """ State object """
 
-    def __init__(self, index, r, terminal, parent_action, na, budget,env=None, max_depth=200):
+    def __init__(self, index, r, terminal, parent_action, na, budget, env=None, max_depth=200, model=None,
+                 add_noise=False):
         """ Initialize a new state """
         self.index = index  # state
         self.r = r  # reward upon arriving in this state
@@ -40,14 +41,20 @@ class State(object):
 
         # Child actions
         self.na = na
-
+        self.s = env.get_state()
         self.remaining_budget = budget
-
+        self.P = None
         if env is None:
             print("Warning, no environment was provided, initializing to 0 the value of the state!")
         if terminal or env is None:
             self.V = 0
             self.remaining_budget -= 1
+        elif model is not None:
+            self.V = 0
+            P, self.V = model.predict_one(self.s)
+            if add_noise:
+                P = 0.75 * P + 0.25 * np.random.dirichlet([2 for _ in range(len(P))])
+            self.P = P
         else:
             self.V, self.remaining_budget = self.evaluate(copy.deepcopy(env), budget, max_depth=max_depth)
         self.n = 0
@@ -108,6 +115,7 @@ class MCTS(object):
         self.dpw = dpw
         self.alpha = alpha
         self.depth_based_bias = depth_based_bias
+        self.brain = model
 
     def get_actions(self):
         return [a.index for a in self.root.child_actions]
@@ -181,6 +189,17 @@ class MCTS(object):
             self.root_index = s1
         else:
             self.root = self.root.child_actions[a].child_state
+
+    def reset(self):
+        self.root = None
+
+    def set_brain(self, brain):
+        self.brain = brain
+
+    def set_brain_weights(self, weights, args):
+        if self.brain is None:
+            self.brain = AzeroBrain(args["obs_dim"], args["act_dim"], args["network_type"])
+        self.brain.set_weights(weights.copy())
 
     def visualize(self):
         g = Graph()

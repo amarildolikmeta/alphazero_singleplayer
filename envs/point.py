@@ -2,7 +2,7 @@ import numpy as np
 import gym
 from gym import utils
 try:
-    from envs.mujoco_env import MujocoEnv
+    from ..envs.mujoco_env import MujocoEnv
 except:
     try:
         from .mujoco_env import MujocoEnv

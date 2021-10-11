@@ -5,7 +5,7 @@ from pure_mcts.keyset import KeySet
 from pure_mcts.mcts import MCTS, Action, State
 from utils import make_action_sampler, make_rollout_policy
 
-DESTROY = True
+DESTROY = False
 
 
 class StochasticAction(Action):
@@ -18,10 +18,10 @@ class StochasticAction(Action):
         self.state_indices = {}
 
     def add_child_state(self, s1, r, terminal, signature, budget, env=None, max_depth=200, sampler='uniform',
-                        epsilon=0., rollout_policy='uniform',):
+                        epsilon=0., rollout_policy='uniform', model=None, add_noise=False):
         child_state = StochasticState(s1, r, terminal, self, self.parent_state.na, signature, budget, env=env,
                                       max_depth=max_depth, sampler=sampler, epsilon=epsilon,
-                                      rollout_policy=rollout_policy)
+                                      rollout_policy=rollout_policy, model=model, add_noise=add_noise)
         self.child_states.append(child_state)
 
         sk = KeySet(s1)
@@ -54,7 +54,8 @@ class StochasticState(State):
     """ StochasticState object """
 
     def __init__(self, index, r, terminal, parent_action, na, signature, budget, env, max_depth=200, sampler='uniform',
-                 epsilon=0., rollout_policy='uniform'):
+                 epsilon=0., rollout_policy='uniform', model=None, add_noise=None):
+        self.parent_action = None
         if na != np.inf:
             actions = np.arange(na, dtype=int)
             self.action_sampler = lambda _: np.random.choice(actions)
@@ -63,7 +64,8 @@ class StochasticState(State):
         else:
             self.action_sampler = make_action_sampler(sampler, env, eps=epsilon)
             self.rollout_policy = make_action_sampler(sampler, env, eps=0)
-        super().__init__(index, r, terminal, parent_action, na, budget, env=env, max_depth=max_depth)
+        super().__init__(index, r, terminal, parent_action, na, budget, env=env, max_depth=max_depth, model=model,
+                         add_noise=add_noise)
         self.signature = signature
         # self.priors = model.predict_pi(index).flatten()
         self.child_actions = []
@@ -85,9 +87,14 @@ class StochasticState(State):
                 return action
         """ Select one of the child actions based on UCT rule """
         # TODO check here
+        if self.P is not None:
+            P = self.P
+        else:
+            P = np.ones(len(self.child_actions))
+
         UCT = np.array(
-            [child_action.Q + c * np.sqrt(np.log(self.n) / (child_action.n)) if child_action.n > 0 else np.inf
-             for child_action in self.child_actions])
+            [child_action.Q + P[i] * c * np.sqrt(np.log(self.n) / (child_action.n)) if child_action.n > 0 else np.inf
+             for i, child_action in enumerate(self.child_actions)])
         winner = argmax(UCT)
         return self.child_actions[winner]
 
@@ -136,15 +143,17 @@ class MCTSStochastic(MCTS):
         self.epsilon = epsilon
         self.rollout_policy = rollout_policy
 
-    def search(self, n_mcts, c, Env, mcts_env, budget, max_depth=200, rollout_depth=-1):
+    def search(self, n_mcts, c, Env, mcts_env, budget=1000000, max_depth=500, rollout_depth=-1, add_noise=False):
         ''' Perform the MCTS search from the root '''
         is_atari = is_atari_game(Env)
         if is_atari:
             snapshot = copy_atari_state(Env)  # for Atari: snapshot the root at the beginning
         else:
             mcts_env = copy.deepcopy(Env)  # copy original Env to rollout from
-        # else:
-        #     restore_atari_state(mcts_env, snapshot)
+        if n_mcts > 1:
+            budget = 10000000
+        else:
+            n_mcts = 10000000
 
         # Check that the environment has been copied correctly
 
@@ -163,26 +172,23 @@ class MCTSStochastic(MCTS):
             exit()
         if hasattr(mcts_env, 'set_search'):
             mcts_env.set_search()
+        self.root_signature = root_signature = mcts_env.get_signature()
         if self.root is None:
             # initialize new root
             self.root = StochasticState(self.root_index, r=0.0, terminal=False, parent_action=None, na=self.na,
                                         signature=mcts_env.get_signature(), env=mcts_env, budget=budget,
-                                        sampler=self.sampler, epsilon=self.epsilon,
-                                        rollout_policy=self.rollout_policy)
+                                        sampler=self.sampler, epsilon=self.epsilon, model= self.brain,
+                                        rollout_policy=self.rollout_policy, add_noise=add_noise)
         else:
+
             self.root.parent_action = None  # continue from current root
         if self.root.terminal:
             raise (ValueError("Can't do tree search from a terminal state"))
-
-        while budget > 0:
+        it = 0
+        while budget > 0 and it < n_mcts:
             state = self.root  # reset to root for new trace
-            if not is_atari:
-                mcts_env = copy.deepcopy(Env)  # copy original Env to rollout from
-            else:
-                restore_atari_state(mcts_env, snapshot)
+            mcts_env.set_signature(root_signature)
             mcts_env.seed()
-            if hasattr(mcts_env,  'set_search'):
-                mcts_env.set_search()
             st = 0
             while not state.terminal:
                 bias = c * self.gamma ** st / (1 - self.gamma) if self.depth_based_bias else c
@@ -203,7 +209,8 @@ class MCTSStochastic(MCTS):
                             state, budget = action.add_child_state(s1, r, t, mcts_env.get_signature(), budget,
                                                                    env=mcts_env, max_depth=max_depth - st,
                                                                    sampler=self.sampler, epsilon=self.epsilon,
-                                                                   rollout_policy=self.rollout_policy)  # expand
+                                                                   rollout_policy=self.rollout_policy,
+                                                                   model=self.brain, add_noise=add_noise)
                         break
                 else:
                     state = action.sample_state()
@@ -212,6 +219,7 @@ class MCTSStochastic(MCTS):
                         budget -= 1
 
             # Back-up
+            it += 1
             R = state.V
             state.update()
             while state.parent_action is not None:  # loop back-up until root is reached
@@ -224,7 +232,7 @@ class MCTSStochastic(MCTS):
                 state = action.parent_state
                 state.update()
 
-    def return_results(self, temp, on_visits=False):
+    def return_results(self, temp, on_visits=False, greedy=False):
         ''' Process the output at the root node '''
         counts = np.array([child_action.n for child_action in self.root.child_actions])
         actions = self.get_actions()
@@ -233,10 +241,12 @@ class MCTSStochastic(MCTS):
             pi_target = stable_normalizer(counts, temp)
         else:
             pi_target = max_Q(Q)
-        V_target = np.sum((counts / np.sum(counts)) * Q)[None]
-        # V_target = np.max((counts / np.sum(counts)) * Q)[None]
-        # V_target = np.max(Q)[None]
-        return self.root.index, pi_target, V_target
+        if greedy:
+            pi = np.zeros(len(pi_target))
+            pi[argmax(pi_target)] = 1
+            pi_target = pi
+        V_target = np.sum(pi_target * Q)[None]
+        return self.root_signature, pi_target, V_target
 
     def forward(self, a, s1, r):
         ''' Move the root forward '''
@@ -254,6 +264,7 @@ class MCTSStochastic(MCTS):
         else:
             self.root = None
         self.root_index = s1
+
 
     def inorderTraversal(self, root, g, vertex_index, parent_index, v_label, a_label):
         if root:
