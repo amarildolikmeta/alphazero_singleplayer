@@ -135,7 +135,7 @@ class Azero:
                 self.infos["epoch"] = epoch
             if self.args["enable_pitting"]:
                 if epoch % self.args["frequency_test"] == 0 and epoch != 0:
-                    if self.infos["return"] >= self.best_return:
+                    if self.infos["return"] > self.best_return:
                         '''
                                                 Update if current model is better than old one
                                                 (self.infos["return"] is updated by test_callback)

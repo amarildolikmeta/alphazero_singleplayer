@@ -120,7 +120,7 @@ def argument_parser():
         nargs="?",
         type=strtobool,
         choices=[True, False],
-        default=False,
+        default=True,
         help="Enable the pitting phase between the old and the new model")
     CLI.add_argument(
         "--n_batches",

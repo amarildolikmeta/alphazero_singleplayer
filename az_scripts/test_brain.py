@@ -8,12 +8,15 @@ SCRIPT_DIR = os.path.realpath(os.path.dirname(__file__))
 sys.path.append(os.path.normpath(os.path.join(SCRIPT_DIR, PACKAGE_PARENT)))
 from models.network import AzeroBrain
 from particle_filtering.ol_uct import OL_MCTS
+from pure_mcts.mcts_dpw import MCTSStochastic
 from run_azero import initialize_args
 from utils.parser_setup import parse_game_params, parse_mcts_params_az
 from rl.make_game import make_game
 import time
 PATH = "logs/az/Trading-v0/edo/1_current_model.h5"
 # PATH = "logs/az/Minigolf/50_0_135_None_1_True_20000_50_5_60_60_256_0.0001_50_False_100_0.3_constant_FC_Golf_False_0.99_mean_False/1_current_model.h5"
+PATH = "logs/az/Trading-v0/edo_dpw/best_model.h5"
+# PATH = "logs/az/Trading-v0/edo_dpw/5_current_model.h5"
 
 
 def az(args, mcts_maker, env_maker, load_path, n_episodes=100):
@@ -46,7 +49,7 @@ def az(args, mcts_maker, env_maker, load_path, n_episodes=100):
             # ENV.render()
         rets.append(ret)
         print("Average Return:", np.mean(rets))
-        print("CI +=:", np.std(rets) / np.sqrt(n_episodes))
+        print("CI +=:", np.std(rets) / np.sqrt(ep + 1))
 
 if __name__ == '__main__':
     np.random.seed()
@@ -60,10 +63,11 @@ if __name__ == '__main__':
         env = make_game(game, game_params)
         return env
 
-
-    mcts_maker = OL_MCTS
+    if args_dict['stochastic']:
+        mcts_maker = MCTSStochastic
+    else:
+        mcts_maker = OL_MCTS
     mcts_params = parse_mcts_params_az(args_dict)
-
 
     def tree_maker(env):
         try:
