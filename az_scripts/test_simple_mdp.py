@@ -8,6 +8,7 @@ from pure_mcts.mcts_dpw import MCTSStochastic
 
 env = ToyEnv(horizon=4)
 model = PolicyWithValue(env=env, random=False)
+model2 = PolicyWithValue(env=env, random=True)
 mcts_maker = OL_MCTS
 stochastic = False
 
@@ -31,18 +32,27 @@ def tree_maker(env, mod=None):
 
 
 planner = tree_maker(env, mod=model)
-planner2 = tree_maker(env, mod=None)
+planner2 = tree_maker(env, mod=model2)
+planner3 = tree_maker(env, mod=None)
 env.reset()
-planner.search(n_mcts=10000, c=1., Env=env, mcts_env=None)
-_, P, V = planner.return_results(temp=1., on_visits=False)
-print("On Qs")
+planner.search(n_mcts=1000, c=1., Env=env, mcts_env=None)
+_, P, V = planner.return_results(temp=1., on_visits=True, greedy=False)
+print("AZ with optimal policy")
 print("P:", P)
 print("V:", V)
-planner2.search(n_mcts=10000, c=1., Env=env, mcts_env=None)
 
-_, P, V = planner.return_results(temp=1., on_visits=True)
-print("On Counts")
+planner2.search(n_mcts=50000, c=1., Env=env, mcts_env=None)
+_, P, V = planner2.return_results(temp=1., on_visits=True, greedy=False)
+print("AZ with random policy")
 print("P:", P)
 print("V:", V)
+
+planner3.search(n_mcts=50000, c=1., Env=env, mcts_env=None)
+_, P, V = planner3.return_results(temp=1., on_visits=True, greedy=False)
+print("No policy")
+print("P:", P)
+print("V:", V)
+
 planner.visualize()
 planner2.visualize()
+planner3.visualize()
