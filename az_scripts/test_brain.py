@@ -19,7 +19,7 @@ PATH = "logs/az/Trading-v0/edo_dpw/best_model.h5"
 # PATH = "logs/az/Trading-v0/edo_dpw/5_current_model.h5"
 
 
-def az(args, mcts_maker, env_maker, load_path, n_episodes=100):
+def az(args, tree_maker, env_maker, load_path, n_episodes=100):
     env = env_maker()
     s = env.reset()
     amcts_model = tree_maker(env)
@@ -85,4 +85,4 @@ if __name__ == '__main__':
     args_dict["act_dim"] = ACT_DIM
 
     ENV = env
-    az(args_dict, mcts_maker, env_maker, load_path=PATH)
+    az(args_dict, tree_maker, env_maker, load_path=PATH)

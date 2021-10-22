@@ -193,6 +193,8 @@ def initialize_args():
     args["path_results"] = args_dict['path_results'] = "logs/az/" + args_.game + "/"
     if args_.stochastic:
         alg = 'dpw'
+        if args_dict['alpha'] == 1.:
+            alg = 'az'
     else:
         alg = 'ol'
     args["path_results"] = args_dict['path_results'] = args["path_results"] + alg + '/'
