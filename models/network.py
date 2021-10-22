@@ -44,11 +44,16 @@ class AzeroBrain:
         # )
         # config.gpu_options.allow_growth = True
 
+        config = tf.ConfigProto(
+            allow_soft_placement=True,
+            inter_op_parallelism_threads=10,
+            intra_op_parallelism_threads=10)
+        config.gpu_options.allow_growth = True
         if scope_name == "":
             np.random.seed()
             seed = np.random.randint(10000)
             scope_name = "worker_" + str(seed)
-        self.sess = sess = U.make_session()
+        self.sess = sess = U.make_session(config=config)
         sess.__enter__()
         self.scope_name = scope_name
         with tf.variable_scope(self.scope_name):
