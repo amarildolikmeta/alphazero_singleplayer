@@ -11,10 +11,6 @@ from os import environ
 from multiprocess import Pool, set_start_method, get_context
 from contextlib import closing
 
-#TODO: prova anche ad usare la search di Azero invece che solo la politica
-#TODO: implementa uno scheduler per l'uso di HER. Prova con un decadimento lineare all'inizio e vedi cosa succede. Probabilità di usare her o no per lo specifico episodio
-#TODO: cambia la funzione di training
-
 
 class Azero:
     def __init__(self, env_maker, tree_maker, args, sampler=None):
@@ -43,11 +39,9 @@ class Azero:
         self.batch_size = args["batch_size"]
         self.n_batches = args["n_batches"]
         if args['use_torch']:
-            from models.network_pytorch import AzeroBrain as torch_brain
-            AzeroBrain = torch_brain
+            from models.network_pytorch import AzeroBrain
         else:
-            from models.network import AzeroBrain as tf_brain
-            AzeroBrain = tf_brain
+            from models.network import AzeroBrain
         self.infos = {"epoch": 0,
                       "t-expanded": 0.,
                       "t-training": 0.,
@@ -63,11 +57,11 @@ class Azero:
         self.tree = None
         self.tree_maker = tree_maker
         self.best_return = -np.inf
-        self.sampler = None
-        if self.n_processes > 1:
+        self.sampler = sampler
+        if self.n_processes > 1 and sampler is None:
             sampler_params = dict(
                 n_workers=self.n_processes,
-                seed=args['random_seed'] + 5000,
+                seed=args['random_seed'] + 5000
             )
             self.sampler = ParallelSampler(make_env=env_maker,
                                            make_tree=tree_maker,

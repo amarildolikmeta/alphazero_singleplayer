@@ -86,28 +86,23 @@ class AzeroBrain(nn.Module):
         for i, next_size in enumerate(common_sizes):
             fc = nn.Linear(in_size, next_size)
             in_size = next_size
-            # ptu.fanin_init(fc.weight)
             self.__setattr__("_fc{}".format(i), fc)# self.scope_name +
             self.common_layers.append(fc)
         in_size_value = in_size
         for i, next_size in enumerate(policy_sizes):
             fc = nn.Linear(in_size, next_size)
             in_size = next_size
-            # ptu.fanin_init(fc.weight)
             self.__setattr__("_fc_policy{}".format(i), fc)
             self.policy_layers.append(fc)
         in_size = in_size_value
         for i, next_size in enumerate(value_sizes):
             fc = nn.Linear(in_size, next_size)
             in_size = next_size
-            # ptu.fanin_init(fc.weight)
             self.__setattr__("_fc_value{}".format(i), fc)
             self.value_layers.append(fc)
 
         out_1 = self.policy = nn.Linear(policy_sizes[-1], self.output_dim)
-        ptu.fanin_init(out_1.weight)
         out_2 = self.value = nn.Linear(value_sizes[-1], 1)
-        ptu.fanin_init(out_2.weight)
         return out_1, out_2
 
     def compile_fully_trading(self):
