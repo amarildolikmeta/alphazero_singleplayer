@@ -11,7 +11,8 @@ def traj_segment_function(tree, env, weights, HER_prob, n_episodes, args, eval=F
     '''
     seed = np.random.randint(100000)
     if eval:
-        memories = test_model(epoch_print=0, env=env, training_tree=tree, weights=weights, n_episodes=n_episodes, args=args)
+        memories = test_model(epoch_print=0, env=env, training_tree=tree, weights=weights, n_episodes=n_episodes,
+                              args=args)
     else:
         memories = run_episodes(mcts_maker=None, env_maker=env_maker, weights=weights, seed=seed, n_episodes=n_episodes,
                                 tree=tree, HER_prob=HER_prob, args=args)
@@ -25,7 +26,9 @@ class Worker(Process):
     '''
 
     def __init__(self, output, input, event, make_env, make_tree, traj_segment_generator, seed, index):
-        super(Worker, self).__init__()
+        child_env = os.environ.copy()
+        child_env['CUDA_VISIBLE_DEVICES'] = ""
+        super(Worker, self).__init__(kwargs={'env': child_env})
         self.output = output
         self.input = input
         self.make_env = make_env
@@ -51,9 +54,9 @@ class Worker(Process):
         while True:
             self.event.wait()
             self.event.clear()
-            command, weights, HER_prob = self.input.get()
+            command, weights, n_episodes, HER_prob, eval = self.input.get()
             if command == 'collect':
-                samples = self.traj_segment_generator(self.tree, env, weights, HER_prob)
+                samples = self.traj_segment_generator(self.tree, env, weights, n_episodes, HER_prob, eval)
                 self.output.put((os.getpid(), samples))
             elif command == 'exit':
                 print('Worker %s - Exiting...' % os.getpid())
@@ -64,9 +67,8 @@ class Worker(Process):
 
 class ParallelSampler(object):
 
-    def __init__(self, make_env, make_tree, n_workers, args, sample_size=10, seed=0, eval=False):
+    def __init__(self, make_env, make_tree, n_workers, args, seed=0):
         self.n_workers = n_workers
-        self.eval = eval
         print('Using %s CPUs' % self.n_workers)
         if seed is None:
             seed = time.time()
@@ -75,18 +77,10 @@ class ParallelSampler(object):
         self.input_queues = [Queue() for _ in range(self.n_workers)]
         self.events = [Event() for _ in range(self.n_workers)]
 
-
-        n_episodes = sample_size
-        n_episodes_per_process = n_episodes // self.n_workers
-        remainder = n_episodes % self.n_workers
-        episodes = [n_episodes_per_process for _ in range(n_workers)]
-        if remainder > 0:
-            for i in range(remainder):
-                episodes[i] += 1
         fun = []
         for i in range(n_workers):
-            f = lambda tree, env, weights, HER_prob: traj_segment_function(tree, env, weights, HER_prob, episodes[i],
-                                                                           args=args, eval=eval, env_maker=make_env)
+            f = lambda tree, env, weights, n_episodes, HER_prob, evaluate: traj_segment_function(tree, env, weights, HER_prob, n_episodes,
+                                                                           args=args, eval=evaluate, env_maker=make_env)
             fun.append(f)
         self.workers = [Worker(self.output_queue, self.input_queues[i], self.events[i],
                                make_env, make_tree, fun[i], seed + i, i) for i in range(self.n_workers)]
@@ -94,9 +88,15 @@ class ParallelSampler(object):
         for w in self.workers:
             w.start()
 
-    def collect(self, actor_weights, HER_prob=1):
+    def collect(self, actor_weights, n_episodes, HER_prob=1, eval=False):
+        n_episodes_per_process = n_episodes // self.n_workers
+        remainder = n_episodes % self.n_workers
+        episodes = [n_episodes_per_process for _ in range(self.n_workers)]
+        if remainder > 0:
+            for i in range(remainder):
+                episodes[i] += 1
         for i in range(self.n_workers):
-            self.input_queues[i].put(('collect', actor_weights, HER_prob))
+            self.input_queues[i].put(('collect', actor_weights, episodes[i], HER_prob, eval))
         for e in self.events:
             e.set()
         sample_batches = []
@@ -108,7 +108,7 @@ class ParallelSampler(object):
     def close(self):
         for i in range(self.n_workers):
             # command, weights, her_prob
-            self.input_queues[i].put(('exit', None, None))
+            self.input_queues[i].put(('exit', None, None, None, None))
         for e in self.events:
             e.set()
         for w in self.workers:

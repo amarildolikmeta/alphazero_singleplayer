@@ -376,6 +376,10 @@ class OL_MCTS(object):
 
     def set_brain_weights(self, weights, args):
         if self.brain is None:
+            if args["use_torch"]:
+                from models.network_pytorch import AzeroBrain
+            else:
+                from models.network import AzeroBrain
             self.brain = AzeroBrain(args["obs_dim"], args["act_dim"], args["network_type"])
         self.brain.set_weights(weights.copy())
 

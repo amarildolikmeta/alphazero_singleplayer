@@ -1,10 +1,9 @@
 """
 This is based on alphaZero and has HER feature
 """
-# tf.compat.v1.disable_eager_execution()
+
 import numpy as np
 from rl.azero.azero_memory import AzeroMemory
-from models.network import AzeroBrain
 from rl.azero.parallel_sampler import ParallelSampler
 from utils import run_episodes, run_random_policy
 from time import time
@@ -18,7 +17,7 @@ from contextlib import closing
 
 
 class Azero:
-    def __init__(self, env_maker, tree_maker, args):
+    def __init__(self, env_maker, tree_maker, args, sampler=None):
         """
         Parameters
         ----------
@@ -43,6 +42,12 @@ class Azero:
         self.test_size = args["test_size"]
         self.batch_size = args["batch_size"]
         self.n_batches = args["n_batches"]
+        if args['use_torch']:
+            from models.network_pytorch import AzeroBrain as torch_brain
+            AzeroBrain = torch_brain
+        else:
+            from models.network import AzeroBrain as tf_brain
+            AzeroBrain = tf_brain
         self.infos = {"epoch": 0,
                       "t-expanded": 0.,
                       "t-training": 0.,
@@ -63,15 +68,15 @@ class Azero:
             sampler_params = dict(
                 n_workers=self.n_processes,
                 seed=args['random_seed'] + 5000,
-                sample_size=args['sample_size']
             )
             self.sampler = ParallelSampler(make_env=env_maker,
                                            make_tree=tree_maker,
                                            args=args,
                                            **sampler_params)
 
-        self.current_brain = AzeroBrain(obs_dim, act_dim, args["network_type"], args["lr"])
-        self.best_weights = self.current_brain.model.get_weights().copy()
+        self.current_brain = AzeroBrain(obs_dim, act_dim, args["network_type"], args["lr"],
+                                        pv_loss_ratio=args["pv_loss_ratio"], use_gpu=not args['no_gpu'])
+        self.best_weights = self.current_brain.get_weights().copy()
 
     def learn(self, callbacks=None):
         # set_start_method('spawn', force=True)
@@ -148,14 +153,14 @@ class Azero:
                                                 '''
                         # print("Updated on epoch {}".format(epoch))
                         self.best_return = self.infos["return"]
-                        self.best_weights = self.current_brain.model.get_weights()
-                        self.current_brain.model.save("{}best_model.h5".format(self.args["path_results"]))
+                        self.best_weights = self.current_brain.get_weights()
+                        self.current_brain.save("{}best_model.h5".format(self.args["path_results"]))
                     else:
-                        self.current_brain.model.set_weights(self.best_weights)
+                        self.current_brain.set_weights(self.best_weights)
             else:
                 # Always update
-                self.best_weights = self.current_brain.model.get_weights()
-                self.current_brain.model.save("{}best_model.h5".format(self.args["path_results"]))
+                self.best_weights = self.current_brain.get_weights()
+                self.current_brain.save("{}best_model.h5".format(self.args["path_results"]))
         if self.sampler is not None:
             self.sampler.close()
 
@@ -193,6 +198,8 @@ class Azero:
 
         # NOTE: puoi picklare più file alla volta...
 
+        weights_to_use = self.current_brain.get_weights()
+
         # Only known method to avoid memory allocation on gpu
         environ['CUDA_VISIBLE_DEVICES'] = '-1'
         if episodes == -1:
@@ -203,11 +210,11 @@ class Azero:
                 self.tree = self.tree_maker(env)
                 self.tree.set_brain(self.current_brain)
             tree = self.tree
-            experiences = run_episodes(self.tree_maker, self.env_maker, self.best_weights,
+            experiences = run_episodes(self.tree_maker, self.env_maker, weights_to_use,
                                        np.random.randint(1000000), n_episodes=episodes, tree=tree,
                                        HER_prob=self.args["HER_prob"], args=self.args)
         else:
-            experiences = self.sampler.collect(self.current_brain.get_weights(), HER_prob=self.args["HER_prob"])
+            experiences = self.sampler.collect(weights_to_use, HER_prob=self.args["HER_prob"], n_episodes=episodes)
         self.memory.add_batch(experiences)
 
     def train_model(self, epochs=2, stopping=False):
@@ -242,7 +249,7 @@ class Azero:
         return history
 
     def save_model(self):
-        self.current_brain.model.save("{}current_model.h5".format(self.args["path_results"]))
+        self.current_brain.save("{}current_model.h5".format(self.args["path_results"]))
 
     def decrease_HER_prob(self):
         min_HER_prob = 0.05

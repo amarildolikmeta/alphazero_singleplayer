@@ -174,7 +174,7 @@ class MCTS(object):
         counts = np.array([child_action.n for child_action in self.root.child_actions])
         Q = np.array([child_action.Q for child_action in self.root.child_actions])
         pi_target = stable_normalizer(counts, temp)
-        V_target = np.sum((counts / np.sum(counts)) * Q)[None]
+        V_target = np.sum(pi_target * Q)[None]
         return self.root.index.flatten(), pi_target, V_target
 
     def forward(self, a, s1, r):
@@ -198,6 +198,10 @@ class MCTS(object):
 
     def set_brain_weights(self, weights, args):
         if self.brain is None:
+            if args["use_torch"]:
+                from models.network_pytorch import AzeroBrain
+            else:
+                from models.network import AzeroBrain
             self.brain = AzeroBrain(args["obs_dim"], args["act_dim"], args["network_type"])
         self.brain.set_weights(weights.copy())
 

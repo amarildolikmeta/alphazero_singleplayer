@@ -1,12 +1,8 @@
-"""
-stable baselines not compatible with TF 2.2
-"""
 import numpy as np
 from os import stat, environ
 from time import time
 from numbers import Number
 from csv import writer
-# from .azero_tree import AzeroTree
 from utils.az_util import test_model
 
 
@@ -48,7 +44,7 @@ class CheckpointModel(Callback):
 
     def on_step(self) -> bool:
         if self.n_calls % self.check_freq == 0:
-            self.current_brain.model.save("{}current_model.h5".format(self.save_path))
+            self.current_brain.save("{}current_model.h5".format(self.save_path))
             if self.verbose: print("Checkpoint done")
         self.n_calls += 1
         return True
@@ -93,10 +89,9 @@ class TestModel(Callback):
                     self.tree.set_brain(self.current_brain)
                 results = test_model(epoch_print=self.epoch, env=self.env, training_tree=self.tree,
                                      n_episodes=self.n_test, args=self.args,
-                                     weights=self.current_brain.model.get_weights())
+                                     weights=self.current_brain.get_weights())
             else:
-                # I need to modify here if I want to pass epoch to parallel sampling
-                results = self.sampler.collect(self.current_brain.model.get_weights())
+                results = self.sampler.collect(self.current_brain.get_weights(), eval=True, n_episodes=self.n_test)
             for k in results[0].keys():
                 # cannot do the mean of list element
                 if not hasattr(results[0][k], '__len__'):

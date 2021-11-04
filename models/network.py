@@ -30,19 +30,12 @@ def unison_shuffled(a, b, c):
 
 
 class AzeroBrain:
-    def __init__(self, input_dim, output_dim, network_type="FC", lr=0.005, scope_name=""):
+    def __init__(self, input_dim, output_dim, network_type="FC", lr=0.005, scope_name="", pv_loss_ratio=1,
+                 use_gpu=False):
         self.input_dim = input_dim
         self.output_dim = output_dim
         self.lr = lr
-
-        # tf.reset_default_graph()
-        # config = tf.ConfigProto(
-        #     allow_soft_placement=True,
-        #     inter_op_parallelism_threads=cpu_count(),
-        #     intra_op_parallelism_threads=cpu_count(),
-        #     device_count={'CPU': cpu_count()}
-        # )
-        # config.gpu_options.allow_growth = True
+        self.pv_loss_ratio = pv_loss_ratio
 
         config = tf.ConfigProto(
             allow_soft_placement=True,
@@ -73,7 +66,7 @@ class AzeroBrain:
             self.value_ph = tf.placeholder(dtype=tf.float32, shape=(None, 1))
             self.value_loss = (self.value_ph - self.value) ** 2
             self.policy_loss = tf.reduce_mean(-self.policy_ph * tf.log(self.policy + 1e-07), axis=-1)
-            loss = tf.reduce_mean(self.value_loss / 100 + self.policy_loss)
+            loss = tf.reduce_mean(self.value_loss + self.pv_loss_ratio * self.policy_loss)
             self.vars = tf.get_collection(tf.GraphKeys.TRAINABLE_VARIABLES, scope=scope_name)
             self.optimizer = tf.train.AdamOptimizer(learning_rate=lr)
             self.optimize_expression = self.optimizer.minimize(loss, var_list=self.vars)
@@ -136,16 +129,10 @@ class AzeroBrain:
 
         x = self.X
         x = tf.layers.Dense(64, kernel_initializer='lecun_normal', activation='selu')(x)
-        # x = tf.layers.Dense(64, kernel_initializer='lecun_normal', activation='selu')(x)
-        # x = tf.layers.Dense(64, kernel_initializer='lecun_normal', activation='selu')(x)
         # Policy
         x1 = tf.layers.Dense(16, kernel_initializer='lecun_normal', activation='selu')(x)
-        # x1 = tf.layers.Dense(16, kernel_initializer='lecun_normal', activation='selu')(x1)
         # # Value Function
         x2 = tf.layers.Dense(16,  kernel_initializer='lecun_normal', activation='selu')(x)
-        # x2 = tf.layers.Dense(16,  kernel_initializer='lecun_normal', activation='selu')(x2)
-        # x1 = x
-        # x2 = x
 
         out_1 = self.policy = tf.layers.Dense(self.output_dim, activation="softmax", kernel_initializer='glorot_normal',
                                               name="probabilities")(x1)

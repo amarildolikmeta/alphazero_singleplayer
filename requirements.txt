@@ -26,4 +26,5 @@ Keras
 cvxpy
 #tensorboardX~=2.0
 docopt
+torch
 git+https://github.com/lukauskas/dtwco

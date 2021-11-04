@@ -159,6 +159,26 @@ def argument_parser():
         type=int,
         default=20,
         help="number of epochs between tests")
+    CLI.add_argument(
+        "--pv_loss_ratio",
+        nargs="?",
+        type=float,
+        default=100,
+        help="ratio between policy and value loss")
+    CLI.add_argument(
+        "--use_torch",
+        nargs="?",
+        type=strtobool,
+        choices=[True, False],
+        default=True,
+        help="Use pytorch implementation")
+    CLI.add_argument(
+        "--no_gpu",
+        nargs="?",
+        type=strtobool,
+        choices=[True, False],
+        default=True,
+        help="Use pytorch implementation")
     return CLI
 
 
@@ -253,14 +273,12 @@ def main():
     if args_dict['max_processes'] > 1:
         sampler_params = dict(
             n_workers=min(args_dict['max_processes'], args_dict['test_size']),
-            seed=args_dict['seed'] + 4000,
-            sample_size=args_dict['test_size'],
-            eval=True
+            seed=args_dict['seed'] + 4000
         )
         sampler = ParallelSampler(make_env=env_maker, make_tree=tree_maker, args=args_dict,
                                   **sampler_params)
 
-    amcts_model = Azero(env_maker, tree_maker, args_dict)
+    amcts_model = Azero(env_maker, tree_maker, args_dict, sampler=sampler)
     saveinfo_callback = SaveInfo(check_freq=1, save_path=args_dict["path_results"], verbose=False)
     checkpoint_callback = CheckpointModel(check_freq=1, save_path=args_dict["path_results"], verbose=False)
     test_model_callback = TestModel(check_freq=args_dict["frequency_test"], save_path=args_dict["path_results"],
