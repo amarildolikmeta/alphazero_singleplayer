@@ -140,7 +140,7 @@ def argument_parser():
         "--network_type",
         type=str,
         default="FC_Trade",
-        choices=["FC_Trade", "FC_Golf", "FC", "CNN"],
+        choices=["FC_Trade", "FC_Point", "FC_Golf", "FC", "CNN"],
         help="Network Architecture")
     CLI.add_argument(
         "--add_noise",

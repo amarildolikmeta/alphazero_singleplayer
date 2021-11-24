@@ -28,8 +28,8 @@ def generate_point(**game_params):
 
 
 class PointEnv(MujocoEnv, utils.EzPickle):
-    def __init__(self, difficulty=None, max_state=25, clip_state=True, terminal=False,
-                 goal=[25.0, 0.0], horizon=200, radius=1., distance_reward=False, noise=0.1):
+    def __init__(self, difficulty=None, max_state=25, clip_state=True, terminal=False, goal=[25.0, 0.0], horizon=200,
+                 radius=1., distance_reward=True, noise=0.1):
         if difficulty is None:
             difficulty = 'medium'
         model = diff_to_path[difficulty]
@@ -45,7 +45,7 @@ class PointEnv(MujocoEnv, utils.EzPickle):
         self.radius = radius
         self.distance_reward = distance_reward
         self.noise = noise
-        MujocoEnv.__init__(self, model, 1)
+        MujocoEnv.__init__(self, model, 2)
         self.action_space = gym.spaces.Discrete(self.n_actions)
         utils.EzPickle.__init__(self)
         self.reset()
@@ -81,6 +81,8 @@ class PointEnv(MujocoEnv, utils.EzPickle):
             info["solved"] = False
         if not self.distance_reward:
             reward = -1
+        else:
+            reward /= 100
 
         return reward, info
 
@@ -102,6 +104,7 @@ class PointEnv(MujocoEnv, utils.EzPickle):
         if not isinstance(action, np.ndarray):
             action = self.discrete_to_continuous_action(action)
         action += self.np_random.normal(loc=0., scale=self.noise, size=2)
+        action = np.clip(action, a_min=-1, a_max=1.)
         self.do_simulation(action, self.frame_skip)
         next_obs = self._get_obs()
         qpos = next_obs[:3]
@@ -183,6 +186,7 @@ if __name__ == "__main__":
             _, r, done, _ = env.step(ac)
             t += 1
             ret += r
+            env.render()
         print("Return:", ret)
         rets.append(ret)
     print("Mean Return:", np.mean(rets))

@@ -55,6 +55,8 @@ class AzeroBrain:
                 self.model = self.compile_fully()
             elif network_type == "FC_Trade":
                 self.model = self.compile_fully_trading()
+            elif network_type == "FC_Point":
+                self.model = self.compile_fully_point()
             elif network_type == "FC_Golf":
                 self.model = self.compile_linear_golf()
             elif network_type == "QC":
@@ -118,6 +120,21 @@ class AzeroBrain:
         # Value Function
         x2 = tf.layers.Dense(16,  kernel_initializer='lecun_normal', activation='selu')(x)
         x2 = tf.layers.Dense(16,  kernel_initializer='lecun_normal', activation='selu')(x2)
+
+        out_1 = self.policy = tf.layers.Dense(self.output_dim, activation="softmax", kernel_initializer='glorot_normal',
+                                              name="probabilities")(x1)
+        out_2 = self.value = tf.layers.Dense(1, activation="linear", kernel_initializer='glorot_normal',
+                                             name="value")(x2)
+        return out_1, out_2
+
+    def compile_fully_point(self):
+
+        x = self.X
+        x = tf.layers.Dense(128, kernel_initializer='lecun_normal', activation='selu')(x)
+        # Policy
+        x1 = tf.layers.Dense(128, kernel_initializer='lecun_normal', activation='selu')(x)
+        # Value Function
+        x2 = tf.layers.Dense(128,  kernel_initializer='lecun_normal', activation='selu')(x)
 
         out_1 = self.policy = tf.layers.Dense(self.output_dim, activation="softmax", kernel_initializer='glorot_normal',
                                               name="probabilities")(x1)

@@ -66,6 +66,8 @@ class AzeroBrain(nn.Module):
             self.compile_fully()
         elif network_type == "FC_Trade":
             self.model = self.compile_fully_trading()
+        elif network_type == "FC_Point":
+            self.model = self.compile_fully_point()
         elif network_type == "FC_Golf":
             self.model = self.compile_linear_golf()
         elif network_type == "QC":
@@ -108,6 +110,13 @@ class AzeroBrain(nn.Module):
         sizes = [64, 64, 64]
         value_sizes = [16, 16]
         policy_sizes = [16, 16]
+        self.activation = self.selu
+        return self.compile(common_sizes=sizes, policy_sizes=policy_sizes, value_sizes=value_sizes)
+
+    def compile_fully_point(self):
+        sizes = [128]
+        value_sizes = [128]
+        policy_sizes = [128]
         self.activation = self.selu
         return self.compile(common_sizes=sizes, policy_sizes=policy_sizes, value_sizes=value_sizes)
 
