@@ -76,9 +76,13 @@ class State(object):
     def select(self, c=1.5):
         """ Select one of the child actions based on UCT rule """
         # TODO check here
+        # UCT = np.array(
+        #     [child_action.Q + c * np.sqrt(np.log(self.n) / (child_action.n)) if child_action.n > 0 else np.inf
+        #      for child_action in self.child_actions])
+        # P UCT
         UCT = np.array(
-            [child_action.Q + c * np.sqrt(np.log(self.n) / (child_action.n)) if child_action.n > 0 else np.inf
-             for child_action in self.child_actions])
+        [child_action.Q + P[i] * c * np.sqrt(self.n / (child_action.n + 1)) for i, child_action in
+         enumerate(self.child_actions)])
         winner = argmax(UCT)
         return self.child_actions[winner]
 
@@ -125,7 +129,7 @@ class MCTS(object):
         if self.root is None:
             # initialize new root
             self.root = State(self.root_index, r=0.0, terminal=False, parent_action=None, na=self.na, env=mcts_env,
-                              budget=budget)
+                              budget=budget, add_noise=True)
         else:
             self.root.parent_action = None  # continue from current root
         if self.root.terminal:
@@ -189,6 +193,7 @@ class MCTS(object):
             self.root_index = s1
         else:
             self.root = self.root.child_actions[a].child_state
+            self.root.add_noise = True
 
     def reset(self):
         self.root = None

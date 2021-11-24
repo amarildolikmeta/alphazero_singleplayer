@@ -196,9 +196,12 @@ class State(object):
             P = 0.75 * P + 0.25 * np.random.dirichlet([2 for _ in range(len(P))])
 
         if not variance:
+            # uct_upper_bound = np.array(
+            #     [child_action.Q + P[i] * c * np.sqrt(np.log(self.n) / (child_action.n)) if child_action.n > 0 else np.inf
+            #      for i, child_action in enumerate(self.child_actions)])
             uct_upper_bound = np.array(
-                [child_action.Q + P[i] * c * np.sqrt(np.log(self.n) / (child_action.n)) if child_action.n > 0 else np.inf
-                 for i, child_action in enumerate(self.child_actions)])
+                [child_action.Q + P[i] * c * np.sqrt(self.n / (child_action.n + 1)) for i, child_action in
+                 enumerate(self.child_actions)])
             winner = argmax(uct_upper_bound)
             return self.child_actions[winner]
 
@@ -273,7 +276,7 @@ class OL_MCTS(object):
             self.root_signature = signature
             self.root = State(parent_action=None, na=self.na, env=env, root=True, budget=budget, sampler=self.sampler,
                               epsilon=self.epsilon, rollout_policy=self.rollout_policy, ql=self.ql, s=s,
-                              add_noise=add_noise, model=self.brain)
+                              add_noise=True, model=self.brain)
         else:
             raise (NotImplementedError("Need to reset the tree"))
 

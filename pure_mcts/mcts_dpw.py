@@ -92,9 +92,12 @@ class StochasticState(State):
         else:
             P = np.ones(len(self.child_actions))
 
+        # UCT = np.array(
+        #     [child_action.Q + P[i] * c * np.sqrt(np.log(self.n) / (child_action.n)) if child_action.n > 0 else np.inf
+        #      for i, child_action in enumerate(self.child_actions)])
         UCT = np.array(
-            [child_action.Q + P[i] * c * np.sqrt(np.log(self.n) / (child_action.n)) if child_action.n > 0 else np.inf
-             for i, child_action in enumerate(self.child_actions)])
+            [child_action.Q + P[i] * c * np.sqrt(self.n / (child_action.n + 1)) for i, child_action in
+             enumerate(self.child_actions)])
         winner = argmax(UCT)
         return self.child_actions[winner]
 
@@ -178,7 +181,7 @@ class MCTSStochastic(MCTS):
             self.root = StochasticState(self.root_index, r=0.0, terminal=False, parent_action=None, na=self.na,
                                         signature=mcts_env.get_signature(), env=mcts_env, budget=budget,
                                         sampler=self.sampler, epsilon=self.epsilon, model= self.brain,
-                                        rollout_policy=self.rollout_policy, add_noise=add_noise)
+                                        rollout_policy=self.rollout_policy, add_noise=True)
         else:
 
             self.root.parent_action = None  # continue from current root
@@ -259,6 +262,7 @@ class MCTSStochastic(MCTS):
                 self.root = None
             else:
                 self.root = action.child_states[action.get_state_ind(s1)]
+                self.root.add_noise = True
                 self.root.parent_action = None
                 self.root.r = r
         else:
