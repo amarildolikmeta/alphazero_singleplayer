@@ -2,12 +2,13 @@ import numpy as np
 import torch
 from torch import nn as nn
 import torch.optim as optim
-from utils.torch_utils.core import eval_np
-import os
-import joblib
 from torch.utils.data import Dataset, DataLoader
 import functools
 import operator
+
+
+def get_numpy(tensor):
+    return tensor.to('cpu').detach().numpy()
 
 
 class History:
@@ -103,7 +104,9 @@ class AzeroBrain(nn.Module):
             self.value_layers.append(fc)
 
         out_1 = self.policy = nn.Linear(policy_sizes[-1], self.output_dim)
+        self.__setattr__("_policy{}", out_1)
         out_2 = self.value = nn.Linear(value_sizes[-1], 1)
+        self.__setattr__("_value{}", out_2)
         return out_1, out_2
 
     def compile_fully_trading(self):
@@ -322,8 +325,9 @@ class AzeroBrain(nn.Module):
         return self._fit(states, policy, value, update=False, transfer=transfer)
 
     def predict(self, x):
-        P, v = eval_np(self, x)
-        return P, v
+        x = torch.from_numpy(x).float().to(self.device)
+        P, v = self.forward(x)
+        return get_numpy(P), get_numpy(v)
     
     def predict_one(self, x):
         P, v = self.predict(x[None])
@@ -333,18 +337,16 @@ class AzeroBrain(nn.Module):
         self.load_state_dict(weights)
 
     def get_weights(self,):
-        return self.state_dict()
+        state_dict = self.state_dict()
+        for param_tensor in state_dict:
+            state_dict[param_tensor] = state_dict[param_tensor].to('cpu')
+        return state_dict
 
     def save(self, path):
-        state = self.state_dict()
-        dirname = os.path.dirname(path)
-        if any(dirname):
-            os.makedirs(dirname, exist_ok=True)
-        joblib.dump(state, path)
+        torch.save(self.state_dict(), path)
 
     def load(self, load_path):
-        state_dict = joblib.load(os.path.expanduser(load_path))
-        self.load_state_dict(state_dict)
+        self.load_state_dict(torch.load(load_path, map_location=self.device))
 
     def load_weights(self, load_path):
         self.load(load_path)

@@ -214,7 +214,6 @@ class Azero:
     def train_model(self, epochs=2, stopping=False):
         """
         """
-        old_weights = self.current_brain.get_weights()
         new_training = False
         if new_training:
             """
@@ -226,11 +225,6 @@ class Azero:
         else:
             history = self.current_brain.train(self.memory.old_sample(1), epochs, self.batch_size,
                                                stopping=stopping)
-        new_weights = self.current_brain.get_weights()
-        diff = old_weights - new_weights
-        sum_diff = np.sum(diff)
-        if not np.any(sum_diff):
-            print("What")
         # Dovrei tenere conto delle history di tutti i batch non solo dell'ultimo
         history = {"loss": np.average(history.history["loss"]),
                    "val_loss": np.average(history.history["val_loss"]),
