@@ -2,7 +2,6 @@ import numpy as np
 import time
 from envs.option_hedging import OptionHedging
 import pandas as pd
-import copy
 import os
 from trading_paper import SDE_calibrations
 

@@ -4,7 +4,6 @@ from helpers import (argmax, is_atari_game, copy_atari_state, restore_atari_stat
 from igraph import Graph
 import plotly.graph_objects as go
 import json
-from models.network import AzeroBrain
 ##### MCTS functions #####
 
 

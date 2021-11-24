@@ -1,6 +1,6 @@
 import numpy as np
 import copy
-from helpers import (is_atari_game, copy_atari_state, restore_atari_state, stable_normalizer, max_Q, argmax)
+from helpers import (is_atari_game, copy_atari_state, stable_normalizer, max_Q, argmax)
 from pure_mcts.keyset import KeySet
 from pure_mcts.mcts import MCTS, Action, State
 from utils import make_action_sampler, make_rollout_policy

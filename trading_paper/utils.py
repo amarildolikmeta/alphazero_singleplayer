@@ -1,21 +1,9 @@
 import numpy as np
-from trading_paper.models import LSTM, BidirectionalLSTM, GRU, BidirectionalGRU, LSTMKeras, CNN
 import argparse
-import tensorflow as tf
 from tqdm import tqdm
 import copy
 import pandas as pd
 from sklearn.preprocessing import MinMaxScaler
-
-
-name_to_model = {
-    'lstm': LSTM,
-    'bidir_lstm': BidirectionalLSTM,
-    'gru': GRU,
-    'bidir_gru': BidirectionalGRU,
-    'cnn': CNN,
-    'lstm_keras': LSTMKeras
-}
 
 
 def calculate_accuracy(real, predict):
@@ -36,9 +24,20 @@ def anchor(signal, weight):
 
 
 def make_model(model_name, **model_args):
+    import tensorflow as tf
+    from trading_paper.models import LSTM, BidirectionalLSTM, GRU, BidirectionalGRU, LSTMKeras, CNN
+    name_to_model = {
+        'lstm': LSTM,
+        'bidir_lstm': BidirectionalLSTM,
+        'gru': GRU,
+        'bidir_gru': BidirectionalGRU,
+        'cnn': CNN,
+        'lstm_keras': LSTMKeras
+    }
     if 'keras' not in model_name:
         tf.reset_default_graph()
     if model_name in name_to_model.keys():
+
         model = name_to_model[model_name](**model_args)
     else:
         raise ValueError(model_name + " model not implemented!")
@@ -47,6 +46,7 @@ def make_model(model_name, **model_args):
 
 
 def run_training_lstm(X, Y, model, window=5, n_epochs=300, tf_path='', delta_target=False):
+    import tensorflow as tf
     pbar = tqdm(range(n_epochs), desc='train loop')
     writer = None
     if tf_path != '' and tf_path is not None:
@@ -178,6 +178,7 @@ def tf_switch(condition, then_expression, else_expression):
         then_expression: TensorFlow operation.
         else_expression: TensorFlow operation.
     """
+    import tensorflow as tf
     x_shape = copy.copy(then_expression.get_shape())
     x = tf.cond(tf.cast(condition, 'bool'),
                 lambda: then_expression,

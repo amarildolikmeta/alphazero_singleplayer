@@ -1,6 +1,5 @@
 import csv
 from collections import deque, defaultdict
-
 import gym
 from copy import deepcopy
 import numpy as np

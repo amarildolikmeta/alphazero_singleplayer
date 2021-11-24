@@ -2,7 +2,6 @@ import numpy as np
 import torch
 from torch import nn as nn
 import torch.optim as optim
-from utils.torch_utils import pytorch_util as ptu
 from utils.torch_utils.core import eval_np
 import os
 import joblib

@@ -6,7 +6,6 @@ from igraph import Graph
 import plotly.graph_objects as go
 from utils import make_action_sampler, make_rollout_policy
 import json
-from models.network import AzeroBrain
 
 
 def sample(env, action, budget):

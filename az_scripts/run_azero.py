@@ -4,23 +4,18 @@ import numpy as np
 from os import makedirs
 from os.path import exists
 import random
-import tensorflow as tf
 import json
-os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
 import logging
-tf.get_logger().setLevel(logging.ERROR)
-tf.logging.set_verbosity(tf.logging.ERROR)
 import argparse
 import time
 import warnings
 warnings.filterwarnings("ignore", message=r"Passing", category=FutureWarning)
 PACKAGE_PARENT = '../'
 sys.path.insert(0, '../')
-# sys.path.append(os.path.normpath(os.path.join(SCRIPT_DIR, PACKAGE_PARENT)))
 from rl.azero.alphazero import Azero
 from rl.azero.parallel_sampler import ParallelSampler
 from rl.azero.callbacks import SaveInfo, CheckpointModel, TestModel
-from utils.parser_setup import setup_parser, parse_game_params, parse_alg_name, parse_mcts_params_az
+from utils.parser_setup import setup_parser, parse_game_params, parse_mcts_params_az
 from rl.make_game import make_game
 from particle_filtering.ol_uct import OL_MCTS
 from pure_mcts.mcts_dpw import MCTSStochastic
@@ -240,7 +235,11 @@ def main():
     args = initialize_args()
     # args = {**args, **args_2}
     args_dict = vars(args)
-
+    if not args_dict['use_torch']:
+        os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
+        import tensorflow as tf
+        tf.get_logger().setLevel(logging.ERROR)
+        tf.logging.set_verbosity(tf.logging.ERROR)
     with open(args_dict["path"] + '/parameters.json', 'w') as fp:
         json.dump(args_dict, fp)
 

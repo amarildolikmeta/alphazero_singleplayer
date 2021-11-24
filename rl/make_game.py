@@ -6,11 +6,10 @@ Custom game generation function
 import gym
 import numpy as np
 from gym.envs.registration import register
-from envs import generate_taxi, generate_taxi_easy, generate_arms, generate_river, generate_loop, generate_chain, \
-    generate_three_arms, generate_river_continuous, \
-    generate_race, generate_cliff, generate_trade, generate_toy, generate_gridworld, generate_mountain, \
-    generate_cartpole, generate_race_full, generate_gridworld_discrete, generate_trade_discrete, generate_trade_sim, \
-    generate_hedging, generate_hedging_sim, generate_minigolf
+from envs import generate_taxi, generate_chain, generate_cliff, generate_loop,generate_race, generate_river,\
+    generate_trade, generate_arms, generate_three_arms, generate_taxi_easy, generate_river_continuous,\
+    generate_trade_discrete, generate_gridworld_discrete, generate_gridworld, generate_cartpole, generate_mountain, \
+    generate_toy, generate_hedging, generate_hedging_sim, generate_minigolf, generate_race_full, generate_trade_sim
 try:
     from envs import generate_point
 except:

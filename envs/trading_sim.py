@@ -6,12 +6,9 @@ import pandas as pd
 import copy
 import os
 from trading_paper import SDE_calibrations
-from sklearn.neighbors import KNeighborsClassifier
-import datetime
-from trading_paper.DataFactory import DataFactory
-# import dtwco
 from scipy.spatial.distance import euclidean
 import heapq
+from trading_paper.DataFactory import DataFactory
 
 
 def generate_trade_sim(**game_params):

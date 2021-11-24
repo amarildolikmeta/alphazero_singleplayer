@@ -1,6 +1,4 @@
-import pandas as pd
 import numpy as np
-import joblib
 from trading_paper.utils import read_data_forex
 
 

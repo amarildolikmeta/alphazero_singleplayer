@@ -1,7 +1,5 @@
 import argparse
-from envs.option_hedging import OptionHedging
 import numpy as np
-from trading_paper.DataFactory import DataFactory
 
 
 def parse_game_params(args):
@@ -22,6 +20,7 @@ def parse_game_params(args):
             if args.planning_frequency > 1:
                 args.rollout_depth = -1
                 game_params["rollout_depth"] = args.search_depth * args.planning_frequency
+            from trading_paper.DataFactory import DataFactory
             DataFactory.getDataset(args)
         game_params['fees'] = args.fees
         game_params["log_actions"] = args.log_actions
@@ -238,6 +237,8 @@ def make_action_sampler(sampler, env, eps=0):
     elif sampler == 'delta_hedging':
         if eps is None:
             eps = 0.
+
+        from envs.option_hedging import OptionHedging
         if not isinstance(env, OptionHedging):
             raise ValueError("Delta hedging sampler is only valid for OptionHedging environment")
 
@@ -268,6 +269,8 @@ def make_action_sampler(sampler, env, eps=0):
     elif sampler == 'delta_hedging_g':
         if eps is None:
             eps = 0.
+
+        from envs.option_hedging import OptionHedging
         if not isinstance(env, OptionHedging):
             raise ValueError("Delta hedging sampler is only valid for OptionHedging environment")
 
