@@ -164,8 +164,10 @@ class Azero:
             self.expand_memory(initial_episodes)
         else:
             if self.n_processes == 1:
-                experiences = run_random_policy(self.env_maker, np.random.randint(100000000),
-                                                (self.args["gamma"], self.args["k"]), initial_episodes, env=self.env)
+                experiences = run_random_policy(self.env_maker,
+                                                np.random.randint(100000000),
+                                                (self.args["gamma"], self.args["k"]),
+                                                initial_episodes, env=self.env)
             else:
                 iterations = max(initial_episodes // self.n_processes, 1)
                 remainder = initial_episodes % self.n_processes if self.n_processes < initial_episodes else 0
@@ -243,7 +245,6 @@ class Azero:
         min_HER_prob = 0.05
         if self.args["HER_decay_mode"] == "linear":
             decay_prob = 1 / self.args["n_epochs"]
-
             if self.args["HER_prob"] > min_HER_prob:
                 self.args["HER_prob"] -= decay_prob
         elif self.args["HER_decay_mode"] == "exp":

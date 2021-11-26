@@ -73,7 +73,7 @@ def argument_parser():
     CLI.add_argument(
         "--mem_max_capacity",
         type=int,
-        default=20000,
+        default=200000,
         help="Max memory capacity")
     CLI.add_argument(
         "--horizon",
