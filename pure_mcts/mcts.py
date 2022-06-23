@@ -144,6 +144,8 @@ class MCTS(object):
                 mcts_env = copy.deepcopy(Env)  # copy original Env to rollout from
             else:
                 restore_atari_state(mcts_env, snapshot)
+            if hasattr(mcts_env, 'set_search'):
+                mcts_env.set_search()
             st = 0
             while not state.terminal:
                 bias = c * self.gamma ** st / (1 - self.gamma) if self.depth_based_bias else c

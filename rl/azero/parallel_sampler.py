@@ -61,7 +61,7 @@ class Worker(Process):
             elif command == 'exit':
                 print('Worker %s - Exiting...' % os.getpid())
                 # env.close()
-                self.tree.brain.sess.close()
+                self.tree.brain.close()
                 break
 
 

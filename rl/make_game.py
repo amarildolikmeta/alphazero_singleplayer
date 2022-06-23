@@ -56,7 +56,7 @@ game_to_env = {
     "OptionHedging": generate_hedging,
     "Optionsim": generate_hedging_sim,
     "Minigolf": generate_minigolf,
-    "Point": generate_point,
+    "Point": generate_point
 }
 
 

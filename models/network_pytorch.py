@@ -380,6 +380,9 @@ class AzeroBrain(nn.Module):
         value = self.value(h_v)
         return policy, value
 
+    def close(self):
+        pass
+
 
 if __name__ == '__main__':
     model = AzeroBrain(input_dim=(8,), output_dim=3)

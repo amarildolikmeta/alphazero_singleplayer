@@ -120,6 +120,9 @@ class Azero:
                     Train the model and then test it
                 """
                 t0 = time()
+                training_epochs = self.args["mem_max_capacity"] // len(self.memory.samples)
+                training_epochs = min(training_epochs, 50)
+                training_epochs = max(training_epochs, 1)
                 self.history = self.train_model(epochs=training_epochs)
                 self.infos["t-training"] = time() - t0
                 self.infos["memory size"] = len(self.memory.samples)

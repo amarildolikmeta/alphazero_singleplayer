@@ -13,12 +13,16 @@ def generate_cliff(**kwargs):
 
 
 class CliffWorldContinuousMono(gym.Env):
-    def __init__(self, dim=(7,), gamma=0.99, small=-1, large=-5, max_action=1, sigma_noise=0.1, horizon=np.inf):
+    def __init__(self, dim=(12,), gamma=0.99, small=-1, large=-5, max_action=1, sigma_noise=0., horizon=np.inf):
         self.horizon = horizon
         self.small = small
         self.large = large
         self.gamma = gamma
         self.dim = dim
+
+        self.cliff_l_edge = 5.
+        self.cliff_r_edge = 5.5
+
         self.min_action = np.array([-max_action])
         self.max_action = np.array([max_action])
         self.min_position = np.array([0])
@@ -29,8 +33,9 @@ class CliffWorldContinuousMono(gym.Env):
 
         self.sigma_noise = sigma_noise
         self.viewer = None
-        self.cliff = np.array([3., 3.5])
-        self.action_space = spaces.Discrete(3)
+        # self.action_space = spaces.Discrete(3)
+
+        self.action_space = spaces.Box(low=self.min_action, high=self.max_action, dtype=np.float32)
         self.observation_space = spaces.Box(low=self.min_position, high=self.max_position, dtype=np.float32)
 
         self.seed()
@@ -44,7 +49,7 @@ class CliffWorldContinuousMono(gym.Env):
         return np.max(np.abs(new_state - self.goal_state_center)) <= 0.5
 
     def _is_cliff(self, new_state):
-        return self.cliff[0] <= new_state[0] <= self.cliff[1]
+        return self.cliff_l_edge <= new_state[0] <= self.cliff_r_edge
 
     def _generate_initial_state(self):
         retry = True
@@ -69,9 +74,9 @@ class CliffWorldContinuousMono(gym.Env):
 
         is_goal = self._is_goal(self.state)
         if is_goal or self._t >= self.horizon:
-            return self.state, 0, True, {}
-        action = self.action_traslation(action)
-
+            return self.get_state(), 0, True, {}
+        #action = self.action_traslation(action)
+        action = np.clip(action, self.min_action, self.max_action)
         new_state = self.state + action + self.np_random.randn(1) * self.sigma_noise
         new_state = np.clip(new_state, self.observation_space.low, self.observation_space.high)
 
@@ -86,9 +91,12 @@ class CliffWorldContinuousMono(gym.Env):
             new_state = self._generate_initial_state()
             reward = self.large
 
+        if new_state[0] > self.cliff_r_edge:
+            reward = self.small/2
+
         if is_goal:
             done = True
-
+            reward = reward * -1
         if self._t >= self.horizon:
             done = True
         self.state = new_state
@@ -108,7 +116,7 @@ class CliffWorldContinuousMono(gym.Env):
         return sig
 
     def get_state(self):
-        return np.array(self.state) / self.max_position
+        return np.array(self.state)# / self.max_position
 
     def set_signature(self, sig):
         self.state = np.copy(sig['agent_pos'])
@@ -121,32 +129,32 @@ register(
 )
 
 if __name__ == '__main__':
-    mdp = CliffWorldContinuousMono(sigma_noise=0., horizon=20)
+    mdp = CliffWorldContinuousMono(sigma_noise=0., horizon=100)
 
     s = mdp.reset()
     rets = []
     timesteps = 5000
     count = 0
     n = 1000
+    gamma = 0.99
     for i in range(n):
         t = 0
         ret = 0
         s = mdp.reset()
         while t < 100:
-            # print("State: ", s)
-            a = 0
+            a = 0.85
             s, r, done, _ = mdp.step(a)
+            # print("State:", s)
             count += 1
-            # print("Reward: ", r)
-            ret += r
+            ret += r * gamma ** t
             t += 1
             if done:
-
                 break
             if count > timesteps:
                 break
         if count <= timesteps:
-            # print("Return:", ret)
+            print("Return:", ret)
+            print("Length:", t)
             rets.append(ret)
         else:
             break

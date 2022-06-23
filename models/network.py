@@ -294,3 +294,6 @@ class AzeroBrain:
 
     def load_weights(self, load_path):
         U.load_variables(load_path, variables=self.vars)
+
+    def close(self):
+        self.sess.close()

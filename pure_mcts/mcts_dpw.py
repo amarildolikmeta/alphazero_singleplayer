@@ -36,6 +36,7 @@ class StochasticAction(Action):
         # s1_hash = s1.tostring()
         sk = KeySet(s1)
         try:
+
             #index = self.state_indeces[sk.__hash__()]
             index = self.state_indices[sk]
             return index
